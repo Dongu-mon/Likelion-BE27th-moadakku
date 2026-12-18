@@ -17,7 +17,7 @@ moadakku/
 │   │   ├── java/com/moadakku/
 │   │   │   ├── common/
 │   │   │   ├── member/
-│   │   │   ├── stationery/
+│   │   │   ├── product/
 │   │   │   ├── recommendation/
 │   │   │   ├── post/
 │   │   │   ├── sns/
