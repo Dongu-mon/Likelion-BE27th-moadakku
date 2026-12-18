@@ -1,9 +1,8 @@
-# 모아다꾸 (모꾸)
+# 모아다꾸 (모꾸) — 3팀
 
-문구함 관리, 조합 추천, 다꾸 커뮤니티·구독 기능을 다루는 팀 프로젝트 저장소입니다.
-
-## 폴더 구조
-- `docs/` — 화면 설계서, ERD, 요구사항·API 문서
-- `backend/` — Spring Boot 애플리케이션
-- `frontend/` — 화면/프로토타입 HTML·UI 코드
-- `ai-pipeline/` — Python OCR/태깅·추출 파이프라인
+- Frontend: Thymeleaf 3.1.5.RELEASE
+- Backend: Java 25 / Spring Boot 4.1.2
+- Auth: Spring Security 7.1.2 (세션 로그인, remember-me 최대 14일, 카카오 OAuth 2.0)
+- DB: MySQL Community Server 26.7.0 / Spring Data JPA 4.1.2
+- Scheduler: Spring Framework 7.0.10 (`Asia/Seoul`)
+- 브랜치/커밋: `<유형>-<작업명>`, `<접두사>: <영문 작업 내용>`
