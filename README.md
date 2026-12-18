@@ -32,3 +32,8 @@ moadakku/
 ├── .gitattributes
 ├── .gitignore
 └── README.md
+- `docs/` — 화면 설계서, ERD, 요구사항·API 명세 문서
+- `src/main/java/com/moadakku/<기능>/` — `controller`, `service`, `repository`, `dto`, `scheduler` 하위 패키지
+- `src/main/java/com/moadakku/common/` — 공통 설정 및 예외 처리
+- `src/main/resources/templates/` — 기능별 Thymeleaf 템플릿 (`fragments/` 공통 메뉴 포함)
+- `src/main/resources/application-example.yml` — 로컬 `application-local.yml` 작성용 템플릿
