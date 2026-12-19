@@ -6,8 +6,8 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 @SpringBootApplication
 public class MoadakkuApplication {
 
-	public static void main(String[] args) {
-		SpringApplication.run(MoadakkuApplication.class, args);
-	}
+    public static void main(String[] args) {
+        SpringApplication.run(MoadakkuApplication.class, args);
+    }
 
 }
