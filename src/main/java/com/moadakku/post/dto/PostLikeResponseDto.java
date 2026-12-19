@@ -1,6 +1,7 @@
 package com.moadakku.post.dto;
 
 public class PostLikeResponseDto {
+
     Integer postId;
     boolean liked;
     int likeCount;

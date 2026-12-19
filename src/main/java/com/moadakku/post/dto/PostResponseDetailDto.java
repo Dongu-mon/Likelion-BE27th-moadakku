@@ -1,10 +1,9 @@
 package com.moadakku.post.dto;
 
-import com.moadakku.post.entity.PostImage;
-
 import java.util.List;
 
 public class PostResponseDetailDto {
+
     private String content;
     private List<String> imageUrl;
     private int likeCount;

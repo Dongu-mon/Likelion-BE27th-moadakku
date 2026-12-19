@@ -1,20 +1,12 @@
 package com.moadakku.post.service;
 
+import com.moadakku.post.dto.PostResponseDetailDto;
 import com.moadakku.post.entity.Post;
 import com.moadakku.post.entity.PostImage;
-import com.moadakku.post.entity.PostLike;
 import com.moadakku.post.enums.PostStatus;
-import com.moadakku.post.dto.PostLikeResponseDto;
-import com.moadakku.post.dto.PostResponseDetailDto;
 import com.moadakku.post.repository.PostImageRepository;
 import com.moadakku.post.repository.PostLikeRepository;
 import com.moadakku.post.repository.PostRepository;
-import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
-import java.util.*;
-
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -23,6 +15,12 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.util.*;
 
 @Service
 @Transactional(readOnly = true)

@@ -10,15 +10,17 @@ import java.util.List;
 @Entity(name = "Post")
 public class Post extends BaseEntity {
 
-    @Id @GeneratedValue
+    @Id
+    @GeneratedValue
     private Integer id;
 
     private String content;
+
     @Embedded
     private PostStatus status;
+
     @OneToMany(mappedBy = "post")
     private List<PostLike> postLikes = new ArrayList<>();
-
 
     public Integer getId() {
         return id;
@@ -33,8 +35,5 @@ public class Post extends BaseEntity {
     }
 
     public void update(String content, String tag) {
-
     }
-
-
 }

@@ -16,13 +16,14 @@ public class PostImage extends BaseEntity {
 
     @Column(name = "image_url")
     private String imageUrl;
+
     @Column(name = "sort_order")
     private int sortOrder;
 
     protected PostImage() {
     }
 
-    public PostImage(Post post,  String imageUrl, int sortOrder) {
+    public PostImage(Post post, String imageUrl, int sortOrder) {
         this.post = post;
         this.sortOrder = sortOrder;
         this.imageUrl = imageUrl;

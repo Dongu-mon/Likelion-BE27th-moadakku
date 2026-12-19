@@ -13,4 +13,5 @@ public interface PostLikeRepository extends JpaRepository<PostLike, Integer> {
 
     int countByPostId(Integer postId);
 
-    void deleteByPostIdAndUserId(Integer postId, Integer userId);}
+    void deleteByPostIdAndUserId(Integer postId, Integer userId);
+}
