@@ -16,7 +16,7 @@ public class Post extends BaseEntity {
 
     private String content;
 
-    @Embedded
+    @Enumerated(EnumType.STRING)
     private PostStatus status;
 
     @OneToMany(mappedBy = "post")
