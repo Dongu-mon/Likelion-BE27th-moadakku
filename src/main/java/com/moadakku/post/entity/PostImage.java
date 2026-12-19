@@ -7,7 +7,7 @@ import jakarta.persistence.*;
 public class PostImage extends BaseEntity {
 
     @Id
-    @GeneratedValue
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Integer id;
 
     @ManyToOne
