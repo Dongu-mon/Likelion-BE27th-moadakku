@@ -1,37 +1,22 @@
-# Build & Dependencies
+# Maven 빌드 결과
 target/
-build/
-out/
-.gradle/
-node_modules/
-__pycache__/
-*.py[cod]
-.venv/
-venv/
 
-# Secrets & Environment
+# IntelliJ
+.idea/
+*.iml
+
+# Spring Initializr 생성 안내 문서
+HELP.md
+
+# 로컬 비밀값 (.env.example은 커밋 대상)
 .env
-*.env
-*.local
-application-local.yml
-application-local.properties
-application-secret.yml
-application-secret.properties
 
-# Local DB & Logs
-*.db
-*.sqlite
-*.sqlite3
+# 업로드 이미지
+uploads/
+
+# 로그
 logs/
 *.log
-
-# IDE
-.idea/workspace.xml
-.idea/tasks.xml
-.idea/usage.statistics.xml
-.idea/shelf/
-*.iml
-.vscode/
 
 # OS
 .DS_Store

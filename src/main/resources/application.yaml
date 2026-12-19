@@ -1,7 +1,104 @@
+# 모든 환경에서 공통으로 쓰는 설정. 비밀값은 직접 쓰지 않고 환경변수(${...})로 읽는다.
 spring:
   application:
     name: moadakku
+  profiles:
+    # 프로필을 따로 지정하지 않으면 local 설정(application-local.yaml)을 함께 읽는다.
+    default: local
+  config:
+    # 프로젝트 루트의 .env 파일이 있으면 환경변수처럼 읽는다. 없어도 오류 나지 않는다.
+    import: optional:file:.env[.properties]
+
+  # MySQL 접속 정보.
   datasource:
     url: ${DB_URL}
     username: ${DB_USERNAME}
     password: ${DB_PASSWORD}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+
+  # JPA 설정. validate는 테이블을 만들지 않고 엔티티와 테이블 구조가 맞는지만 검사한다.
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    # 화면 렌더링 중에 DB 조회가 일어나지 않도록 끈다. 필요한 데이터는 서비스에서 미리 조회한다.
+    open-in-view: false
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: Asia/Seoul
+
+  # schema.sql·data.sql 자동 실행을 끈다. 테이블은 팀 SQL로 직접 만든다.
+  sql:
+    init:
+      mode: never
+
+  # 이미지 업로드 크기 제한. 파일 1개 최대 10MB, 요청 1번 최대 50MB.
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 50MB
+
+  # 회원가입 인증·비밀번호 재설정 메일을 보내는 SMTP 서버.
+  mail:
+    host: ${SMTP_HOST}
+    port: ${SMTP_PORT:587}
+    username: ${SMTP_USERNAME}
+    password: ${SMTP_PASSWORD}
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
+
+  # 카카오 로그인(OAuth 2.0). registration은 우리 앱 정보, provider는 카카오 서버 주소.
+  # 카카오 로그인 구현 시 아래 주석 해제 (.env에 KAKAO_* 값 필요)
+#  security:
+#    oauth2:
+#      client:
+#        registration:
+#          kakao:
+#            client-id: ${KAKAO_CLIENT_ID}
+#            client-secret: ${KAKAO_CLIENT_SECRET}
+#            client-authentication-method: client_secret_post
+#            authorization-grant-type: authorization_code
+#            redirect-uri: ${KAKAO_REDIRECT_URI}
+#            scope: account_email
+#            client-name: Kakao
+#        provider:
+#          kakao:
+#            authorization-uri: https://kauth.kakao.com/oauth/authorize
+#            token-uri: https://kauth.kakao.com/oauth/token
+#            user-info-uri: https://kapi.kakao.com/v2/user/me
+#            user-name-attribute: id
+
+  # AI 기능에 쓰는 Ollama 서버 주소와 모델. 값이 없으면 기본값을 쓴다.
+  ai:
+    ollama:
+      base-url: ${OLLAMA_BASE_URL:http://localhost:11434}
+      chat:
+        options:
+          model: ${OLLAMA_MODEL:gemma4:e4b}
+
+# 서버 상태 확인(health)과 모니터링 지표(prometheus) 주소만 외부에 연다.
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,prometheus
+
+# 모아다꾸의 정책값. Java 코드에서 읽어 각 기능에 적용한다.
+app:
+  remember-me:
+    # 로그인 유지 기능의 최대 기간(일).
+    max-days: 14
+  payment:
+    # 테스트 결제 모드와 연동용 API 키.
+    mode: test
+    api-key: ${PAYMENT_TEST_API_KEY}
+  scheduler:
+    # 정기결제와 주간 추천의 실행 시각에 적용할 시간대.
+    time-zone: Asia/Seoul
+  upload:
+    # 업로드한 이미지를 저장할 폴더.
+    dir: ${UPLOAD_DIR:./uploads}
