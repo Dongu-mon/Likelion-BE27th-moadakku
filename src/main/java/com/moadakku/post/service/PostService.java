@@ -1,9 +1,9 @@
 package com.moadakku.post.service;
 
-import com.moadakku.post.domain.Post;
-import com.moadakku.post.domain.PostImage;
-import com.moadakku.post.domain.PostLike;
-import com.moadakku.post.domain.PostStatus;
+import com.moadakku.post.entity.Post;
+import com.moadakku.post.entity.PostImage;
+import com.moadakku.post.entity.PostLike;
+import com.moadakku.post.enums.PostStatus;
 import com.moadakku.post.dto.PostLikeResponseDto;
 import com.moadakku.post.dto.PostResponseDetailDto;
 import com.moadakku.post.repository.PostImageRepository;

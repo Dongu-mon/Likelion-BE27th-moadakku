@@ -1,6 +1,6 @@
 package com.moadakku.post.repository;
 
-import com.moadakku.post.domain.PostLike;
+import com.moadakku.post.entity.PostLike;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.Optional;

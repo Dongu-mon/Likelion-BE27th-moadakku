@@ -1,7 +1,7 @@
 package com.moadakku.post.repository;
 
-import com.moadakku.post.domain.Post;
-import com.moadakku.post.domain.PostStatus;
+import com.moadakku.post.entity.Post;
+import com.moadakku.post.enums.PostStatus;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;

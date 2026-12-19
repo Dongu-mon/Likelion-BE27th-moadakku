@@ -1,4 +1,4 @@
-package com.moadakku.post.domain;
+package com.moadakku.post.entity;
 
 import jakarta.persistence.*;
 

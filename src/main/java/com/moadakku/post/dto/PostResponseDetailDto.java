@@ -1,6 +1,6 @@
 package com.moadakku.post.dto;
 
-import com.moadakku.post.domain.PostImage;
+import com.moadakku.post.entity.PostImage;
 
 import java.util.List;
 

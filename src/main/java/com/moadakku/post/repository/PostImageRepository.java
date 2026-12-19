@@ -1,6 +1,6 @@
 package com.moadakku.post.repository;
 
-import com.moadakku.post.domain.PostImage;
+import com.moadakku.post.entity.PostImage;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.List;

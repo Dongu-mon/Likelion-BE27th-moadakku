@@ -1,5 +1,6 @@
-package com.moadakku.post.domain;
+package com.moadakku.post.entity;
 
+import com.moadakku.post.enums.PostStatus;
 import jakarta.persistence.*;
 
 import java.time.LocalDateTime;
