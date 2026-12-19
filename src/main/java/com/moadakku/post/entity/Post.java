@@ -11,8 +11,7 @@ import java.util.List;
 public class Post {
 
     @Id @GeneratedValue
-    @Column( name = "member_id")
-    private Long id;
+    private Integer id;
 
     private String content;
     @Embedded
@@ -26,7 +25,7 @@ public class Post {
     private LocalDateTime updatedAt;
 
 
-    public Long getId() {
+    public Integer getId() {
         return id;
     }
 

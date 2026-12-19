@@ -78,14 +78,14 @@ public class PostService {
     }
 
     @Transactional
-    public void updatePost(Long postId, String content, String tag) {
+    public void updatePost(Integer postId, String content, String tag) {
         Post findPost = postRepository.findById(postId)
                 .orElseThrow(() -> new IllegalArgumentException("게시글이 없습니다"));
         findPost.update(content, tag);
     }
 
     @Transactional
-    public void deletePost(Long postId) {
+    public void deletePost(Integer postId) {
         Post findPost = postRepository.findById(postId)
                 .orElseThrow(() -> new IllegalArgumentException("게시글이 없습니다"));
 
@@ -99,7 +99,7 @@ public class PostService {
     }
 
 //    @Transactional
-//    public PostLikeResponseDto toggleLike(Long postId, User user) {
+//    public PostLikeResponseDto toggleLike(Integer postId, User user) {
 //        Post post = postRepository.findByIdAndStatus(postId, PostStatus.ACTIVE)
 //                .orElseThrow(() -> new IllegalArgumentException("게시글이 존재하지 않습니다"));
 //
@@ -128,7 +128,7 @@ public class PostService {
         return postRepository.findAllByStatus(PostStatus.ACTIVE, pageable);
     }
 
-    public PostResponseDetailDto getPostDetail(Long postId) {
+    public PostResponseDetailDto getPostDetail(Integer postId) {
         Post post = postRepository.findByIdAndStatus(postId, PostStatus.ACTIVE)
                 .orElseThrow(() -> new IllegalArgumentException("게시글이 존재하지 않습니다"));
 

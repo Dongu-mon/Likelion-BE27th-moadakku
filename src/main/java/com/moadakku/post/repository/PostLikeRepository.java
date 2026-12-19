@@ -5,12 +5,12 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.Optional;
 
-public interface PostLikeRepository extends JpaRepository<PostLike, Long> {
+public interface PostLikeRepository extends JpaRepository<PostLike, Integer> {
 
-    boolean existsByPostIdAndUserId(Long postId, Long userId);
+    boolean existsByPostIdAndUserId(Integer postId, Integer userId);
 
-    Optional<PostLike> findByPostIdAndUserId(Long postId, Long userId);
+    Optional<PostLike> findByPostIdAndUserId(Integer postId, Integer userId);
 
-    int countByPostId(Long postId);
+    int countByPostId(Integer postId);
 
-    void deleteByPostIdAndUserId(Long postId, Long userId);}
+    void deleteByPostIdAndUserId(Integer postId, Integer userId);}

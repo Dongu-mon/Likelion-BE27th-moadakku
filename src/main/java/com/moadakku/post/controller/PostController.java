@@ -20,7 +20,7 @@ public class PostController {
     }
 
     @GetMapping("/posts/{postId}")
-    public String getPost(@PathVariable Long postId) {
+    public String getPost(@PathVariable Integer postId) {
         postService.getPostDetail(postId);
         return "";
     }

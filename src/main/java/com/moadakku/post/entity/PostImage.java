@@ -9,8 +9,7 @@ public class PostImage {
 
     @Id
     @GeneratedValue
-    @Column(name = "post_image_id")
-    private Long id;
+    private Integer id;
 
     @ManyToOne
     @JoinColumn(name = "post_id")
@@ -34,7 +33,7 @@ public class PostImage {
         this.imageUrl = imageUrl;
     }
 
-    public Long getId() {
+    public Integer getId() {
         return id;
     }
 

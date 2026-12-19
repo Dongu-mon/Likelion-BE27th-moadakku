@@ -9,8 +9,7 @@ public class PostLike {
 
     @Id
     @GeneratedValue
-    @Column(name = "post_like_id")
-    private Long id;
+    private Integer id;
 
     @ManyToOne
     @JoinColumn(name = "post_id")
@@ -21,7 +20,7 @@ public class PostLike {
     @Column(name = "updated_at")
     private LocalDateTime updatedAt;
 
-    public Long getId() {
+    public Integer getId() {
         return id;
     }
 
