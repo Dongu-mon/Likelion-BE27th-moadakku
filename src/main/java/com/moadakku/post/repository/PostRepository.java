@@ -10,7 +10,8 @@ import java.util.Optional;
 
 public interface PostRepository extends JpaRepository<Post, Integer> {
 
-    Optional<Post> findByAuthorId(Integer authorId);
+    // TODO: 회원(User) 엔티티 연결 후 findByUserId로 복구
+    // Optional<Post> findByAuthorId(Integer authorId);
 
     //탈퇴회원, 차단회원 조건 추가 필요
     Page<Post> findAllByStatus(PostStatus status, Pageable pageable);
