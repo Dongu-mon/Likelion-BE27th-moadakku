@@ -1,10 +1,10 @@
 # 모아다꾸 (모꾸) — 3팀
 
-- Frontend: Thymeleaf 3.1.5.RELEASE
+- Frontend: Thymeleaf 3.1.7.RELEASE
 - Backend: Java 25 / Spring Boot 4.2.1
-- Auth: Spring Security 7.1.2 (세션 로그인, remember-me 최대 14일, 카카오 OAuth 2.0)
-- DB: MySQL Community Server 26.7.0 / Spring Data JPA 4.1.2
-- Scheduler: Spring Framework 7.0.10 (`Asia/Seoul`)
+- Auth: Spring Security 7.2.1 (세션 로그인, remember-me 최대 14일, 카카오 OAuth 2.0)
+- DB: MySQL Community Server 26.7.0 / Spring Data JPA 4.2.1
+- Scheduler: Spring Framework 7.1.1 (`Asia/Seoul`)
 - AI: Spring AI 2.1.1 (Ollama, `spring-ai-bom`)
 - 이미지 처리: OpenCV 4.9.0-0 (`org.openpnp:opencv`)
 - 실시간: Spring WebSocket 7.1.1 (Boot 관리)
