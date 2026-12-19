@@ -1,11 +1,10 @@
 package com.moadakku.post.entity;
 
+import com.moadakku.common.entity.BaseEntity;
 import jakarta.persistence.*;
 
-import java.time.LocalDateTime;
-
 @Entity(name = "post_like")
-public class PostLike {
+public class PostLike extends BaseEntity {
 
     @Id
     @GeneratedValue
@@ -15,24 +14,11 @@ public class PostLike {
     @JoinColumn(name = "post_id")
     private Post post;
 
-    @Column(name = "created_at")
-    private LocalDateTime createdAt;
-    @Column(name = "updated_at")
-    private LocalDateTime updatedAt;
-
     public Integer getId() {
         return id;
     }
 
     public Post getPost() {
         return post;
-    }
-
-    public LocalDateTime getCreatedAt() {
-        return createdAt;
-    }
-
-    public LocalDateTime getUpdatedAt() {
-        return updatedAt;
     }
 }

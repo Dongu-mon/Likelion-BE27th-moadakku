@@ -1,14 +1,14 @@
 package com.moadakku.post.entity;
 
+import com.moadakku.common.entity.BaseEntity;
 import com.moadakku.post.enums.PostStatus;
 import jakarta.persistence.*;
 
-import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
 @Entity(name = "Post")
-public class Post {
+public class Post extends BaseEntity {
 
     @Id @GeneratedValue
     private Integer id;
@@ -19,10 +19,6 @@ public class Post {
     @OneToMany(mappedBy = "post")
     @Column(name = "post_like")
     private List<PostLike> postLikes = new ArrayList<>();
-    @Column(name = "created_at")
-    private LocalDateTime createdAt;
-    @Column(name = "updated_at")
-    private LocalDateTime updatedAt;
 
 
     public Integer getId() {
@@ -35,14 +31,6 @@ public class Post {
 
     public PostStatus getStatus() {
         return status;
-    }
-
-    public LocalDateTime getCreatedAt() {
-        return createdAt;
-    }
-
-    public LocalDateTime getUpdatedAt() {
-        return updatedAt;
     }
 
     public void update(String content, String tag) {

@@ -1,11 +1,10 @@
 package com.moadakku.post.entity;
 
+import com.moadakku.common.entity.BaseEntity;
 import jakarta.persistence.*;
 
-import java.time.LocalDateTime;
-
 @Entity(name = "post_image")
-public class PostImage {
+public class PostImage extends BaseEntity {
 
     @Id
     @GeneratedValue
@@ -19,10 +18,6 @@ public class PostImage {
     private String imageUrl;
     @Column(name = "sort_order")
     private int sortOrder;
-    @Column(name = "created_at")
-    private LocalDateTime createdAt;
-    @Column(name = "updated_at")
-    private LocalDateTime updatedAt;
 
     protected PostImage() {
     }
@@ -47,13 +42,5 @@ public class PostImage {
 
     public int getSortOrder() {
         return sortOrder;
-    }
-
-    public LocalDateTime getCreatedAt() {
-        return createdAt;
-    }
-
-    public LocalDateTime getUpdatedAt() {
-        return updatedAt;
     }
 }
