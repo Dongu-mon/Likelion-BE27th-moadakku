@@ -17,7 +17,6 @@ public class Post extends BaseEntity {
     @Embedded
     private PostStatus status;
     @OneToMany(mappedBy = "post")
-    @Column(name = "post_like")
     private List<PostLike> postLikes = new ArrayList<>();
 
 
