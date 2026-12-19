@@ -5,6 +5,13 @@
 - Auth: Spring Security 7.1.2 (세션 로그인, remember-me 최대 14일, 카카오 OAuth 2.0)
 - DB: MySQL Community Server 26.7.0 / Spring Data JPA 4.1.2
 - Scheduler: Spring Framework 7.0.10 (`Asia/Seoul`)
+- AI: Spring AI 2.1.1 (Ollama, `spring-ai-bom`)
+- 이미지 처리: OpenCV 4.9.0-0 (`org.openpnp:opencv`)
+- 실시간: Spring WebSocket 7.1.1 (Boot 관리)
+- 화면 보안: Thymeleaf Extras Spring Security 6 3.1.7.RELEASE (Boot 관리)
+- DB 드라이버: MySQL Connector/J 26.10.0 (Boot 관리)
+- 모니터링: Spring Boot Actuator 4.2.1 / Micrometer Prometheus 1.18.1 (Boot 관리)
+- 기타: Lombok 1.18.48 (Boot 관리), Spring Boot DevTools 4.2.1
 - 브랜치/커밋: `<유형>-<작업명>`, `<접두사>: <영문 작업 내용>`
 
 ## 초기 구현 패키지 구조
