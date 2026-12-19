@@ -10,7 +10,7 @@
 - 인증코드 발송 API 추가
 - 인증코드 확인 API 추가 (5분 지나면 만료)
 - 메일 발송용 `MailService` 추가
-- `.env.example`에 메일 설정값 추가
+- `../.env.example`에 메일 설정값 추가
 
 ## API / DB 변경 여부
 - [x] API 명세서 및 기능 ID 매핑 반영 완료
