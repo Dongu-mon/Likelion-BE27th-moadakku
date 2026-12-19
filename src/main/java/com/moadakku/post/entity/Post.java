@@ -3,7 +3,6 @@ package com.moadakku.post.entity;
 import com.moadakku.common.entity.BaseEntity;
 import com.moadakku.post.enums.PostStatus;
 import jakarta.persistence.*;
-import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
