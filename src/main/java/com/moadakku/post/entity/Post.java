@@ -3,10 +3,15 @@ package com.moadakku.post.entity;
 import com.moadakku.common.entity.BaseEntity;
 import com.moadakku.post.enums.PostStatus;
 import jakarta.persistence.*;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
 
 import java.util.ArrayList;
 import java.util.List;
 
+@Getter
+@NoArgsConstructor
 @Entity(name = "Post")
 public class Post extends BaseEntity {
 
@@ -21,18 +26,6 @@ public class Post extends BaseEntity {
 
     @OneToMany(mappedBy = "post")
     private List<PostLike> postLikes = new ArrayList<>();
-
-    public Integer getId() {
-        return id;
-    }
-
-    public String getContent() {
-        return content;
-    }
-
-    public PostStatus getStatus() {
-        return status;
-    }
 
     public void update(String content, String tag) {
     }
