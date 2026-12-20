@@ -37,6 +37,9 @@ public class EmailVerification extends BaseEntity {
     @Column(name = "used_at")
     private LocalDateTime usedAt;
 
+    @Column(name = "requested_at", nullable = false)
+    private LocalDateTime requestedAt;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private VerificationPurpose purpose;
@@ -51,6 +54,7 @@ public class EmailVerification extends BaseEntity {
         this.codeHash = codeHash;
         this.expiresAt = expiresAt;
         this.purpose = purpose;
+        this.requestedAt = LocalDateTime.now();
     }
 
     // 인증 유효시간 만료 여부

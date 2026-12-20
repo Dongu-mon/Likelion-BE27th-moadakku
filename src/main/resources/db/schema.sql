@@ -100,6 +100,7 @@ CREATE TABLE email_verification (
     expires_at    DATETIME     NOT NULL COMMENT '인증 만료 일시(요청 + 5분)',
     verified_at   DATETIME     NULL     COMMENT '인증 완료 일시',
     used_at       DATETIME     NULL     COMMENT '인증 사용 일시',
+    requested_at  DATETIME     NOT NULL COMMENT '인증 요청 일시',
     purpose       VARCHAR(20)  NOT NULL COMMENT '인증 목적: SIGNUP / FIND_ID / RESET_PASSWORD',
     attempt_count INT          NOT NULL DEFAULT 0 COMMENT '인증 시도 횟수(5회 초과 시 무효)',
     created_at    DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '생성 일시',

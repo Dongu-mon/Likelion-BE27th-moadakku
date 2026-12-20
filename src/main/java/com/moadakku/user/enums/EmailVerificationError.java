@@ -11,5 +11,6 @@ public enum EmailVerificationError {
     ALREADY_USED,
     ATTEMPT_LIMIT_EXCEEDED,
     INVALID_CODE,
+    RESEND_TOO_SOON,
     EMAIL_SEND_FAILED
 }

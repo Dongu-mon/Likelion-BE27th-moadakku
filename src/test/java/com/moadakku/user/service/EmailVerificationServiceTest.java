@@ -405,6 +405,93 @@ class EmailVerificationServiceTest {
 
         assertThat(verification.isVerified()).isFalse();
     }
+    @Test
+    @DisplayName("30초 이내 재발송 요청은 거부한다")
+    void resendFailsWithin30Seconds() {
+
+        EmailVerification verification =
+            createVerification();
+
+        ReflectionTestUtils.setField(
+            verification,
+            "requestedAt",
+            LocalDateTime.now().minusSeconds(30)
+        );
+
+        mockFind(verification);
+
+        assertError(
+            EmailVerificationError.RESEND_TOO_SOON,
+            () -> emailVerificationService
+                .sendVerificationCode(createRequest())
+        );
+
+        verify(emailVerificationRepository, never())
+            .save(any(EmailVerification.class));
+
+        verifyNoInteractions(emailSenderService);
+    }
+
+    @Test
+    @DisplayName("59초 경과 후 재발송 요청은 거부한다")
+    void resendFailsWithin59Seconds() {
+
+        EmailVerification verification =
+            createVerification();
+
+        ReflectionTestUtils.setField(
+            verification,
+            "requestedAt",
+            LocalDateTime.now().minusSeconds(59)
+        );
+
+        mockFind(verification);
+
+        assertError(
+            EmailVerificationError.RESEND_TOO_SOON,
+            () -> emailVerificationService
+                .sendVerificationCode(createRequest())
+        );
+
+        verify(emailVerificationRepository, never())
+            .save(any(EmailVerification.class));
+
+        verifyNoInteractions(emailSenderService);
+    }
+
+    @Test
+    @DisplayName("60초 경과 후 재발송 요청은 성공한다")
+    void resendSucceedsAfter60Seconds() {
+
+        EmailVerification verification =
+            createVerification();
+
+        ReflectionTestUtils.setField(
+            verification,
+            "requestedAt",
+            LocalDateTime.now().minusSeconds(61)
+        );
+
+        mockFind(verification);
+        mockSave();
+
+        EmailVerificationResponse response =
+            emailVerificationService.sendVerificationCode(
+                createRequest()
+            );
+
+        assertThat(response.verificationId())
+            .isEqualTo(VERIFICATION_ID);
+
+        assertThat(response.expiresIn())
+            .isEqualTo(300);
+
+        verify(emailVerificationRepository)
+            .save(any(EmailVerification.class));
+
+        verify(emailSenderService)
+            .sendVerificationCode(eq(EMAIL), anyString());
+    }
 
     // ========================================
     // 테스트 공통 메서드

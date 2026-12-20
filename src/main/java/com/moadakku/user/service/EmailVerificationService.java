@@ -1,6 +1,7 @@
 package com.moadakku.user.service;
 
 import com.moadakku.user.dto.EmailVerificationRequest;
+import lombok.extern.slf4j.Slf4j;
 import com.moadakku.user.dto.EmailVerificationResponse;
 import com.moadakku.user.dto.EmailVerificationConfirmRequest;
 import com.moadakku.user.dto.EmailVerificationConfirmResponse;
@@ -20,11 +21,13 @@ import java.security.SecureRandom;
 import java.time.LocalDateTime;
 import java.util.Locale;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class EmailVerificationService {
 
     private static final int EXPIRES_IN = 300;
+    private static final int RESEND_INTERVAL = 60;
     private static final SecureRandom SECURE_RANDOM =
         new SecureRandom();
 
@@ -56,6 +59,23 @@ public class EmailVerificationService {
                 EmailVerificationError.EMAIL_ALREADY_EXISTS
             );
         }
+        // 동일 이메일 및 인증 목적의 재발송 제한 검사
+        emailVerificationRepository
+            .findFirstByEmailAndPurposeOrderByCreatedAtDescIdDesc(
+                email,
+                purpose
+            )
+            .ifPresent(previousVerification -> {
+
+                if (LocalDateTime.now().isBefore(
+                    previousVerification.getRequestedAt()
+                        .plusSeconds(RESEND_INTERVAL)
+                )) {
+                    throw new EmailVerificationException(
+                        EmailVerificationError.RESEND_TOO_SOON
+                    );
+                }
+            });
 
         // 숫자 6자리 인증코드 생성
         String code = generateVerificationCode();
@@ -80,6 +100,10 @@ public class EmailVerificationService {
         try {
             emailSenderService.sendVerificationCode(email, code);
         } catch (MailException e) {
+
+            log.error("SMTP 발송 실패: {}", e.getClass().getName());
+            log.error("SMTP 오류 상세", e);
+
             throw new EmailVerificationException(
                 EmailVerificationError.EMAIL_SEND_FAILED,
                 e
