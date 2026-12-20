@@ -1,0 +1,15 @@
+package com.moadakku.user.enums;
+
+public enum EmailVerificationError {
+
+    INVALID_PURPOSE,
+    EMAIL_ALREADY_EXISTS,
+    VERIFICATION_NOT_FOUND,
+    INVALID_VERIFICATION,
+    VERIFICATION_EXPIRED,
+    ALREADY_VERIFIED,
+    ALREADY_USED,
+    ATTEMPT_LIMIT_EXCEEDED,
+    INVALID_CODE,
+    EMAIL_SEND_FAILED
+}
