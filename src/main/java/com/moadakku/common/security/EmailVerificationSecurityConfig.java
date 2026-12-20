@@ -59,6 +59,7 @@ public class EmailVerificationSecurityConfig {
 
         http
             .authorizeHttpRequests(auth -> auth
+                .requestMatchers(HttpMethod.GET, "/api/auth/login-ids/availability").permitAll()
                 .anyRequest().authenticated()
             )
             .formLogin(form -> {})
