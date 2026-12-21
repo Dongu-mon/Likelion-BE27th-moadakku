@@ -12,6 +12,8 @@ public interface PostImageRepository extends JpaRepository<PostImage, Integer> {
 
     Optional<PostImage> findFirstByPostIdOrderBySortOrderAscIdAsc(Integer postId);
 
+    List<PostImage> findAllByPostIdInOrderBySortOrderAscIdAsc(List<Integer> postIds);
+
     void deleteAllByPostId(Integer postId);
 
     Optional<PostImage> findByIdAndPostId(Integer id, Integer postId);

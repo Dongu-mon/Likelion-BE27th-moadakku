@@ -2,6 +2,7 @@ package com.moadakku.post.service;
 
 import com.moadakku.post.dto.PostRequestDto;
 import com.moadakku.post.dto.PostResponseDetailDto;
+import com.moadakku.post.dto.PostSummaryDto;
 import com.moadakku.post.entity.Post;
 import com.moadakku.post.entity.PostImage;
 import com.moadakku.post.enums.PostStatus;
@@ -67,6 +68,9 @@ public class PostService {
             throw new IllegalStateException("요청 데이터가 비어 있습니다");
         }
         List<PostRequestDto.ImageItem> validItems = normalizeImageItems(requestDto.getItems());
+        if (validItems.isEmpty()) {
+            throw new IllegalArgumentException("작품 사진은 최소 1장 이상 업로드해야 합니다.");
+        }
         validateImageItems(validItems);
 
         List<SavedImageAsset> savedAssets = new ArrayList<>(validItems.size());
@@ -171,6 +175,47 @@ public class PostService {
 
         int likeCount = postLikeRepository.countByPostId(postId);
         return new PostResponseDetailDto(post.getContent(), images, likeCount);
+    }
+
+    @Transactional(readOnly = true)
+    public Page<PostSummaryDto> getPostSummaries(int page) {
+        int pageNumber = Math.max(page, 0);
+        Pageable pageable = PageRequest.of(
+            pageNumber,
+            20,
+            Sort.by(Sort.Order.desc("createdAt"), Sort.Order.desc("id"))
+        );
+
+        Page<Post> postPage = postRepository.findAllByStatus(PostStatus.ACTIVE, pageable);
+        List<Post> posts = postPage.getContent();
+        if (posts.isEmpty()) {
+            return Page.empty(pageable);
+        }
+
+        List<Integer> postIds = posts.stream().map(Post::getId).toList();
+        Map<Integer, PostImage> thumbnailByPostId = new LinkedHashMap<>();
+
+        for (PostImage image : postImageRepository.findAllByPostIdInOrderBySortOrderAscIdAsc(postIds)) {
+            Integer postId = image.getPost().getId();
+            PostImage current = thumbnailByPostId.get(postId);
+
+            if (current == null) {
+                thumbnailByPostId.put(postId, image);
+            } else if (current.getSortOrder() != 0 && image.getSortOrder() == 0) {
+                // sortOrder == 0이 뒤늦게 오더라도 최우선 썸네일로 교체
+                thumbnailByPostId.put(postId, image);
+            }
+        }
+
+        return postPage.map(post -> {
+            PostImage thumb = thumbnailByPostId.get(post.getId());
+            return PostSummaryDto.from(
+                post,
+                thumb != null ? thumb.getImageUrl() : null,
+                thumb != null ? thumb.getTheme() : null,
+                thumb != null ? thumb.getColor() : null
+            );
+        });
     }
 
     public DownloadedImage downloadImage(Integer postId, Integer imageId) {

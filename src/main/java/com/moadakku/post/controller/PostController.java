@@ -1,13 +1,16 @@
 package com.moadakku.post.controller;
 
 import com.moadakku.post.dto.PostRequestDto;
+import com.moadakku.post.dto.PostSummaryDto;
 import com.moadakku.post.service.PostService;
 import org.springframework.core.io.Resource;
+import org.springframework.data.domain.Page;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 
 import java.nio.charset.StandardCharsets;
@@ -22,8 +25,10 @@ public class PostController {
     }
 
     @GetMapping("/posts")
-    public String getPosts(@RequestParam(name = "page") int page) {
-        postService.getPostsByMonth(page);
+    public String getPosts(@RequestParam(name = "page", defaultValue = "0") int page,
+                           Model model) {
+        Page<PostSummaryDto> posts = postService.getPostSummaries(page);
+        model.addAttribute("posts", posts);
         return "post/list";
     }
 
@@ -33,10 +38,18 @@ public class PostController {
         return "post/detail";
     }
 
+    @GetMapping("/posts/new")
+    public String writeForm(Model model) {
+        if (!model.containsAttribute("postRequestDto")) {
+            model.addAttribute("postRequestDto", new PostRequestDto());
+        }
+        return "post/write";
+    }
+
     @PostMapping("/posts")
     public String createPost(@ModelAttribute PostRequestDto dto) {
         postService.createPost(dto);
-        return "post/create";
+        return "";
     }
 
     @PostMapping("/posts/{postId}/edit")
