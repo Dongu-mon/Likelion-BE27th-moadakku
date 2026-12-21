@@ -78,7 +78,7 @@ public class PostService {
         try {
             for (int i = 0; i < validItems.size(); i++) {
                 PostRequestDto.ImageItem item = validItems.get(i);
-                SavedImageAsset saved = saveImageFile(item.getFile(), i, item.getTheme(), item.getColor());
+                SavedImageAsset saved = saveImageFile(item.getFile(), i);
                 savedAssets.add(saved);
             }
 
@@ -89,9 +89,9 @@ public class PostService {
                 .map(asset -> new PostImage(
                     savedPost,
                     asset.imageUrl(),
-                    asset.sortOrder(),
-                    asset.theme(),
-                    asset.color()
+                    asset.sortOrder()
+                    //                    asset.theme(),
+//                    asset.color()
                 ))
                 .toList();
 
@@ -167,9 +167,9 @@ public class PostService {
                 .map(img -> new PostResponseDetailDto.PostImageResponseDto(
                     img.getId(),
                     img.getImageUrl(),
-                    img.getSortOrder(),
-                    img.getTheme(),
-                    img.getColor()
+                    img.getSortOrder()
+//                    img.getTheme(),
+//                    img.getColor()
                 ))
                 .toList();
 
@@ -211,9 +211,7 @@ public class PostService {
             PostImage thumb = thumbnailByPostId.get(post.getId());
             return PostSummaryDto.from(
                 post,
-                thumb != null ? thumb.getImageUrl() : null,
-                thumb != null ? thumb.getTheme() : null,
-                thumb != null ? thumb.getColor() : null
+                thumb != null ? thumb.getImageUrl() : null
             );
         });
     }
@@ -310,7 +308,7 @@ public class PostService {
         }
     }
 
-    private SavedImageAsset saveImageFile(MultipartFile imageFile, int sortOrder, String theme, String color) {
+    private SavedImageAsset saveImageFile(MultipartFile imageFile, int sortOrder) {
         String extension = extractExtension(imageFile.getOriginalFilename());
         String savedFileName = UUID.randomUUID() + "." + extension;
 
@@ -318,7 +316,7 @@ public class PostService {
             Files.createDirectories(uploadDir);
             Path targetPath = uploadDir.resolve(savedFileName).normalize();
             imageFile.transferTo(targetPath);
-            return new SavedImageAsset("/uploads/posts/" + savedFileName, sortOrder, theme, color);
+            return new SavedImageAsset("/uploads/posts/" + savedFileName, sortOrder);
         } catch (IOException e) {
             deleteImageFileQuietly(savedFileName);
             throw new IllegalStateException("이미지 파일 저장에 실패했습니다.", e);
@@ -359,9 +357,7 @@ public class PostService {
 
     private record SavedImageAsset(
         String imageUrl,
-        int sortOrder,
-        String theme,
-        String color
+        int sortOrder
     ) {
     }
 }

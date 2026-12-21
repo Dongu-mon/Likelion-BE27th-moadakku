@@ -24,8 +24,8 @@ public class PostImage extends BaseEntity {
     @Column(name = "sort_order")
     private int sortOrder;
 
-    private String theme;
-    private String color;
+//    private String theme;
+//    private String color;
 
     public PostImage(Post post, String imageUrl, int sortOrder) {
         this.post = post;
@@ -33,16 +33,16 @@ public class PostImage extends BaseEntity {
         this.imageUrl = imageUrl;
     }
 
-    public PostImage( Post post, String imageUrl, int sortOrder, String theme, String color) {
-        this.post = post;
-        this.imageUrl = imageUrl;
-        this.sortOrder = sortOrder;
-        this.theme = theme;
-        this.color = color;
-    }
+//    public PostImage( Post post, String imageUrl, int sortOrder, String theme, String color) {
+//        this.post = post;
+//        this.imageUrl = imageUrl;
+//        this.sortOrder = sortOrder;
+//        this.theme = theme;
+//        this.color = color;
+//    }
 
-    public void update(String theme, String color) {
-        this.theme = theme;
-        this.color = color;
-    }
+//    public void update(String theme, String color) {
+//        this.theme = theme;
+//        this.color = color;
+//    }
 }
