@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<body>
+<header th:fragment="header(active)" class="admin-header">
+  <a th:href="@{/admin}" class="logo">모아다꾸</a>
+  <nav>
+    <a th:href="@{/admin}" th:classappend="${active == 'dashboard'} ? 'active'">대시보드</a>
+    <a th:href="@{/admin/users}" th:classappend="${active == 'users'} ? 'active'">회원 관리</a>
+    <a th:href="@{/admin/products}" th:classappend="${active == 'products'} ? 'active'">상품·태그</a>
+  </nav>
+  <span class="badge">관리자</span>
+  <a th:href="@{/}">서비스 홈</a>
+</header>
+</body>
+</html>

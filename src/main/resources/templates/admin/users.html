@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <title>회원 관리</title>
+</head>
+<body>
+<header th:replace="~{fragments/admin-header :: header('users')}"></header>
+
+<main>
+  <h1>회원 관리</h1>
+  <p>관리자 / 회원</p>
+
+  <form th:action="@{/admin/users}" method="get">
+    <input type="text" name="keyword" th:value="${keyword}" maxlength="50"
+           placeholder="회원 아이디 또는 닉네임">
+    <select name="status">
+      <option value="">전체 상태</option>
+      <option value="ACTIVE" th:selected="${status == 'ACTIVE'}">정상</option>
+      <option value="SUSPENDED" th:selected="${status == 'SUSPENDED'}">정지</option>
+      <option value="WITHDRAWN" th:selected="${status == 'WITHDRAWN'}">탈퇴</option>
+    </select>
+    <button type="submit">검색</button>
+  </form>
+
+  <table>
+    <thead>
+    <tr>
+      <th>회원 번호</th><th>닉네임</th><th>아이디</th><th>가입일</th><th>현재 상태</th><th>관리</th>
+    </tr>
+    </thead>
+    <tbody>
+    <tr th:each="u : ${users.content}">
+      <td th:text="|M${#numbers.formatInteger(u.userId, 4)}|">M0051</td>
+      <td th:text="${u.nickname}">소담</td>
+      <td th:text="${u.loginId}">paper00</td>
+      <td th:text="${#temporals.format(u.createdAt, 'yyyy. MM. dd.')}">2026. 12. 17.</td>
+      <td th:switch="${u.status}">
+        <span th:case="'ACTIVE'">정상</span>
+        <span th:case="'SUSPENDED'">정지</span>
+        <span th:case="'WITHDRAWN'">탈퇴</span>
+      </td>
+      <td>
+        <button type="button" th:unless="${u.status == 'WITHDRAWN'}">상태 변경</button>
+      </td>
+    </tr>
+    <tr th:if="${users.empty}">
+      <td colspan="6">검색 결과가 없습니다.</td>
+    </tr>
+    </tbody>
+  </table>
+
+  <div>
+    <a th:if="${users.hasPrevious()}"
+       th:href="@{/admin/users(page=${users.number - 1}, keyword=${keyword}, status=${status})}">이전</a>
+    <span th:text="${users.number + 1}">1</span> / <span th:text="${users.totalPages}">1</span>
+    <a th:if="${users.hasNext()}"
+       th:href="@{/admin/users(page=${users.number + 1}, keyword=${keyword}, status=${status})}">다음</a>
+  </div>
+</main>
+</body>
+</html>

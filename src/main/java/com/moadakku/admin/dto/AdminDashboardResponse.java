@@ -5,7 +5,7 @@ package com.moadakku.admin.dto;
  */
 
 public record AdminDashboardResponse (
-    long totalMember,
+    long totalUsers,
     long todaySignups,
     long totalPosts,
     long activeSubscribers
