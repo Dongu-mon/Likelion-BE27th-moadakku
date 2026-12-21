@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <title>관리자 대시보드</title>
+</head>
+<body>
+  <h1>관리자 대시보드</h1>
+  <ul>
+    <li>전체 회원: <span th:text="${dashboard.totalMembers}">0</span>명</li>
+    <li>오늘 가입: <span th:text="${dashboard.todaySignups}">0</span>명</li>
+    <li>작품 수: <span th:text="${dashboard.totalPosts}">0</span>개</li>
+    <li>활성 구독자: <span th:text="${dashboard.activeSubscribers}">0</span>명</li>
+  </ul>
+
+</body>
+</html>
