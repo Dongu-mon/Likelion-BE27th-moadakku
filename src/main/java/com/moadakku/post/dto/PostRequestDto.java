@@ -25,6 +25,14 @@ public class PostRequestDto {
         return items;
     }
 
+    public void setContent(String content) {
+        this.content = content;
+    }
+
+    public void setItems(List<ImageItem> items) {
+        this.items = items;
+    }
+
     public static class ImageItem {
         private MultipartFile file;
         private String theme;
@@ -49,6 +57,18 @@ public class PostRequestDto {
 
         public String getColor() {
             return color;
+        }
+
+        public void setFile(MultipartFile file) {
+            this.file = file;
+        }
+
+        public void setTheme(String theme) {
+            this.theme = theme;
+        }
+
+        public void setColor(String color) {
+            this.color = color;
         }
     }
 }
