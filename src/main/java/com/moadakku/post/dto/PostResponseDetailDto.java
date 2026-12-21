@@ -44,9 +44,7 @@ public class PostResponseDetailDto {
     public record PostImageResponseDto(
         Integer id,
         String imageUrl,
-        int sortOrder,
-        String theme,
-        String color
+        int sortOrder
     ) {
     }
 }

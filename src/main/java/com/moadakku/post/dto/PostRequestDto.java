@@ -35,40 +35,22 @@ public class PostRequestDto {
 
     public static class ImageItem {
         private MultipartFile file;
-        private String theme;
-        private String color;
 
         public ImageItem() {
         }
 
-        public ImageItem(MultipartFile file, String theme, String color) {
+        public ImageItem(MultipartFile file) {
             this.file = file;
-            this.theme = theme;
-            this.color = color;
         }
 
         public MultipartFile getFile() {
             return file;
         }
 
-        public String getTheme() {
-            return theme;
-        }
-
-        public String getColor() {
-            return color;
-        }
 
         public void setFile(MultipartFile file) {
             this.file = file;
         }
 
-        public void setTheme(String theme) {
-            this.theme = theme;
-        }
-
-        public void setColor(String color) {
-            this.color = color;
-        }
     }
 }
