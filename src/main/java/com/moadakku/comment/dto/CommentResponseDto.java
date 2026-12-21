@@ -13,9 +13,9 @@ public class CommentResponseDto {
     private final CommentAuthorResponseDto author;
     private final String content;
     private final LocalDateTime createdAt;
-    private final int replyCount;
+    private final long replyCount;
 
-    public static CommentResponseDto from(Comment comment, CommentAuthorResponseDto author, int replyCount) {
+    public static CommentResponseDto from(Comment comment, CommentAuthorResponseDto author, long replyCount) {
         return new CommentResponseDto(
             comment.getId(),
             author,

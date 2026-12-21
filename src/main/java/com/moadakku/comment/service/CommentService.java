@@ -2,6 +2,7 @@ package com.moadakku.comment.service;
 
 import com.moadakku.comment.dto.CommentCreateRequestDto;
 import com.moadakku.comment.dto.CommentUpdateRequestDto;
+import com.moadakku.comment.dto.ReplyCountDto;
 import com.moadakku.comment.entity.Comment;
 import com.moadakku.comment.enums.CommentStatus;
 import com.moadakku.comment.repository.CommentRepository;
@@ -12,6 +13,10 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
 @Service
 @Transactional(readOnly = true)
@@ -82,4 +87,24 @@ public class CommentService {
             .findByIdAndStatusAndPost_Status(commentId, CommentStatus.ACTIVE, PostStatus.ACTIVE)
             .orElseThrow(() -> new IllegalArgumentException("댓글이 존재하지 않습니다."));
     }
+
+    public Map<Integer, Long> getReplyCounts(List<Integer> parentIds) {
+
+        if (parentIds.isEmpty()) {
+            return Map.of();
+        }
+
+        List<ReplyCountDto> replyCounts = commentRepository.countRepliesByParentIds(parentIds, CommentStatus.ACTIVE);
+
+        Map<Integer, Long> replyCountMap = new HashMap<>();
+
+        for (ReplyCountDto dto : replyCounts) {
+            replyCountMap.put(dto.getParentId(), dto.getReplyCount());
+        }
+
+        return replyCountMap;
+
+
+    }
+
 }
