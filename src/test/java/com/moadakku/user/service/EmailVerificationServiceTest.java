@@ -414,7 +414,7 @@ class EmailVerificationServiceTest {
 
         ReflectionTestUtils.setField(
             verification,
-            "requestedAt",
+            "createdAt",
             LocalDateTime.now().minusSeconds(30)
         );
 
@@ -441,7 +441,7 @@ class EmailVerificationServiceTest {
 
         ReflectionTestUtils.setField(
             verification,
-            "requestedAt",
+            "createdAt",
             LocalDateTime.now().minusSeconds(59)
         );
 
@@ -468,7 +468,7 @@ class EmailVerificationServiceTest {
 
         ReflectionTestUtils.setField(
             verification,
-            "requestedAt",
+            "createdAt",
             LocalDateTime.now().minusSeconds(61)
         );
 
