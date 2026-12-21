@@ -44,10 +44,6 @@ public class KakaoSignupService {
             throw conflict("이미 등록된 카카오 계정입니다.");
         }
 
-        if (userRepository.existsByLoginId(form.loginId())) {
-            throw conflict("이미 사용 중인 아이디입니다.");
-        }
-
         if (userRepository.existsByNickname(form.nickname())) {
             throw conflict("이미 사용 중인 닉네임입니다.");
         }
@@ -69,7 +65,7 @@ public class KakaoSignupService {
 
         // 카카오 회원은 비밀번호 없이 가입
         User user = new User(
-            form.loginId(),
+            null,
             null,
             form.email(),
             form.nickname(),

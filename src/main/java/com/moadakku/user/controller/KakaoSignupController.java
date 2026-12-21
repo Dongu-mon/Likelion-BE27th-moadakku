@@ -5,6 +5,7 @@ import com.moadakku.common.security.PersistentLoginTokenService;
 import com.moadakku.user.dto.KakaoSignupRequestDto;
 import com.moadakku.user.entity.User;
 import com.moadakku.user.exception.SignupException;
+import com.moadakku.user.repository.UserRepository;
 import com.moadakku.user.service.KakaoSignupService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -22,6 +23,9 @@ import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.*;
 
+import static com.moadakku.common.security.KakaoAuthenticationSuccessHandler.PENDING_KAKAO_NICKNAME;
+import static com.moadakku.common.security.KakaoAuthenticationSuccessHandler.VERIFIED_KAKAO_EMAIL;
+
 @Controller
 @RequiredArgsConstructor
 @RequestMapping("/auth/kakao/signup")
@@ -30,8 +34,7 @@ public class KakaoSignupController {
     private final KakaoSignupService kakaoSignupService;
     private final PersistentLoginTokenService persistentLoginTokenService;
 
-    private static final String VERIFIED_KAKAO_EMAIL =
-        "VERIFIED_KAKAO_EMAIL";
+    private final UserRepository userRepository;
 
     private final HttpSessionSecurityContextRepository
         contextRepository =
@@ -53,7 +56,7 @@ public class KakaoSignupController {
 
         model.addAttribute(
             "form",
-            new KakaoSignupRequestDto("", "", email, null)
+            new KakaoSignupRequestDto((String) session.getAttribute(PENDING_KAKAO_NICKNAME), email, null)
         );
 
         return "user/kakao-signup";
@@ -93,11 +96,13 @@ public class KakaoSignupController {
         String verifiedKakaoEmail = (String)
             session.getAttribute(VERIFIED_KAKAO_EMAIL);
 
+        String email = verifiedKakaoEmail == null ? form.email() : verifiedKakaoEmail;
+
         User user;
 
         try {
             user = kakaoSignupService.register(
-                form,
+                new KakaoSignupRequestDto(form.nickname(), email, form.verificationId()),
                 socialUserId,
                 verifiedKakaoEmail
             );
@@ -106,6 +111,10 @@ public class KakaoSignupController {
 
             if (!com.moadakku.user.exception.KakaoDuplicateConflict.matches(exception)) {
                 throw exception;
+            }
+
+            if (userRepository.existsByEmail(email)) {
+                return "redirect:/auth/login?error=kakao_email_exists";
             }
 
             response.setStatus(409);
@@ -117,6 +126,11 @@ public class KakaoSignupController {
             return "user/kakao-signup";
 
         } catch (SignupException exception) {
+
+            if (exception.getReason() == SignupException.Reason.CONFLICT
+                    && userRepository.existsByEmail(email)) {
+                return "redirect:/auth/login?error=kakao_email_exists";
+            }
 
             response.setStatus(
                 exception.getReason()
@@ -142,6 +156,7 @@ public class KakaoSignupController {
         );
 
         session.removeAttribute(VERIFIED_KAKAO_EMAIL);
+        session.removeAttribute(PENDING_KAKAO_NICKNAME);
 
         request.changeSessionId();
 
