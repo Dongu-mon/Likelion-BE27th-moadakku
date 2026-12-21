@@ -59,7 +59,6 @@ DROP TABLE IF EXISTS notification_type;
 DROP TABLE IF EXISTS theme;
 DROP TABLE IF EXISTS color;
 DROP TABLE IF EXISTS persistent_login_token;
-DROP TABLE IF EXISTS remember_me_token; -- 이전 버전의 테이블도 초기화
 DROP TABLE IF EXISTS user;
 SET FOREIGN_KEY_CHECKS = 1;
 

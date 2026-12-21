@@ -1,7 +1,7 @@
 package com.moadakku.user.controller;
 
 import com.moadakku.common.security.EmailVerificationSecurityConfig;
-import com.moadakku.common.security.RememberMeService;
+import com.moadakku.common.security.PersistentLoginTokenService;
 import com.moadakku.user.dto.AccountRecoveryRequestDto.PasswordResetConfirmRequest;
 import com.moadakku.user.dto.AccountRecoveryRequestDto.PasswordResetVerifyRequest;
 import com.moadakku.user.enums.EmailVerificationError;
@@ -31,7 +31,7 @@ class AccountRecoveryControllerTest {
     @Autowired private MockMvc mockMvc;
     @MockitoBean private AccountRecoveryService service;
     @MockitoBean private UserRepository userRepository;
-    @MockitoBean private RememberMeService rememberMeService;
+    @MockitoBean private PersistentLoginTokenService persistentLoginTokenService;
 
     private static final String VERIFY = "/api/auth/password-resets/verify";
     private static final String CONFIRM = "/api/auth/password-resets/confirm";

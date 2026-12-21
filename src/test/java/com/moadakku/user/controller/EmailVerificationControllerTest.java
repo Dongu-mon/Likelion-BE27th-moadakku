@@ -31,7 +31,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class EmailVerificationControllerTest {
 
     @org.springframework.test.context.bean.override.mockito.MockitoBean
-    private com.moadakku.common.security.RememberMeService rememberMeService;
+    private com.moadakku.common.security.PersistentLoginTokenService persistentLoginTokenService;
 
 
     @org.springframework.test.context.bean.override.mockito.MockitoBean

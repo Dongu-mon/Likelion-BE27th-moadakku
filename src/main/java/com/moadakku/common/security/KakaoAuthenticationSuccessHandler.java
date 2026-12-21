@@ -40,7 +40,7 @@ public class KakaoAuthenticationSuccessHandler
     private final KakaoAuthService kakaoAuthService;
     private final KakaoLinkService kakaoLinkService;
     private final UserRepository userRepository;
-    private final RememberMeService rememberMeService;
+    private final PersistentLoginTokenService persistentLoginTokenService;
 
     private final HttpSessionSecurityContextRepository
         contextRepository =
@@ -147,14 +147,14 @@ public class KakaoAuthenticationSuccessHandler
 
                 authenticateMember(request, response, user);
 
-                rememberMeService.startLogin(request, response, user.getId(), false);
+                persistentLoginTokenService.startLogin(request, response, user.getId(), false);
 
                 redirect(request, response, "/");
             }
 
             case SIGNUP_REQUIRED -> {
 
-                rememberMeService.revokeCurrent(request, response);
+                persistentLoginTokenService.revokeCurrent(request, response);
 
                 HttpSession pendingSession =
                     request.getSession(true);
@@ -211,7 +211,7 @@ public class KakaoAuthenticationSuccessHandler
             && issuedAt <= now
             && now - issuedAt
                 < java.time.Duration.ofDays(14).toMillis()
-            && rememberMeService.isSessionTokenValid(session, userId);
+            && persistentLoginTokenService.isSessionTokenValid(session, userId);
     }
 
     private void handleLink(

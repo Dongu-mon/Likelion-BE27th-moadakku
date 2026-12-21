@@ -1,6 +1,6 @@
 package com.moadakku.user.service;
 
-import com.moadakku.common.security.RememberMeService;
+import com.moadakku.common.security.PersistentLoginTokenService;
 import com.moadakku.user.dto.AccountRecoveryRequestDto.*;
 import com.moadakku.user.dto.EmailVerificationConfirmRequest;
 import com.moadakku.user.dto.EmailVerificationRequest;
@@ -31,7 +31,7 @@ public class AccountRecoveryService {
     private final EmailVerificationRepository verificationRepository;
     private final EmailVerificationService emailVerificationService;
     private final PasswordEncoder passwordEncoder;
-    private final RememberMeService rememberMeService;
+    private final PersistentLoginTokenService persistentLoginTokenService;
 
     // 서버 세션에만 보관하는 재설정 승인 정보
     public record PasswordResetGrant(
@@ -126,7 +126,7 @@ public class AccountRecoveryService {
 
         user.changePassword(newHash);
         verification.markUsed(now);
-        rememberMeService.revokeAll(user.getId());
+        persistentLoginTokenService.revokeAll(user.getId());
     }
 
     private User findRecoverableUser(String email) {

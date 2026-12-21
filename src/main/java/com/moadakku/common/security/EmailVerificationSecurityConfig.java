@@ -71,7 +71,7 @@ public class EmailVerificationSecurityConfig {
             ObjectProvider<KakaoAuthenticationSuccessHandler>
                 successHandlerProvider,
             UserRepository userRepository,
-            RememberMeService rememberMeService,
+            PersistentLoginTokenService persistentLoginTokenService,
             ObjectProvider<KakaoAuthenticationFailureHandler>
                 failureHandlerProvider) throws Exception {
 
@@ -130,7 +130,7 @@ public class EmailVerificationSecurityConfig {
                         MemberPrincipal principal =
                             (MemberPrincipal) authentication.getPrincipal();
 
-                        rememberMeService.startLogin(
+                        persistentLoginTokenService.startLogin(
                             request, response, principal.getUserId(),
                             "true".equals(request.getParameter("rememberMe"))
                         );
@@ -172,7 +172,7 @@ public class EmailVerificationSecurityConfig {
                 .invalidateHttpSession(true)
                 .clearAuthentication(true)
                 .addLogoutHandler((request, response, authentication) ->
-                    rememberMeService.revokeCurrent(request, response)
+                    persistentLoginTokenService.revokeCurrent(request, response)
                 )
                 .deleteCookies("JSESSIONID")
 
@@ -193,7 +193,7 @@ public class EmailVerificationSecurityConfig {
             );
 
         http.addFilterBefore(
-            new MemberSessionValidationFilter(userRepository, rememberMeService),
+            new MemberSessionValidationFilter(userRepository, persistentLoginTokenService),
             AuthorizationFilter.class
         );
 

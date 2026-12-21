@@ -1,9 +1,9 @@
 package com.moadakku.common.security;
 
-import com.moadakku.user.entity.RememberMeToken;
+import com.moadakku.user.entity.PersistentLoginToken;
 import com.moadakku.user.entity.User;
 import com.moadakku.user.enums.SignupType;
-import com.moadakku.user.repository.RememberMeTokenRepository;
+import com.moadakku.user.repository.PersistentLoginTokenRepository;
 import com.moadakku.user.repository.UserRepository;
 import com.moadakku.user.service.UserWithdrawalService;
 import jakarta.servlet.http.Cookie;
@@ -24,13 +24,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 @SpringBootTest
 @Transactional
-class RememberMeServiceIntegrationTest {
+class PersistentLoginTokenServiceIntegrationTest {
 
     @Autowired
-    private RememberMeService rememberMeService;
+    private PersistentLoginTokenService persistentLoginTokenService;
 
     @Autowired
-    private RememberMeTokenRepository tokenRepository;
+    private PersistentLoginTokenRepository tokenRepository;
 
     @Autowired
     private UserRepository userRepository;
@@ -44,11 +44,11 @@ class RememberMeServiceIntegrationTest {
         MockHttpServletRequest request = new MockHttpServletRequest();
         MockHttpServletResponse response = new MockHttpServletResponse();
 
-        rememberMeService.startLogin(request, response, user.getId(), false);
+        persistentLoginTokenService.startLogin(request, response, user.getId(), false);
 
         assertThat(request.getSession().getMaxInactiveInterval()).isEqualTo(1800);
         assertThat(response.getHeader("Set-Cookie")).contains("Max-Age=0");
-        assertThat(request.getSession().getAttribute(RememberMeService.SESSION_TOKEN_HASH))
+        assertThat(request.getSession().getAttribute(PersistentLoginTokenService.SESSION_TOKEN_HASH))
             .isNull();
     }
 
@@ -60,11 +60,11 @@ class RememberMeServiceIntegrationTest {
         request.setSecure(true);
 
         LocalDateTime before = LocalDateTime.now().minusSeconds(1);
-        rememberMeService.startLogin(request, response, user.getId(), true);
+        persistentLoginTokenService.startLogin(request, response, user.getId(), true);
 
         String rawToken = rawToken(response);
         String hash = hash(rawToken);
-        RememberMeToken saved = tokenRepository.findByTokenHash(hash).orElseThrow();
+        PersistentLoginToken saved = tokenRepository.findByTokenHash(hash).orElseThrow();
         LocalDateTime expiresAt = saved.getExpiresAt();
 
         assertThat(rawToken).hasSize(43).isNotEqualTo(saved.getTokenHash());
@@ -76,7 +76,7 @@ class RememberMeServiceIntegrationTest {
         MockHttpServletRequest restored = requestWithToken(rawToken);
         MockHttpServletResponse restoredResponse = new MockHttpServletResponse();
 
-        MemberPrincipal principal = rememberMeService.restore(restored, restoredResponse);
+        MemberPrincipal principal = persistentLoginTokenService.restore(restored, restoredResponse);
 
         assertThat(principal).isNotNull();
         assertThat(principal.getUserId()).isEqualTo(user.getId());
@@ -91,12 +91,12 @@ class RememberMeServiceIntegrationTest {
     void expiredTokenCannotRestore() throws Exception {
         User user = createUser();
         String raw = "a".repeat(43);
-        tokenRepository.saveAndFlush(new RememberMeToken(
+        tokenRepository.saveAndFlush(new PersistentLoginToken(
             user, hash(raw), LocalDateTime.now().minusSeconds(1)
         ));
 
         MockHttpServletResponse response = new MockHttpServletResponse();
-        assertThat(rememberMeService.restore(requestWithToken(raw), response)).isNull();
+        assertThat(persistentLoginTokenService.restore(requestWithToken(raw), response)).isNull();
         assertThat(response.getHeader("Set-Cookie")).contains("Max-Age=0");
     }
 
@@ -106,30 +106,30 @@ class RememberMeServiceIntegrationTest {
 
         MockHttpServletRequest first = new MockHttpServletRequest();
         MockHttpServletResponse firstResponse = new MockHttpServletResponse();
-        rememberMeService.startLogin(first, firstResponse, user.getId(), true);
+        persistentLoginTokenService.startLogin(first, firstResponse, user.getId(), true);
 
         MockHttpServletRequest second = new MockHttpServletRequest();
         MockHttpServletResponse secondResponse = new MockHttpServletResponse();
-        rememberMeService.startLogin(second, secondResponse, user.getId(), true);
+        persistentLoginTokenService.startLogin(second, secondResponse, user.getId(), true);
 
         String firstToken = rawToken(firstResponse);
         String secondToken = rawToken(secondResponse);
 
-        rememberMeService.revokeCurrent(first, new MockHttpServletResponse());
+        persistentLoginTokenService.revokeCurrent(first, new MockHttpServletResponse());
 
-        assertThat(rememberMeService.restore(
+        assertThat(persistentLoginTokenService.restore(
             requestWithToken(firstToken), new MockHttpServletResponse()
         )).isNull();
 
-        assertThat(rememberMeService.restore(
+        assertThat(persistentLoginTokenService.restore(
             requestWithToken(secondToken), new MockHttpServletResponse()
         )).isNotNull();
 
         withdrawalService.withdraw(user.getId());
 
-        assertThat(rememberMeService.isSessionTokenValid(second.getSession(), user.getId()))
+        assertThat(persistentLoginTokenService.isSessionTokenValid(second.getSession(), user.getId()))
             .isFalse();
-        assertThat(rememberMeService.restore(
+        assertThat(persistentLoginTokenService.restore(
             requestWithToken(secondToken), new MockHttpServletResponse()
         )).isNull();
     }
@@ -144,13 +144,13 @@ class RememberMeServiceIntegrationTest {
 
     private String rawToken(MockHttpServletResponse response) {
         String header = response.getHeader("Set-Cookie");
-        assertThat(header).startsWith(RememberMeService.COOKIE_NAME + "=");
+        assertThat(header).startsWith(PersistentLoginTokenService.COOKIE_NAME + "=");
         return header.substring(header.indexOf('=') + 1, header.indexOf(';'));
     }
 
     private MockHttpServletRequest requestWithToken(String token) {
         MockHttpServletRequest request = new MockHttpServletRequest();
-        request.setCookies(new Cookie(RememberMeService.COOKIE_NAME, token));
+        request.setCookies(new Cookie(PersistentLoginTokenService.COOKIE_NAME, token));
         return request;
     }
 

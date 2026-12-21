@@ -1,7 +1,7 @@
 package com.moadakku.user.controller;
 
 import com.moadakku.common.security.KakaoAuthenticationSuccessHandler;
-import com.moadakku.common.security.RememberMeService;
+import com.moadakku.common.security.PersistentLoginTokenService;
 import com.moadakku.user.dto.KakaoSignupRequestDto;
 import com.moadakku.user.entity.User;
 import com.moadakku.user.exception.SignupException;
@@ -28,7 +28,7 @@ import org.springframework.web.bind.annotation.*;
 public class KakaoSignupController {
 
     private final KakaoSignupService kakaoSignupService;
-    private final RememberMeService rememberMeService;
+    private final PersistentLoginTokenService persistentLoginTokenService;
 
     private static final String VERIFIED_KAKAO_EMAIL =
         "VERIFIED_KAKAO_EMAIL";
@@ -168,7 +168,7 @@ public class KakaoSignupController {
             context, request, response
         );
 
-        rememberMeService.startLogin(request, response, user.getId(), false);
+        persistentLoginTokenService.startLogin(request, response, user.getId(), false);
 
         response.setStatus(303);
 
