@@ -68,7 +68,7 @@ public class EmailVerificationService {
             .ifPresent(previousVerification -> {
 
                 if (LocalDateTime.now().isBefore(
-                    previousVerification.getRequestedAt()
+                    previousVerification.getCreatedAt()
                         .plusSeconds(RESEND_INTERVAL)
                 )) {
                     throw new EmailVerificationException(
