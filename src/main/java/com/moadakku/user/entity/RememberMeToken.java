@@ -10,7 +10,7 @@ import java.time.LocalDateTime;
 
 @Getter
 @Entity
-@Table(name = "remember_me_token")
+@Table(name = "persistent_login_token")
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class RememberMeToken extends BaseEntity {
 
