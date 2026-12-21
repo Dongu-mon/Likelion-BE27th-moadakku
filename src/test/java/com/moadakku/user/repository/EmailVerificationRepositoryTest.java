@@ -83,4 +83,27 @@ class EmailVerificationRepositoryTest {
         assertNotNull(found.getCreatedAt());
         assertNotNull(found.getUpdatedAt());
     }
+    @Test
+    void expirePendingCodesPreservesVerifiedCodes() {
+        String email = UUID.randomUUID() + "@example.com";
+        String hash = new BCryptPasswordEncoder().encode("123456");
+        LocalDateTime now = LocalDateTime.now().withNano(0);
+
+        EmailVerification pending = repository.saveAndFlush(new EmailVerification(
+            email, hash, now.plusMinutes(5), VerificationPurpose.SIGNUP
+        ));
+        EmailVerification verified = new EmailVerification(
+            email, hash, now.plusMinutes(5), VerificationPurpose.SIGNUP
+        );
+        verified.markVerified(now);
+        repository.saveAndFlush(verified);
+
+        assertEquals(1, repository.expirePendingCodes(email, VerificationPurpose.SIGNUP, now));
+        Integer pendingId = pending.getId();
+        Integer verifiedId = verified.getId();
+        entityManager.clear();
+
+        assertTrue(repository.findById(pendingId).orElseThrow().isExpired(now));
+        assertFalse(repository.findById(verifiedId).orElseThrow().isExpired(now));
+    }
 }

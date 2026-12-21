@@ -85,6 +85,8 @@ public class EmailVerificationService {
 
         LocalDateTime now = LocalDateTime.now();
 
+        emailVerificationRepository.expirePendingCodes(email, purpose, now);
+
         EmailVerification verification = new EmailVerification(
             email,
             codeHash,

@@ -21,11 +21,32 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @Import(EmailVerificationSecurityConfig.class)
 class EmailVerificationSecurityTest {
 
+    @org.springframework.test.context.bean.override.mockito.MockitoBean
+    private com.moadakku.common.security.RememberMeService rememberMeService;
+
+
+    @org.springframework.test.context.bean.override.mockito.MockitoBean
+    private com.moadakku.user.repository.UserRepository userRepository;
+
+
     @Autowired
     private MockMvc mockMvc;
 
     @MockitoBean
     private EmailVerificationService emailVerificationService;
+
+    @Test
+    @DisplayName("공개 이메일 인증 POST도 CSRF 토큰 없이는 차단된다")
+    void emailVerificationPostRequiresCsrfToken() throws Exception {
+        mockMvc.perform(
+                post("/api/auth/email-verifications")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content("{}")
+            )
+            .andExpect(status().isForbidden());
+
+        verifyNoInteractions(emailVerificationService);
+    }
 
     @Test
     @DisplayName("이메일 인증 이외의 경로는 비로그인 접근이 차단된다")

@@ -3,6 +3,8 @@ package com.moadakku.user.enums;
 public enum EmailVerificationError {
 
     INVALID_PURPOSE,
+    ACCOUNT_NOT_FOUND,
+    PASSWORD_MISMATCH,
     EMAIL_ALREADY_EXISTS,
     VERIFICATION_NOT_FOUND,
     INVALID_VERIFICATION,

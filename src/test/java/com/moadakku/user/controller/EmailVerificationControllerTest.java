@@ -23,11 +23,20 @@ import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @WebMvcTest(EmailVerificationController.class)
 @Import(EmailVerificationSecurityConfig.class)
 class EmailVerificationControllerTest {
+
+    @org.springframework.test.context.bean.override.mockito.MockitoBean
+    private com.moadakku.common.security.RememberMeService rememberMeService;
+
+
+    @org.springframework.test.context.bean.override.mockito.MockitoBean
+    private com.moadakku.user.repository.UserRepository userRepository;
+
 
     @Autowired
     private MockMvc mockMvc;
@@ -57,7 +66,7 @@ class EmailVerificationControllerTest {
 
         // when & then
         mockMvc.perform(
-                post(SEND_URL)
+                post(SEND_URL).with(csrf())
                     .contentType(MediaType.APPLICATION_JSON)
                     .content("""
                         {
@@ -94,7 +103,7 @@ class EmailVerificationControllerTest {
 
         // when & then
         mockMvc.perform(
-                post(VERIFY_URL)
+                post(VERIFY_URL).with(csrf())
                     .contentType(MediaType.APPLICATION_JSON)
                     .content("""
                         {
@@ -118,7 +127,7 @@ class EmailVerificationControllerTest {
     void sendVerificationCodeInvalidEmail() throws Exception {
 
         mockMvc.perform(
-                post(SEND_URL)
+                post(SEND_URL).with(csrf())
                     .contentType(MediaType.APPLICATION_JSON)
                     .content("""
                         {
@@ -137,7 +146,7 @@ class EmailVerificationControllerTest {
     void sendVerificationCodeMissingEmail() throws Exception {
 
         mockMvc.perform(
-                post(SEND_URL)
+                post(SEND_URL).with(csrf())
                     .contentType(MediaType.APPLICATION_JSON)
                     .content("""
                         {
@@ -155,7 +164,7 @@ class EmailVerificationControllerTest {
     void sendVerificationCodeMissingPurpose() throws Exception {
 
         mockMvc.perform(
-                post(SEND_URL)
+                post(SEND_URL).with(csrf())
                     .contentType(MediaType.APPLICATION_JSON)
                     .content("""
                         {
@@ -173,7 +182,7 @@ class EmailVerificationControllerTest {
     void sendVerificationCodeInvalidPurpose() throws Exception {
 
         mockMvc.perform(
-                post(SEND_URL)
+                post(SEND_URL).with(csrf())
                     .contentType(MediaType.APPLICATION_JSON)
                     .content("""
                         {
@@ -193,7 +202,7 @@ class EmailVerificationControllerTest {
     void confirmVerificationCodeInvalidFormat() throws Exception {
 
         mockMvc.perform(
-                post(VERIFY_URL)
+                post(VERIFY_URL).with(csrf())
                     .contentType(MediaType.APPLICATION_JSON)
                     .content("""
                         {
@@ -229,7 +238,7 @@ class EmailVerificationControllerTest {
 
         // when & then
         mockMvc.perform(
-                post(SEND_URL)
+                post(SEND_URL).with(csrf())
                     .contentType(MediaType.APPLICATION_JSON)
                     .content("""
                         {
@@ -266,7 +275,7 @@ class EmailVerificationControllerTest {
 
         // when & then
         mockMvc.perform(
-                post(VERIFY_URL)
+                post(VERIFY_URL).with(csrf())
                     .contentType(MediaType.APPLICATION_JSON)
                     .content("""
                         {
@@ -303,7 +312,7 @@ class EmailVerificationControllerTest {
 
         // when & then
         mockMvc.perform(
-                post(VERIFY_URL)
+                post(VERIFY_URL).with(csrf())
                     .contentType(MediaType.APPLICATION_JSON)
                     .content("""
                         {
@@ -338,7 +347,7 @@ class EmailVerificationControllerTest {
             );
 
         mockMvc.perform(
-                post(SEND_URL)
+                post(SEND_URL).with(csrf())
                     .contentType(MediaType.APPLICATION_JSON)
                     .content("""
                     {

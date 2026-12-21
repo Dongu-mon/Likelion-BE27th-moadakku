@@ -62,4 +62,15 @@ public class User extends BaseEntity { // 생성일·수정일 자동 관리 기
     public boolean isAdmin() {
         return role == Role.ADMIN;
     }
+
+    // 비밀번호 재설정
+    public void changePassword(String passwordHash) {
+        this.passwordHash = passwordHash;
+    }
+
+    // 회원 탈퇴 처리
+    public void withdraw() {
+        this.status = UserStatus.WITHDRAWN;
+    }
+
 }

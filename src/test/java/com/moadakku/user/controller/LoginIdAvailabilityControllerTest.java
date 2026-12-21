@@ -24,6 +24,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 })
 class LoginIdAvailabilityControllerTest {
 
+    @org.springframework.test.context.bean.override.mockito.MockitoBean
+    private com.moadakku.common.security.RememberMeService rememberMeService;
+
+
     private static final String URL =
             "/api/auth/login-ids/availability";
 

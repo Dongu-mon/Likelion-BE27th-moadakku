@@ -1,12 +1,17 @@
 package com.moadakku.common.security;
 
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.annotation.Bean;
+import com.moadakku.user.repository.UserRepository;
+import org.springframework.security.web.access.intercept.AuthorizationFilter;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
+import org.springframework.security.web.util.matcher.OrRequestMatcher;
 
 @Configuration
 public class EmailVerificationSecurityConfig {
@@ -14,38 +19,44 @@ public class EmailVerificationSecurityConfig {
     @Bean
     @Order(1)
     public SecurityFilterChain emailVerificationSecurityFilterChain(
-        HttpSecurity http
-    ) throws Exception {
+            HttpSecurity http) throws Exception {
 
-        var sendMatcher = PathPatternRequestMatcher
-            .withDefaults()
-            .matcher(
+        var sendMatcher =
+            PathPatternRequestMatcher.withDefaults().matcher(
                 HttpMethod.POST,
                 "/api/auth/email-verifications"
             );
 
-        var verifyMatcher = PathPatternRequestMatcher
-            .withDefaults()
-            .matcher(
+        var verifyMatcher =
+            PathPatternRequestMatcher.withDefaults().matcher(
                 HttpMethod.POST,
                 "/api/auth/email-verifications/verify"
             );
 
         http
             .securityMatcher(
-                new org.springframework.security.web.util.matcher.OrRequestMatcher(
+                new OrRequestMatcher(
                     sendMatcher,
-                    verifyMatcher
+                    verifyMatcher,
+                    PathPatternRequestMatcher.withDefaults().matcher(
+                        HttpMethod.POST, "/api/auth/login-id-recovery/requests"
+                    ),
+                    PathPatternRequestMatcher.withDefaults().matcher(
+                        HttpMethod.POST, "/api/auth/login-id-recovery/verify"
+                    ),
+                    PathPatternRequestMatcher.withDefaults().matcher(
+                        HttpMethod.POST, "/api/auth/password-resets/requests"
+                    ),
+                    PathPatternRequestMatcher.withDefaults().matcher(
+                        HttpMethod.POST, "/api/auth/password-resets/verify"
+                    ),
+                    PathPatternRequestMatcher.withDefaults().matcher(
+                        HttpMethod.POST, "/api/auth/password-resets/confirm"
+                    )
                 )
             )
             .authorizeHttpRequests(auth -> auth
                 .anyRequest().permitAll()
-            )
-            .csrf(csrf -> csrf
-                .ignoringRequestMatchers(
-                    sendMatcher,
-                    verifyMatcher
-                )
             );
 
         return http.build();
@@ -54,16 +65,165 @@ public class EmailVerificationSecurityConfig {
     @Bean
     @Order(2)
     public SecurityFilterChain defaultSecurityFilterChain(
-        HttpSecurity http
-    ) throws Exception {
+            HttpSecurity http,
+            ObjectProvider<ClientRegistrationRepository>
+                registrationProvider,
+            ObjectProvider<KakaoAuthenticationSuccessHandler>
+                successHandlerProvider,
+            UserRepository userRepository,
+            RememberMeService rememberMeService,
+            ObjectProvider<KakaoAuthenticationFailureHandler>
+                failureHandlerProvider) throws Exception {
 
         http
             .authorizeHttpRequests(auth -> auth
-                .requestMatchers(HttpMethod.GET, "/api/auth/login-ids/availability").permitAll()
+
+                .requestMatchers(
+                    HttpMethod.GET,
+                    "/",
+                    "/auth/login",
+                    "/auth/signup",
+                    "/auth/kakao/signup",
+                    "/api/auth/login-ids/availability",
+                    "/api/auth/nicknames/availability"
+                ).permitAll()
+
+                .requestMatchers(
+                    HttpMethod.POST,
+                    "/auth/login",
+                    "/auth/signup",
+                    "/auth/kakao/signup"
+                ).permitAll()
+
+                .requestMatchers(
+                    "/oauth2/authorization/kakao",
+                    "/login/oauth2/code/kakao",
+                    "/css/**",
+                    "/js/**",
+                    "/images/**",
+                    "/favicon.ico",
+                    "/error"
+                ).permitAll()
+
                 .anyRequest().authenticated()
             )
-            .formLogin(form -> {})
-            .httpBasic(basic -> {});
+
+            .exceptionHandling(exceptions -> exceptions
+                .defaultAuthenticationEntryPointFor(
+                    new org.springframework.security.web.authentication.HttpStatusEntryPoint(
+                        org.springframework.http.HttpStatus.UNAUTHORIZED
+                    ),
+                    org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher
+                        .withDefaults()
+                        .matcher("/api/**")
+                )
+            )
+            .formLogin(form -> form
+                .loginPage("/auth/login")
+                .loginProcessingUrl("/auth/login")
+                .usernameParameter("loginId")
+                .passwordParameter("password")
+
+                .successHandler(
+                    (request, response, authentication) -> {
+
+                        MemberPrincipal principal =
+                            (MemberPrincipal) authentication.getPrincipal();
+
+                        rememberMeService.startLogin(
+                            request, response, principal.getUserId(),
+                            "true".equals(request.getParameter("rememberMe"))
+                        );
+
+                        response.setStatus(303);
+
+                        response.setHeader(
+                            "Location",
+                            request.getContextPath() + "/"
+                        );
+                    }
+                )
+
+                .failureHandler(
+                    (request, response, exception) -> {
+
+                        response.setStatus(303);
+
+                        response.setHeader(
+                            "Location",
+                            request.getContextPath()
+                                + "/auth/login?error"
+                        );
+                    }
+                )
+
+                .permitAll()
+            )
+
+            .sessionManagement(session -> session
+                .sessionFixation(fixation ->
+                    fixation.changeSessionId()
+                )
+            )
+
+            .logout(logout -> logout
+
+                .logoutUrl("/auth/logout")
+                .invalidateHttpSession(true)
+                .clearAuthentication(true)
+                .addLogoutHandler((request, response, authentication) ->
+                    rememberMeService.revokeCurrent(request, response)
+                )
+                .deleteCookies("JSESSIONID")
+
+                .logoutSuccessHandler(
+                    (request, response, authentication) -> {
+
+                        response.setStatus(303);
+
+                        response.setHeader(
+                            "Location",
+                            request.getContextPath()
+                                + "/auth/login"
+                        );
+                    }
+                )
+
+                .permitAll()
+            );
+
+        http.addFilterBefore(
+            new MemberSessionValidationFilter(userRepository, rememberMeService),
+            AuthorizationFilter.class
+        );
+
+        ClientRegistrationRepository registrations =
+            registrationProvider.getIfAvailable();
+
+        // 카카오 설정이 존재하는 환경에서만 OAuth2 활성화
+        if (registrations != null) {
+
+            http.oauth2Login(oauth2 -> oauth2
+
+                .loginPage("/auth/login")
+
+                .authorizationEndpoint(endpoint -> endpoint
+                    .authorizationRequestResolver(
+                        new KakaoAuthorizationRequestResolver(
+                            registrations
+                        )
+                    )
+                )
+
+                .successHandler(
+                    successHandlerProvider.getObject()
+                )
+
+                .failureHandler(
+                    failureHandlerProvider.getObject()
+                )
+            );
+        }
 
         return http.build();
     }
