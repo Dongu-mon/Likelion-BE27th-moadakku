@@ -1,6 +1,6 @@
 -- =====================================================================
 -- 모아다꾸(MOKKU) 물리 스키마  schema.sql
--- 기준: ERDCloud "모아다꾸 ERD" (2026-12-18, 38개 테이블)
+-- 기준: ERDCloud "모아다꾸 ERD" (2026-12-18, 37개 테이블)
 -- 환경: MySQL 8.0.16 이상 (CHECK 제약 동작), InnoDB, utf8mb4 / utf8mb4_0900_ai_ci
 -- 규칙
 --   * PK: id INT AUTO_INCREMENT / FK: 참조테이블_id INT
@@ -58,7 +58,6 @@ DROP TABLE IF EXISTS product;
 DROP TABLE IF EXISTS notification_type;
 DROP TABLE IF EXISTS theme;
 DROP TABLE IF EXISTS color;
-DROP TABLE IF EXISTS remember_me_token;
 DROP TABLE IF EXISTS user;
 SET FOREIGN_KEY_CHECKS = 1;
 
@@ -94,19 +93,6 @@ CREATE TABLE user (
     INDEX idx_user_status_created (status, created_at)
 ) ENGINE = InnoDB COMMENT = '회원';
 
-CREATE TABLE remember_me_token (
-    id         INT          NOT NULL AUTO_INCREMENT COMMENT '자동 로그인 토큰 ID',
-    user_id    INT          NOT NULL COMMENT '회원 ID',
-    token_hash VARCHAR(64)  NOT NULL COMMENT '영속 토큰 SHA-256 해시',
-    expires_at DATETIME     NOT NULL COMMENT '발급 시각 기준 최대 14일 만료',
-    created_at DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '생성 일시',
-    updated_at DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '수정 일시',
-    PRIMARY KEY (id),
-    CONSTRAINT uk_remember_me_token_token_hash UNIQUE (token_hash),
-    CONSTRAINT fk_remember_me_token_user FOREIGN KEY (user_id) REFERENCES user (id),
-    INDEX idx_remember_me_token_user_expires (user_id, expires_at)
-) ENGINE = InnoDB COMMENT = '자동 로그인 영속 토큰';
-
 CREATE TABLE email_verification (
     id            INT          NOT NULL AUTO_INCREMENT COMMENT '이메일 인증 ID',
     email         VARCHAR(100) NOT NULL COMMENT '인증 대상 이메일',
@@ -114,7 +100,6 @@ CREATE TABLE email_verification (
     expires_at    DATETIME     NOT NULL COMMENT '인증 만료 일시(요청 + 5분)',
     verified_at   DATETIME     NULL     COMMENT '인증 완료 일시',
     used_at       DATETIME     NULL     COMMENT '인증 사용 일시',
-    requested_at  DATETIME     NOT NULL COMMENT '인증 요청 일시',
     purpose       VARCHAR(20)  NOT NULL COMMENT '인증 목적: SIGNUP / FIND_ID / RESET_PASSWORD',
     attempt_count INT          NOT NULL DEFAULT 0 COMMENT '인증 시도 횟수(5회 초과 시 무효)',
     created_at    DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '생성 일시',

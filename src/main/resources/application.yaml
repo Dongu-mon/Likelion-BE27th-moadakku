@@ -50,9 +50,6 @@ spring:
           auth: true
           starttls:
             enable: true
-          connectiontimeout: 5000
-          timeout: 5000
-          writetimeout: 5000
 
   # 카카오 로그인(OAuth 2.0). registration은 우리 앱 정보, provider는 카카오 서버 주소.
   # 카카오 로그인 구현 시 아래 주석 해제 (.env에 KAKAO_* 값 필요)
