@@ -26,6 +26,12 @@ public class Post extends BaseEntity {
     @OneToMany(mappedBy = "post")
     private List<PostLike> postLikes = new ArrayList<>();
 
-    public void update(String content, String tag) {
+    public void update(String content) {
+        this.content = content;
+    }
+
+    public Post(String content, PostStatus status) {
+        this.content = content;
+        this.status = status;
     }
 }
