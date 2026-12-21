@@ -21,6 +21,54 @@ public class PostSummaryDto {
         this.createdAt = createdAt;
     }
 
+    public Integer getId() {
+        return id;
+    }
+
+    public void setId(Integer id) {
+        this.id = id;
+    }
+
+    public String getContent() {
+        return content;
+    }
+
+    public void setContent(String content) {
+        this.content = content;
+    }
+
+    public String getThumbnailUrl() {
+        return thumbnailUrl;
+    }
+
+    public void setThumbnailUrl(String thumbnailUrl) {
+        this.thumbnailUrl = thumbnailUrl;
+    }
+
+    public String getThumbnailTheme() {
+        return thumbnailTheme;
+    }
+
+    public void setThumbnailTheme(String thumbnailTheme) {
+        this.thumbnailTheme = thumbnailTheme;
+    }
+
+    public String getThumbnailColor() {
+        return thumbnailColor;
+    }
+
+    public void setThumbnailColor(String thumbnailColor) {
+        this.thumbnailColor = thumbnailColor;
+    }
+
+    public LocalDateTime getCreatedAt() {
+        return createdAt;
+    }
+
+    public void setCreatedAt(LocalDateTime createdAt) {
+        this.createdAt = createdAt;
+    }
+
     public static PostSummaryDto from(Post post, String thumbnailUrl, String thumbnailTheme, String thumbnailColor) {
         return new PostSummaryDto(
             post.getId(),

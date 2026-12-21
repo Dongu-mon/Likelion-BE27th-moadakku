@@ -1,7 +1,6 @@
 package com.moadakku.user.service;
 
 import com.moadakku.user.entity.User;
-import com.moadakku.user.enums.UserStatus;
 import com.moadakku.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.userdetails.UserDetails;

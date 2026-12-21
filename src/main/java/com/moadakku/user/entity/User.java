@@ -31,6 +31,13 @@ public class User extends BaseEntity { // 생성일·수정일 자동 관리 기
     @Column(nullable = false, length = 20, unique = true)
     private String nickname;
 
+    public User(String loginId, String passwordHash, String nickname, String email) {
+        this.loginId = loginId;
+        this.passwordHash = passwordHash;
+        this.nickname = nickname;
+        this.email = email;
+    }
+
     @Column(name = "profile_image_url", length = 255)
     private String profileImageUrl;
 
