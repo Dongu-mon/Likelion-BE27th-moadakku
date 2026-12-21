@@ -28,4 +28,9 @@ VALUES (@seed_post_id, 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAA
 INSERT INTO comment (post_id, user_id, content, status)
 VALUES (@seed_post_id, @seed_reader_id, '다른 회원의 댓글입니다.', 'ACTIVE');
 
+SET @seed_parent_comment_id = LAST_INSERT_ID();
+
+INSERT INTO comment (post_id, user_id, parent_id, content, status)
+VALUES (@seed_post_id, @seed_author_id, @seed_parent_comment_id, '게시글 작성자의 답글입니다.', 'ACTIVE');
+
 COMMIT;
