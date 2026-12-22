@@ -225,22 +225,22 @@ public class PostService {
         Map<Integer, PostImage> thumbnailByPostId = new LinkedHashMap<>();
 
         for (PostImage image : postImageRepository.findAllByPostIdInOrderBySortOrderAscIdAsc(postIds)) {
-            Integer postId = image.getPost().getId();
-            PostImage current = thumbnailByPostId.get(postId);
+            thumbnailByPostId.putIfAbsent(image.getPost().getId(), image);
+        }
 
-            if (current == null) {
-                thumbnailByPostId.put(postId, image);
-            } else if (current.getSortOrder() != 0 && image.getSortOrder() == 0) {
-                // sortOrder == 0이 뒤늦게 오더라도 최우선 썸네일로 교체
-                thumbnailByPostId.put(postId, image);
-            }
+        // 좋아요 수: 한 번에 조회
+        Map<Integer, Long> likeCountByPostId = new HashMap<>();
+        for (PostLikeRepository.LikeCount row : postLikeRepository.countByPostIds(postIds)) {
+            likeCountByPostId.put(row.getPostId(), row.getCnt());
         }
 
         return postPage.map(post -> {
             PostImage thumb = thumbnailByPostId.get(post.getId());
             return PostSummaryDto.from(
                 post,
-                thumb != null ? thumb.getImageUrl() : null
+                thumb != null ? thumb.getImageUrl() : null,
+                likeCountByPostId.getOrDefault(post.getId(), 0L),
+                0L // 댓글 연동하면 작품별 댓글 수로 교체
             );
         });
     }
