@@ -1,6 +1,6 @@
 -- =====================================================================
 -- 모아다꾸(MOKKU) 물리 스키마  schema.sql
--- 기준: ERDCloud "모아다꾸 ERD" (2026-12-18, 37개 테이블)
+-- 기준: ERDCloud "모아다꾸 ERD" (2026-12-18, 38개 테이블)
 -- 환경: MySQL 8.0.16 이상 (CHECK 제약 동작), InnoDB, utf8mb4 / utf8mb4_0900_ai_ci
 -- 규칙
 --   * PK: id INT AUTO_INCREMENT / FK: 참조테이블_id INT
@@ -58,6 +58,7 @@ DROP TABLE IF EXISTS product;
 DROP TABLE IF EXISTS notification_type;
 DROP TABLE IF EXISTS theme;
 DROP TABLE IF EXISTS color;
+DROP TABLE IF EXISTS persistent_login_token;
 DROP TABLE IF EXISTS user;
 SET FOREIGN_KEY_CHECKS = 1;
 
@@ -92,6 +93,19 @@ CREATE TABLE user (
     CONSTRAINT ck_user_status      CHECK (status IN ('ACTIVE', 'SUSPENDED', 'WITHDRAWN')),
     INDEX idx_user_status_created (status, created_at)
 ) ENGINE = InnoDB COMMENT = '회원';
+
+CREATE TABLE persistent_login_token (
+    id         INT          NOT NULL AUTO_INCREMENT COMMENT '자동 로그인 토큰 ID',
+    user_id    INT          NOT NULL COMMENT '회원 ID',
+    token_hash VARCHAR(64)  NOT NULL COMMENT '영속 토큰 SHA-256 해시',
+    expires_at DATETIME     NOT NULL COMMENT '발급 시각 기준 최대 14일 만료',
+    created_at DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '생성 일시',
+    updated_at DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '수정 일시',
+    PRIMARY KEY (id),
+    CONSTRAINT uk_persistent_login_token_token_hash UNIQUE (token_hash),
+    CONSTRAINT fk_persistent_login_token_user FOREIGN KEY (user_id) REFERENCES user (id),
+    INDEX idx_persistent_login_token_user_expires (user_id, expires_at)
+) ENGINE = InnoDB COMMENT = '자동 로그인 영속 토큰';
 
 CREATE TABLE email_verification (
     id            INT          NOT NULL AUTO_INCREMENT COMMENT '이메일 인증 ID',
@@ -415,7 +429,7 @@ CREATE TABLE report (
 
 CREATE TABLE product (
     id             INT          NOT NULL AUTO_INCREMENT COMMENT '문구 ID',
-    category       VARCHAR(20)  NOT NULL COMMENT '문구 종류(11종)',
+    category       VARCHAR(20)  NOT NULL COMMENT '문구 종류(10종)',
     name           VARCHAR(100) NOT NULL COMMENT '문구명',
     image_url      VARCHAR(255) NULL     COMMENT '문구 사진 경로',
     artist_name    VARCHAR(30)  NOT NULL COMMENT '작가명',
@@ -427,7 +441,7 @@ CREATE TABLE product (
     updated_at     DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '수정 일시',
     PRIMARY KEY (id),
     CONSTRAINT uk_product_source_item UNIQUE (source, source_item_id),
-    CONSTRAINT ck_product_category CHECK (category IN ('STICKER', 'SEAL_STICKER', 'KISSCUT', 'MASKING_TAPE', 'MEMO', 'DIARY_NOTE', 'PAPER', 'DECO_TOOL', 'STAMP', 'POSTCARD', 'ETC')),
+    CONSTRAINT ck_product_category CHECK (category IN ('STICKER', 'SEAL_STICKER', 'KISSCUT', 'MASKING_TAPE', 'MEMO', 'DIARY_NOTE', 'PAPER', 'STAMP', 'POSTCARD', 'ETC')),
     CONSTRAINT ck_product_name     CHECK (CHAR_LENGTH(TRIM(name)) >= 1),
     CONSTRAINT ck_product_artist   CHECK (CHAR_LENGTH(TRIM(artist_name)) >= 1),
     CONSTRAINT ck_product_source   CHECK (source IN ('TWENTY', 'TENBYTEN', 'ADMIN', 'USER')),

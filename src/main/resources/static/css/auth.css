@@ -1,0 +1,179 @@
+/* 모아다꾸 - 로그인 / 회원가입 공통 스타일 */
+:root {
+  --ink: #1f2124;
+  --ink-soft: #5f6368;
+  --placeholder: #a0a5ab;
+  --line: #d9dce1;
+  --line-soft: #ececef;
+  --dark: #2b2e33;
+  --dark-hover: #1c1e22;
+  --light: #f3f4f6;
+  --light-hover: #e8eaed;
+  --accent: #3f73d8;
+  --ok: #2f8f5b;
+  --err: #d64545;
+  --radius: 4px;
+}
+
+* { box-sizing: border-box; }
+
+html, body { margin: 0; padding: 0; }
+
+body {
+  font-family: "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo",
+               "Malgun Gothic", "Noto Sans KR", sans-serif;
+  color: var(--ink);
+  background: #fff;
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+a { color: inherit; text-decoration: none; }
+button { font-family: inherit; }
+
+/* ---------- 헤더 ---------- */
+.site-header { border-bottom: 1px solid var(--line-soft); background: #fff; }
+.site-header__inner {
+  max-width: 1200px; height: 64px; margin: 0 auto; padding: 0 32px;
+  display: flex; align-items: center; gap: 40px;
+}
+.logo { display: inline-flex; align-items: center; gap: 8px; color: var(--ink); }
+.logo__text { font-size: 20px; font-weight: 800; letter-spacing: -0.02em; }
+.gnb { display: flex; gap: 28px; font-size: 14px; font-weight: 500; }
+.gnb a { color: #3a3d42; padding: 4px 0; }
+.gnb a:hover { color: #000; }
+.site-header__right { margin-left: auto; display: flex; align-items: center; }
+.header-link { font-size: 14px; font-weight: 500; color: #3a3d42; }
+.header-link:hover { color: #000; }
+
+/* ---------- 버튼 ---------- */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  height: 44px; padding: 0 16px;
+  border: 1px solid transparent; border-radius: var(--radius);
+  font-size: 14px; font-weight: 600; cursor: pointer; white-space: nowrap;
+  transition: background-color .15s, border-color .15s, color .15s;
+}
+.btn--block { width: 100%; }
+.btn--sm { height: 36px; padding: 0 14px; font-size: 13px; }
+.btn--dark { background: var(--dark); color: #fff; }
+.btn--dark:hover { background: var(--dark-hover); }
+.btn--light { background: var(--light); color: #2f3237; border-color: var(--line); font-weight: 600; min-width: 92px; }
+.btn--light:hover:not(:disabled) { background: var(--light-hover); }
+.btn--kakao { background: var(--light); color: #2f3237; border-color: var(--line); }
+.btn--kakao:hover { background: var(--light-hover); }
+.btn:disabled { opacity: .5; cursor: not-allowed; }
+.btn:focus-visible, .input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+/* ---------- 레이아웃 ---------- */
+.auth-main { padding: 64px 24px 96px; }
+.auth-title { margin: 0 0 32px; text-align: center; font-size: 26px; font-weight: 700; letter-spacing: -0.02em; }
+
+/* ---------- 폼 공통 ---------- */
+.field { margin-bottom: 16px; }
+.field__label { display: block; margin-bottom: 6px; font-size: 13px; font-weight: 700; color: var(--ink); padding: 0; }
+.field__row { display: flex; gap: 8px; }
+.field__row .input { flex: 1; min-width: 0; }
+
+.input {
+  width: 100%; height: 44px; padding: 0 12px;
+  border: 1px solid var(--line); border-radius: var(--radius);
+  background: #fff; color: var(--ink); font: inherit; font-size: 14px;
+}
+.input::placeholder { color: var(--placeholder); }
+.input:disabled { background: #fafafa; }
+.input.is-error { border-color: var(--err); }
+.input.is-ok { border-color: var(--ok); }
+
+.msg { margin: 4px 0 0; min-height: 0; font-size: 12px; color: var(--ink-soft); }
+.msg:empty { display: none; }
+.msg.is-ok { color: var(--ok); }
+.msg.is-error { color: var(--err); }
+
+.form-error {
+  margin: 0 0 12px; padding: 10px 12px; border-radius: var(--radius);
+  background: #fdeeee; color: var(--err); font-size: 13px;
+}
+.form-notice {
+  margin: 0 0 12px; padding: 10px 12px; border-radius: var(--radius);
+  background: #eef6f1; color: var(--ok); font-size: 13px;
+}
+[hidden] { display: none !important; }
+
+/* ---------- 로그인 ---------- */
+.auth-card--login { max-width: 400px; margin: 0 auto; }
+.login-form .btn { margin-top: 0; }
+.login-form .btn--dark { margin-bottom: 10px; }
+
+.check { display: flex; align-items: center; gap: 8px; margin: 4px 0 16px; cursor: pointer; font-size: 13px; color: #3a3d42; }
+.check input { position: absolute; opacity: 0; width: 0; height: 0; }
+.check__box {
+  width: 16px; height: 16px; border: 1px solid #aeb3ba; border-radius: 3px; background: #fff;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.check input:checked + .check__box { background: var(--dark); border-color: var(--dark); }
+.check input:checked + .check__box::after {
+  content: ""; width: 4px; height: 8px; margin-top: -2px;
+  border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(45deg);
+}
+.check input:focus-visible + .check__box { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.login-links { display: flex; justify-content: space-between; margin-top: 18px; font-size: 12px; color: #3a3d42; }
+.login-links a:hover { text-decoration: underline; }
+
+/* ---------- 회원가입 ---------- */
+.signup {
+  max-width: 880px; margin: 0 auto;
+  display: grid; grid-template-columns: 1fr 1px 1fr; column-gap: 56px;
+}
+.signup__divider { background: var(--line-soft); }
+.signup__col--taste { display: flex; flex-direction: column; justify-content: space-between; }
+
+.taste__title { margin: 0 0 6px; font-size: 15px; font-weight: 700; }
+.taste__desc { margin: 0 0 22px; font-size: 13px; color: var(--ink-soft); line-height: 1.6; }
+.taste__group { margin: 0 0 24px; padding: 0; border: 0; min-width: 0; }
+.taste__group .field__label { margin-bottom: 10px; }
+
+.tag-required { margin-left: 4px; font-size: 10px; font-weight: 600; color: var(--accent); vertical-align: 1px; }
+
+/* 색상 선택 */
+.swatches { display: flex; flex-wrap: wrap; gap: 14px; }
+.swatch { position: relative; cursor: pointer; }
+.swatch input { position: absolute; opacity: 0; width: 0; height: 0; }
+.swatch__dot {
+  width: 40px; height: 40px; border-radius: 50%; background: var(--c);
+  border: 2px solid transparent; box-shadow: inset 0 0 0 1px rgba(0,0,0,.04);
+  display: flex; align-items: center; justify-content: center;
+  color: transparent; transition: border-color .15s, transform .15s;
+}
+.swatch:hover .swatch__dot { transform: scale(1.06); }
+.swatch input:checked + .swatch__dot { border-color: #4a4d52; color: #3b3e43; }
+.swatch input:focus-visible + .swatch__dot { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* 테마 선택 */
+.themes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.theme { position: relative; cursor: pointer; }
+.theme input { position: absolute; opacity: 0; width: 0; height: 0; }
+.theme > span {
+  height: 40px; display: flex; align-items: center; justify-content: center; gap: 4px;
+  border: 1px solid var(--line); border-radius: var(--radius);
+  font-size: 13px; color: #3a3d42; background: #fff;
+  transition: border-color .15s, background-color .15s;
+}
+.theme:hover > span { background: #fafafa; }
+.theme__check { display: none; width: 5px; height: 9px; margin: -3px 4px 0 0; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.theme input:checked + span { border-color: #3a3d42; background: #f6f6f7; color: var(--ink); font-weight: 600; }
+.theme input:checked + span .theme__check { display: inline-block; }
+.theme input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+.taste__submit { margin-top: 24px; }
+
+/* ---------- 반응형 ---------- */
+@media (max-width: 860px) {
+  .site-header__inner { gap: 20px; padding: 0 16px; }
+  .gnb { display: none; }
+  .signup { grid-template-columns: 1fr; row-gap: 32px; max-width: 460px; }
+  .signup__divider { display: none; }
+  .auth-main { padding-top: 40px; }
+}
