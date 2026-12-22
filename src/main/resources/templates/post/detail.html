@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <!--/* 좋아요 요청(fetch)에 CSRF 토큰을 실어 보냅니다. */-->
+    <!--/* 좋아요·댓글 요청(fetch)에 CSRF 토큰을 실어 보냅니다. */-->
     <meta name="_csrf" th:if="${_csrf}" th:content="${_csrf.token}">
     <meta name="_csrf_header" th:if="${_csrf}" th:content="${_csrf.headerName}">
     <title>작품 상세 | 모아다꾸</title>
@@ -17,7 +17,13 @@
 <main class="detail">
     <a class="detail__back" th:href="@{/}">← 전체 작품</a>
 
-    <article class="detail-card" th:attr="data-post-id=${post.id}, data-like-url=@{/posts/{id}/like(id=${post.id})}, data-login-url=@{/auth/login}">
+    <article class="detail-card"
+             th:attr="data-post-id=${post.id},
+                      data-like-url=@{/posts/{id}/like(id=${post.id})},
+                      data-comments-url=@{/api/posts/{id}/comments(id=${post.id})},
+                      data-comment-base-url=@{/api/comments},
+                      data-login-url=@{/auth/login},
+                      data-user-id=${loginUserId}">
         <header class="detail-card__head">
             <span class="avatar" aria-hidden="true">
                 <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor"
@@ -50,24 +56,56 @@
         </div>
 
         <div class="detail-card__actions">
-            <button type="button" id="btnLike" class="like-btn" th:classappend="${post.liked} ? 'is-liked'"
-                    th:attr="aria-pressed=${post.liked}">
-                <svg viewBox="0 0 24 24" width="22" height="22" stroke="currentColor"
-                     stroke-width="1.8" stroke-linejoin="round" aria-hidden="true">
-                    <path d="M12 20S3.5 15 3.5 9A4.5 4.5 0 0 1 12 7a4.5 4.5 0 0 1 8.5 2c0 6-8.5 11-8.5 11z"/>
-                </svg>
-                <span class="visually-hidden">좋아요</span>
-                <span id="likeCount" th:text="${post.likeCount}">0</span>
-            </button>
+            <div class="detail-card__counts">
+                <button type="button" id="btnLike" class="like-btn" th:classappend="${post.liked} ? 'is-liked'"
+                        th:attr="aria-pressed=${post.liked}">
+                    <svg viewBox="0 0 24 24" width="22" height="22" stroke="currentColor"
+                         stroke-width="1.8" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M12 20S3.5 15 3.5 9A4.5 4.5 0 0 1 12 7a4.5 4.5 0 0 1 8.5 2c0 6-8.5 11-8.5 11z"/>
+                    </svg>
+                    <span class="visually-hidden">좋아요</span>
+                    <span id="likeCount" th:text="${post.likeCount}">0</span>
+                </button>
+                <a class="like-btn" href="#comments">
+                    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor"
+                         stroke-width="1.8" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M4 20l1.3-4A8 8 0 1 1 8.5 19z"/>
+                    </svg>
+                    <span class="visually-hidden">댓글</span>
+                    <span id="commentCount" th:text="${post.commentCount}">0</span>
+                </a>
+            </div>
 
-            <!--/* 작성자 본인에게만 삭제 버튼이 보입니다. */-->
-            <form th:if="${post.owner}" th:action="@{/posts/{id}/delete(id=${post.id})}" method="post"
-                  id="deleteForm" class="detail-card__delete">
-                <button type="submit" class="btn btn--light btn--sm">삭제</button>
-            </form>
+            <!--/* 작성자 본인(또는 관리자)에게만 수정·삭제 버튼이 보입니다. */-->
+            <div class="detail-card__owner" th:if="${post.editable}">
+                <a class="btn btn--light btn--sm" th:href="@{/posts/{id}/edit(id=${post.id})}">수정</a>
+                <form th:action="@{/posts/{id}/delete(id=${post.id})}" method="post" id="deleteForm">
+                    <button type="submit" class="btn btn--light btn--sm">삭제</button>
+                </form>
+            </div>
         </div>
 
         <p class="detail-card__content" th:text="${post.content}">작품 내용</p>
+
+        <!--/* 댓글: 목록은 post-detail.js 가 /api/posts/{id}/comments 에서 불러옵니다. */-->
+        <section class="comments" id="comments" aria-label="댓글">
+            <h2 class="comments__title">댓글</h2>
+
+            <form class="comment-form" id="commentForm" th:if="${loginUserId != null}" novalidate>
+                <input class="comment-form__input" type="text" id="commentInput" maxlength="300"
+                       placeholder="댓글을 입력해 주세요 (최대 300자)" autocomplete="off" aria-label="댓글 입력">
+                <button type="submit" class="btn btn--dark btn--sm">등록</button>
+            </form>
+            <p class="comments__login" th:if="${loginUserId == null}">
+                <a th:href="@{/auth/login}">로그인</a>하고 댓글을 남겨 보세요.
+            </p>
+
+            <ul class="comment-list" id="commentList"></ul>
+            <p class="comments__empty" id="commentEmpty" hidden>아직 댓글이 없어요. 첫 댓글을 남겨 보세요.</p>
+            <div class="comments__more" id="commentMoreWrap" hidden>
+                <button type="button" class="btn btn--light btn--sm" id="commentMore">댓글 더 보기</button>
+            </div>
+        </section>
     </article>
 </main>
 

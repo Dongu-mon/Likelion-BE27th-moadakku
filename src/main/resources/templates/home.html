@@ -1,8 +1,11 @@
 <!DOCTYPE html>
-<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<html lang="ko" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <!--/* 댓글 등록 요청(fetch)에 CSRF 토큰을 실어 보냅니다. */-->
+    <meta name="_csrf" th:if="${_csrf}" th:content="${_csrf.token}">
+    <meta name="_csrf_header" th:if="${_csrf}" th:content="${_csrf.headerName}">
     <title>홈 | 모아다꾸</title>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
     <link rel="stylesheet" th:href="@{/css/auth.css}">
@@ -28,7 +31,8 @@
     <div class="home__body">
         <section class="feed" aria-label="작품 피드">
             <!--/* HomeController 가 model 에 담아준 posts(PostSummaryDto 페이지)를 작품 하나당 article 하나로 그립니다. */-->
-            <article class="post-card" th:each="post : ${posts}">
+            <article class="post-card" th:each="post : ${posts}"
+                     th:attr="data-post-id=${post.id}, data-comments-url=@{/api/posts/{id}/comments(id=${post.id})}">
                 <header class="post-card__head">
                     <span class="avatar" aria-hidden="true">
                         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor"
@@ -64,11 +68,24 @@
                             <path d="M4 20l1.3-4A8 8 0 1 1 8.5 19z"/>
                         </svg>
                         <span class="visually-hidden">댓글</span>
-                        <span th:text="${post.commentCount}">0</span>
+                        <span class="js-comment-count" th:text="${post.commentCount}">0</span>
                     </span>
                 </div>
 
                 <p class="post-card__content" th:text="${post.content}">작품 내용</p>
+
+                <a class="post-card__more" th:href="@{/posts/{id}(id=${post.id})} + '#comments'">댓글 모두 보기</a>
+
+                <!--/* 로그인한 사람만 댓글을 쓸 수 있습니다. 등록은 home-comment.js 가 처리합니다. */-->
+                <form class="post-card__comment js-comment-form" sec:authorize="isAuthenticated()" novalidate>
+                    <input type="text" name="content" maxlength="300" placeholder="댓글 달기..."
+                           autocomplete="off" aria-label="댓글 입력">
+                    <button type="submit">게시</button>
+                </form>
+                <p class="post-card__login" sec:authorize="!isAuthenticated()">
+                    <a th:href="@{/auth/login}">로그인</a>하고 댓글을 남겨 보세요.
+                </p>
+                <p class="post-card__flash js-comment-flash" role="status" hidden></p>
             </article>
 
             <!--/* 작품이 하나도 없을 때만 보입니다. */-->
@@ -112,5 +129,7 @@
         </aside>
     </div>
 </main>
+
+<script th:src="@{/js/home-comment.js}"></script>
 </body>
 </html>
