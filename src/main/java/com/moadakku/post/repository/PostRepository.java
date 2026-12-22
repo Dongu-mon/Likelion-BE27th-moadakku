@@ -2,6 +2,7 @@ package com.moadakku.post.repository;
 
 import com.moadakku.post.entity.Post;
 import com.moadakku.post.enums.PostStatus;
+import com.moadakku.user.enums.UserStatus;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
@@ -16,10 +17,11 @@ public interface PostRepository extends JpaRepository<Post, Integer> {
 
     @EntityGraph(attributePaths = "user")
     Page<Post> findAllByUserIdAndStatus(Integer userId, PostStatus status, Pageable pageable);
-    //탈퇴회원, 차단회원 조건 추가 필요
-    Page<Post> findAllByStatus(PostStatus status, Pageable pageable);
 
-    Optional<Post> findByIdAndStatus(Integer postId, PostStatus status);
+    // 작성자 상태까지 확인해 탈퇴·정지 회원의 작품은 조회하지 않는다. 차단회원 조건 추가 필요
+    Page<Post> findAllByStatusAndUser_Status(PostStatus status, UserStatus userStatus, Pageable pageable);
+
+    Optional<Post> findByIdAndStatusAndUser_Status(Integer postId, PostStatus status, UserStatus userStatus);
 
     long countByUserIdAndStatus(Integer userId, PostStatus status);
 

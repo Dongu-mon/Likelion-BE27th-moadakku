@@ -10,6 +10,7 @@ import com.moadakku.post.entity.Post;
 import com.moadakku.post.enums.PostStatus;
 import com.moadakku.post.repository.PostRepository;
 import com.moadakku.user.entity.User;
+import com.moadakku.user.enums.UserStatus;
 import com.moadakku.user.repository.UserRepository;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -95,7 +96,7 @@ public class CommentService {
     }
 
     private Post getActivePost(Integer postId) {
-        return postRepository.findByIdAndStatus(postId, PostStatus.ACTIVE)
+        return postRepository.findByIdAndStatusAndUser_Status(postId, PostStatus.ACTIVE, UserStatus.ACTIVE)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "게시글이 존재하지 않습니다."));
     }
 

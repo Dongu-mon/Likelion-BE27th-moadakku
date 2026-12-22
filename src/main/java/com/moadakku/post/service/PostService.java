@@ -168,7 +168,7 @@ public class PostService {
     }
 
     private Post findLikeTarget(Integer postId) {
-        return postRepository.findByIdAndStatus(postId, PostStatus.ACTIVE)
+        return postRepository.findByIdAndStatusAndUser_Status(postId, PostStatus.ACTIVE, UserStatus.ACTIVE)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "존재하지 않는 작품입니다."));
     }
 
@@ -180,11 +180,11 @@ public class PostService {
         );
 
         Pageable pageable = PageRequest.of(pageNumber, PAGE_SIZE, sort);
-        return postRepository.findAllByStatus(PostStatus.ACTIVE, pageable);
+        return postRepository.findAllByStatusAndUser_Status(PostStatus.ACTIVE, UserStatus.ACTIVE, pageable);
     }
 
     public PostResponseDetailDto getPostDetail(Integer postId, Integer userId) {
-        Post post = postRepository.findByIdAndStatus(postId, PostStatus.ACTIVE)
+        Post post = postRepository.findByIdAndStatusAndUser_Status(postId, PostStatus.ACTIVE, UserStatus.ACTIVE)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "존재하지 않는 작품입니다."));
 
         List<PostResponseDetailDto.PostImageResponseDto> images =
@@ -220,7 +220,7 @@ public class PostService {
             Sort.by(Sort.Order.desc("createdAt"), Sort.Order.desc("id"))
         );
 
-        Page<Post> postPage = postRepository.findAllByStatus(PostStatus.ACTIVE, pageable);
+        Page<Post> postPage = postRepository.findAllByStatusAndUser_Status(PostStatus.ACTIVE, UserStatus.ACTIVE, pageable);
         return toSummaryPage(postPage, pageable, userId);
     }
 
@@ -278,7 +278,7 @@ public class PostService {
     }
 
     public DownloadedImage downloadImage(Integer postId, Integer imageId) {
-        postRepository.findByIdAndStatus(postId, PostStatus.ACTIVE)
+        postRepository.findByIdAndStatusAndUser_Status(postId, PostStatus.ACTIVE, UserStatus.ACTIVE)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "존재하지 않는 작품입니다."));
 
         PostImage postImage = postImageRepository.findByIdAndPostId(imageId, postId)
