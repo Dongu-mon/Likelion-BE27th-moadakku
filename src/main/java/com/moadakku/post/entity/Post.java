@@ -2,6 +2,7 @@ package com.moadakku.post.entity;
 
 import com.moadakku.common.entity.BaseEntity;
 import com.moadakku.post.enums.PostStatus;
+import com.moadakku.user.entity.User;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -18,6 +19,10 @@ public class Post extends BaseEntity {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Integer id;
 
+    @ManyToOne
+    @JoinColumn(name = "user_id")
+    private User user;
+
     private String content;
 
     @Enumerated(EnumType.STRING)
@@ -30,8 +35,13 @@ public class Post extends BaseEntity {
         this.content = content;
     }
 
-    public Post(String content, PostStatus status) {
+    public Post(User user, String content, PostStatus status) {
+        this.user = user;
         this.content = content;
         this.status = status;
+    }
+
+    public boolean isOwnedBy(Integer userId) {
+        return user != null && user.getId().equals(userId);
     }
 }

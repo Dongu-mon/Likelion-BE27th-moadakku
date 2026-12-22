@@ -4,11 +4,16 @@ import com.moadakku.post.dto.PostRequestDto;
 import com.moadakku.post.dto.PostResponseDetailDto;
 import com.moadakku.post.dto.PostSummaryDto;
 import com.moadakku.post.entity.Post;
+import com.moadakku.post.dto.PostLikeResponseDto;
 import com.moadakku.post.entity.PostImage;
+import com.moadakku.post.entity.PostLike;
 import com.moadakku.post.enums.PostStatus;
 import com.moadakku.post.repository.PostImageRepository;
 import com.moadakku.post.repository.PostLikeRepository;
 import com.moadakku.post.repository.PostRepository;
+import com.moadakku.user.entity.User;
+import com.moadakku.user.enums.UserStatus;
+import com.moadakku.user.repository.UserRepository;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.UrlResource;
@@ -16,6 +21,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -45,6 +51,7 @@ public class PostService {
     private final PostRepository postRepository;
     private final PostImageRepository postImageRepository;
     private final PostLikeRepository postLikeRepository;
+    private final UserRepository userRepository;
     private final Path uploadDir;
     private final int maxFiles;
 
@@ -52,21 +59,24 @@ public class PostService {
             PostRepository postRepository,
             PostImageRepository postImageRepository,
             PostLikeRepository postLikeRepository,
+            UserRepository userRepository,
             @Value("${app.upload.dir:uploads/posts}") String uploadDir,
             @Value("${app.upload.max-files:10}") int maxFiles
     ) {
         this.postRepository = postRepository;
         this.postImageRepository = postImageRepository;
         this.postLikeRepository = postLikeRepository;
+        this.userRepository = userRepository;
         this.uploadDir = Paths.get(uploadDir).toAbsolutePath().normalize();
         this.maxFiles = maxFiles;
     }
 
     @Transactional
-    public Post createPost(PostRequestDto requestDto) {
+    public Post createPost(Integer userId, PostRequestDto requestDto) {
         if (requestDto == null) {
             throw new IllegalStateException("요청 데이터가 비어 있습니다");
         }
+        User author = findActiveUser(userId);
         List<PostRequestDto.ImageItem> validItems = normalizeImageItems(requestDto.getItems());
         if (validItems.isEmpty()) {
             throw new IllegalArgumentException("작품 사진은 최소 1장 이상 업로드해야 합니다.");
@@ -82,7 +92,7 @@ public class PostService {
                 savedAssets.add(saved);
             }
 
-            Post post = new Post(requestDto.getContent(),PostStatus.ACTIVE);
+            Post post = new Post(author, requestDto.getContent(), PostStatus.ACTIVE);
             Post savedPost = postRepository.save(post);
 
             List<PostImage> postImages = savedAssets.stream()
@@ -104,19 +114,21 @@ public class PostService {
     }
 
     @Transactional
-    public void updatePost(Integer postId, PostRequestDto requestDto) {
+    public void updatePost(Integer postId, Integer userId, PostRequestDto requestDto) {
         if (requestDto == null) {
             throw new IllegalStateException("요청 데이터가 비어 있습니다");
         }
         Post findPost = postRepository.findById(postId)
             .orElseThrow(() -> new IllegalArgumentException("게시글이 없습니다"));
+        assertCanModify(findPost, userId);
         findPost.update(requestDto.getContent());
     }
 
     @Transactional
-    public void deletePost(Integer postId) {
+    public void deletePost(Integer postId, Integer userId) {
         Post findPost = postRepository.findById(postId)
                 .orElseThrow(() -> new IllegalArgumentException("게시글이 없습니다"));
+        assertCanModify(findPost, userId);
 
         List<PostImage> images = postImageRepository.findAllByPostIdOrderBySortOrderAscIdAsc(postId);
         postImageRepository.deleteAllByPostId(postId);
@@ -127,24 +139,25 @@ public class PostService {
         }
     }
 
-//    @Transactional
-//    public PostLikeResponseDto toggleLike(Integer postId, User user) {
-//        Post post = postRepository.findByIdAndStatus(postId, PostStatus.ACTIVE)
-//                .orElseThrow(() -> new IllegalArgumentException("게시글이 존재하지 않습니다"));
-//
-//        boolean liked;
-//        Optional<PostLike> existing = postLikeRepository.findByPostIdAndUserId(postId, user.getId());
-//        if (existing.isPresent()) {
-//            postLikeRepository.delete(existing.get());
-//            liked = false;
-//        } else {
-//            postLikeRepository.save(new PostLike(post, user));
-//            liked = true;
-//        }
-//
-//        int likeCount = postLikeRepository.countByPostId(postId);
-//        return new PostLikeResponseDto(postId, liked, likeCount);
-//    }
+    @Transactional
+    public PostLikeResponseDto toggleLike(Integer postId, Integer userId) {
+        Post post = postRepository.findByIdAndStatus(postId, PostStatus.ACTIVE)
+                .orElseThrow(() -> new IllegalArgumentException("게시글이 존재하지 않습니다"));
+        User user = findActiveUser(userId);
+
+        boolean liked;
+        Optional<PostLike> existing = postLikeRepository.findByPostIdAndUserId(postId, userId);
+        if (existing.isPresent()) {
+            postLikeRepository.delete(existing.get());
+            liked = false;
+        } else {
+            postLikeRepository.save(new PostLike(post, user));
+            liked = true;
+        }
+
+        int likeCount = postLikeRepository.countByPostId(postId);
+        return new PostLikeResponseDto(postId, liked, likeCount);
+    }
 
     public Page<Post> getPostsByMonth(int page) {
         int pageNumber = Math.max(page, 0);
@@ -157,7 +170,7 @@ public class PostService {
         return postRepository.findAllByStatus(PostStatus.ACTIVE, pageable);
     }
 
-    public PostResponseDetailDto getPostDetail(Integer postId) {
+    public PostResponseDetailDto getPostDetail(Integer postId, Integer userId) {
         Post post = postRepository.findByIdAndStatus(postId, PostStatus.ACTIVE)
                 .orElseThrow(() -> new IllegalArgumentException("게시글이 존재하지 않습니다"));
 
@@ -174,7 +187,8 @@ public class PostService {
                 .toList();
 
         int likeCount = postLikeRepository.countByPostId(postId);
-        return new PostResponseDetailDto(post.getContent(), images, likeCount);
+        boolean liked = userId != null && postLikeRepository.existsByPostIdAndUserId(postId, userId);
+        return new PostResponseDetailDto(post.getContent(), images, likeCount, liked);
     }
 
     @Transactional(readOnly = true)
@@ -187,6 +201,21 @@ public class PostService {
         );
 
         Page<Post> postPage = postRepository.findAllByStatus(PostStatus.ACTIVE, pageable);
+        return toSummaryPage(postPage, pageable);
+    }
+
+    @Transactional(readOnly = true)
+    public Page<PostSummaryDto> getMyPostSummaries(Integer userId, int page) {
+        Pageable pageable = PageRequest.of(
+            Math.max(page, 0),
+            PAGE_SIZE,
+            Sort.by(Sort.Order.desc("createdAt"), Sort.Order.desc("id"))
+        );
+        Page<Post> postPage = postRepository.findAllByUserIdAndStatus(userId, PostStatus.ACTIVE, pageable);
+        return toSummaryPage(postPage, pageable);
+    }
+
+    private Page<PostSummaryDto> toSummaryPage(Page<Post> postPage, Pageable pageable) {
         List<Post> posts = postPage.getContent();
         if (posts.isEmpty()) {
             return Page.empty(pageable);
@@ -253,6 +282,27 @@ public class PostService {
             return new DownloadedImage(resource, contentType, downloadFilename);
         } catch (IOException e) {
             throw new IllegalStateException("이미지 다운로드 준비에 실패했습니다.", e);
+        }
+    }
+
+    private User findActiveUser(Integer userId) {
+        User user = userRepository.findById(userId)
+            .orElseThrow(() -> new IllegalArgumentException("회원 정보를 찾을 수 없습니다"));
+        if (user.getStatus() != UserStatus.ACTIVE) {
+            throw new IllegalStateException("이용할 수 없는 회원 상태입니다");
+        }
+        return user;
+    }
+
+    // 작성자 본인 또는 관리자만 수정/삭제 가능
+    private void assertCanModify(Post post, Integer userId) {
+        if (post.isOwnedBy(userId)) {
+            return;
+        }
+        User requester = userRepository.findById(userId)
+            .orElseThrow(() -> new IllegalArgumentException("회원 정보를 찾을 수 없습니다"));
+        if (!requester.isAdmin()) {
+            throw new AccessDeniedException("본인이 작성한 게시글만 수정/삭제할 수 있습니다");
         }
     }
 

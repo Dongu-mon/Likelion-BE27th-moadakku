@@ -1,6 +1,9 @@
 package com.moadakku.post.controller;
 
+import com.moadakku.common.security.UserPrincipal;
+import com.moadakku.post.dto.PostLikeResponseDto;
 import com.moadakku.post.dto.PostRequestDto;
+import com.moadakku.post.dto.PostResponseDetailDto;
 import com.moadakku.post.dto.PostSummaryDto;
 import com.moadakku.post.service.PostService;
 import org.springframework.core.io.Resource;
@@ -8,10 +11,15 @@ import org.springframework.data.domain.Page;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
+
+import java.nio.charset.StandardCharsets;
 
 import java.nio.charset.StandardCharsets;
 
@@ -32,9 +40,22 @@ public class PostController {
         return "post/list";
     }
 
+    @GetMapping("/posts/me")
+    public String getMyPosts(@RequestParam(name = "page", defaultValue = "0") int page,
+                             Authentication authentication,
+                             Model model) {
+        Page<PostSummaryDto> posts = postService.getMyPostSummaries(requireUserId(authentication), page);
+        model.addAttribute("posts", posts);
+        return "post/list";
+    }
+
     @GetMapping("/posts/{postId}")
-    public String getPost(@PathVariable Integer postId) {
-        postService.getPostDetail(postId);
+    public String getPost(@PathVariable Integer postId,
+                          Authentication authentication,
+                          Model model) {
+        // 비로그인도 조회 가능, 로그인 시 좋아요 여부 반영
+        PostResponseDetailDto post = postService.getPostDetail(postId, findUserId(authentication));
+        model.addAttribute("post", post);
         return "post/detail";
     }
 
@@ -47,26 +68,32 @@ public class PostController {
     }
 
     @PostMapping("/posts")
-    public String createPost(@ModelAttribute PostRequestDto dto) {
-        postService.createPost(dto);
-        return "";
+    public String createPost(@ModelAttribute PostRequestDto dto, Authentication authentication) {
+        postService.createPost(requireUserId(authentication), dto);
+        return "redirect:/posts";
     }
 
     @PostMapping("/posts/{postId}/edit")
-    public String updatePost(@PathVariable Integer postId, @ModelAttribute PostRequestDto dto) {
-        postService.updatePost(postId, dto);
+    public String updatePost(@PathVariable Integer postId,
+                             @ModelAttribute PostRequestDto dto,
+                             Authentication authentication) {
+        postService.updatePost(postId, requireUserId(authentication), dto);
         return "post/update";
     }
 
     @PostMapping("/posts/{postId}/delete")
-    public String deletePost(@PathVariable Integer postId) {
-        postService.deletePost(postId);
+    public String deletePost(@PathVariable Integer postId, Authentication authentication) {
+        postService.deletePost(postId, requireUserId(authentication));
         return "post/delete";
     }
 
+    @PostMapping("/posts/{postId}/like")
+    @ResponseBody
+    public PostLikeResponseDto toggleLike(@PathVariable Integer postId, Authentication authentication) {
+        return postService.toggleLike(postId, requireUserId(authentication));
+    }
 
-
-    @GetMapping("/{postId}/images/{imageId}/download")
+    @GetMapping("posts/{postId}/images/{imageId}/download")
     public ResponseEntity<Resource> downloadImage(
         @PathVariable Integer postId,
         @PathVariable Integer imageId
@@ -81,5 +108,24 @@ public class PostController {
             .contentType(MediaType.parseMediaType(downloaded.contentType()))
             .header(HttpHeaders.CONTENT_DISPOSITION, disposition.toString())
             .body(downloaded.resource());
+    }
+
+    // 로그인 필수: 로그인한 본인의 회원 ID만 사용
+    private Integer requireUserId(Authentication authentication) {
+        Integer userId = findUserId(authentication);
+        if (userId == null) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
+        }
+        return userId;
+    }
+
+    // 로그인 선택: 비로그인이면 null
+    private Integer findUserId(Authentication authentication) {
+        if (authentication != null
+                && authentication.isAuthenticated()
+                && authentication.getPrincipal() instanceof UserPrincipal principal) {
+            return principal.getUserId();
+        }
+        return null;
     }
 }

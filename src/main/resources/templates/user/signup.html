@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <!--/* CSRF 가 켜져 있으면 fetch 요청에 토큰을 실어 보냅니다. */-->
+    <meta name="_csrf" th:if="${_csrf}" th:content="${_csrf.token}">
+    <meta name="_csrf_header" th:if="${_csrf}" th:content="${_csrf.headerName}">
+    <title>회원가입 | 모아다꾸</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+    <link rel="stylesheet" th:href="@{/css/auth.css}">
+</head>
+<body>
+<div th:replace="~{fragments/header :: header('signup')}"></div>
+
+<main class="auth-main">
+    <h1 class="auth-title">회원가입</h1>
+
+    <form id="signupForm" class="signup" novalidate
+          th:attr="data-api=@{/api/auth},data-signup-url=@{/auth/signup},data-login-url=@{/auth/login}">
+
+        <!-- 왼쪽: 계정 정보 -->
+        <div class="signup__col">
+            <div class="field">
+                <label class="field__label" for="loginId">아이디</label>
+                <div class="field__row">
+                    <input class="input" type="text" id="loginId" name="loginId" maxlength="20"
+                           placeholder="영문 소문자, 숫자 4~20자" autocomplete="username">
+                    <button type="button" class="btn btn--light" id="btnCheckLoginId">중복 확인</button>
+                </div>
+                <p class="msg" id="msg-loginId" role="status"></p>
+            </div>
+
+            <div class="field">
+                <label class="field__label" for="nickname">닉네임 (2~20자)</label>
+                <div class="field__row">
+                    <input class="input" type="text" id="nickname" name="nickname" maxlength="20"
+                           placeholder="닉네임을 입력해 주세요" autocomplete="nickname">
+                    <button type="button" class="btn btn--light" id="btnCheckNickname">중복 확인</button>
+                </div>
+                <p class="msg" id="msg-nickname" role="status"></p>
+            </div>
+
+            <div class="field">
+                <label class="field__label" for="password">비밀번호</label>
+                <input class="input" type="password" id="password" name="password" maxlength="20"
+                       placeholder="영문, 숫자, 특수문자 포함 8~20자" autocomplete="new-password">
+                <p class="msg" id="msg-password" role="status"></p>
+            </div>
+
+            <div class="field">
+                <label class="field__label" for="passwordConfirm">비밀번호 확인</label>
+                <input class="input" type="password" id="passwordConfirm" name="passwordConfirm" maxlength="20"
+                       placeholder="다시 입력해 주세요" autocomplete="new-password">
+                <p class="msg" id="msg-passwordConfirm" role="status"></p>
+            </div>
+
+            <div class="field">
+                <label class="field__label" for="email">이메일</label>
+                <div class="field__row">
+                    <input class="input" type="email" id="email" name="email" maxlength="100"
+                           placeholder="name@example.com" autocomplete="email">
+                    <button type="button" class="btn btn--light" id="btnSendCode">코드 발송</button>
+                </div>
+                <p class="msg" id="msg-email" role="status"></p>
+            </div>
+
+            <div class="field">
+                <label class="field__label" for="code">인증코드</label>
+                <div class="field__row">
+                    <input class="input" type="text" id="code" inputmode="numeric" maxlength="6"
+                           placeholder="숫자 6자리 · 5분 이내" autocomplete="one-time-code" disabled>
+                    <button type="button" class="btn btn--light" id="btnVerifyCode" disabled>확인</button>
+                </div>
+                <p class="msg" id="msg-code" role="status"></p>
+            </div>
+
+            <input type="hidden" id="verificationId" name="verificationId">
+        </div>
+
+        <div class="signup__divider" aria-hidden="true"></div>
+
+        <!-- 오른쪽: 내 취향 -->
+        <div class="signup__col signup__col--taste">
+            <div>
+                <h2 class="taste__title">내 취향</h2>
+                <p class="taste__desc">
+                    선호 색상과 테마를 하나씩 선택해 주세요.<br>
+                    선택한 취향은 문구 조합 추천에 반영돼요.
+                </p>
+
+                <fieldset class="taste__group">
+                    <legend class="field__label">선호 색상 <span class="tag-required">필수</span></legend>
+                    <div class="swatches">
+                        <label class="swatch" style="--c:#c6cfc0" title="세이지">
+                            <input type="radio" name="preferredColor" value="sage" checked>
+                            <span class="swatch__dot"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
+                        </label>
+                        <label class="swatch" style="--c:#e8c5c9" title="핑크">
+                            <input type="radio" name="preferredColor" value="pink">
+                            <span class="swatch__dot"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
+                        </label>
+                        <label class="swatch" style="--c:#bdd3e6" title="블루">
+                            <input type="radio" name="preferredColor" value="blue">
+                            <span class="swatch__dot"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
+                        </label>
+                        <label class="swatch" style="--c:#d3c7e1" title="라벤더">
+                            <input type="radio" name="preferredColor" value="lavender">
+                            <span class="swatch__dot"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
+                        </label>
+                        <label class="swatch" style="--c:#ecdca8" title="옐로">
+                            <input type="radio" name="preferredColor" value="yellow">
+                            <span class="swatch__dot"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
+                        </label>
+                        <label class="swatch" style="--c:#b9d9d2" title="민트">
+                            <input type="radio" name="preferredColor" value="mint">
+                            <span class="swatch__dot"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
+                        </label>
+                    </div>
+                </fieldset>
+
+                <fieldset class="taste__group">
+                    <legend class="field__label">선호 테마 <span class="tag-required">필수</span></legend>
+                    <div class="themes">
+                        <label class="theme"><input type="radio" name="preferredTheme" value="nature" checked><span><i class="theme__check" aria-hidden="true"></i>자연</span></label>
+                        <label class="theme"><input type="radio" name="preferredTheme" value="animal"><span><i class="theme__check" aria-hidden="true"></i>동물</span></label>
+                        <label class="theme"><input type="radio" name="preferredTheme" value="travel"><span><i class="theme__check" aria-hidden="true"></i>여행</span></label>
+                        <label class="theme"><input type="radio" name="preferredTheme" value="vintage"><span><i class="theme__check" aria-hidden="true"></i>빈티지</span></label>
+                        <label class="theme"><input type="radio" name="preferredTheme" value="season"><span><i class="theme__check" aria-hidden="true"></i>계절</span></label>
+                        <label class="theme"><input type="radio" name="preferredTheme" value="food"><span><i class="theme__check" aria-hidden="true"></i>음식</span></label>
+                        <label class="theme"><input type="radio" name="preferredTheme" value="daily"><span><i class="theme__check" aria-hidden="true"></i>일상</span></label>
+                        <label class="theme"><input type="radio" name="preferredTheme" value="space"><span><i class="theme__check" aria-hidden="true"></i>우주</span></label>
+                    </div>
+                </fieldset>
+            </div>
+
+            <div class="taste__submit">
+                <p class="form-error" id="formError" role="alert" hidden></p>
+                <button type="submit" class="btn btn--dark btn--block" id="btnSubmit">회원가입</button>
+            </div>
+        </div>
+    </form>
+</main>
+
+<script th:src="@{/js/signup.js}"></script>
+</body>
+</html>
