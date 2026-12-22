@@ -28,7 +28,7 @@
         </a>
     </div>
 
-    <div class="home__body">
+    <div class="home__body home__body--feed">
         <section class="feed" aria-label="작품 피드">
             <!--/* HomeController 가 model 에 담아준 posts(PostSummaryDto 페이지)를 작품 하나당 article 하나로 그립니다. */-->
             <article class="post-card" th:each="post : ${posts}"
@@ -96,6 +96,7 @@
             </div>
         </section>
 
+        <!--/* 작품 검색·태그 필터를 구현하면 주석을 풀고 home__body--feed 를 지웁니다.
         <aside class="side" aria-label="작품 검색과 태그 필터">
             <form class="side__search" th:action="@{/}" method="get" role="search">
                 <h2 class="side__title"><label for="keyword">작품 검색</label></h2>
@@ -105,7 +106,6 @@
                 </div>
             </form>
 
-            <!--/* 태그 선택지는 "전체" 아래에 th:each 로 option 을 추가해 주세요. */-->
             <form th:action="@{/}" method="get">
                 <div class="side__head">
                     <h2 class="side__title">태그 필터</h2>
@@ -119,13 +119,10 @@
                     <label class="field__label" for="theme">테마</label>
                     <select class="input" id="theme" name="theme"><option value="">전체</option></select>
                 </div>
-                <div class="field">
-                    <label class="field__label" for="mood">분위기</label>
-                    <select class="input" id="mood" name="mood"><option value="">전체</option></select>
-                </div>
                 <button type="submit" class="btn btn--light btn--block">필터 적용</button>
             </form>
         </aside>
+        */-->
     </div>
 </main>
 
