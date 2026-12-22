@@ -22,4 +22,7 @@ public interface PostRepository extends JpaRepository<Post, Integer> {
     Optional<Post> findByIdAndStatus(Integer postId, PostStatus status);
 
     long countByUserIdAndStatus(Integer userId, PostStatus status);
+
+    // 관리자 대시보드: 특정 상태가 아닌 게시글 수
+    long countByStatusNot(PostStatus status);
 }

@@ -80,7 +80,7 @@ public class EmailVerificationSecurityConfig {
 
                 .requestMatchers(
                     HttpMethod.GET,
-                    "/",
+
                     "/auth/login",
                     "/auth/signup",
                     "/auth/kakao/signup",
@@ -104,6 +104,9 @@ public class EmailVerificationSecurityConfig {
                     "/favicon.ico",
                     "/error"
                 ).permitAll()
+
+                // 관리자 화면/API는 ADMIN 권한만
+                .requestMatchers("/admin/**", "/api/admin/**").hasRole("ADMIN")
 
                 .anyRequest().authenticated()
             )

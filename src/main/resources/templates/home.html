@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>홈 | 모아다꾸</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+    <link rel="stylesheet" th:href="@{/css/auth.css}">
+    <link rel="stylesheet" th:href="@{/css/home.css}">
+</head>
+<body>
+<!--/* 화면 설계서 SCR-COM-001 홈·작품 피드 */-->
+<div th:replace="~{fragments/header :: header('user')}"></div>
+
+<main class="home">
+    <div class="home__top">
+        <h1 class="home__title">전체 작품</h1>
+        <a class="btn btn--dark" th:href="@{/posts/new}">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor"
+                 stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                <path d="M12 5v14M5 12h14"/>
+            </svg>
+            작품 등록
+        </a>
+    </div>
+
+    <div class="home__body">
+        <section class="feed" aria-label="작품 피드">
+            <!--/* 작품 목록 연결: 아래 article 하나가 작품 한 개입니다.
+                   article 에 th:each="post : ${posts}" 를 붙이고, 자리 표시 글자를 실제 값으로 바꿔 주세요. */-->
+            <article class="post-card">
+                <header class="post-card__head">
+                    <span class="avatar" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor"
+                             stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="12" cy="8" r="4"/><path d="M5 20c0-3.9 3.1-6 7-6s7 2.1 7 6"/>
+                        </svg>
+                    </span>
+                    <!--/* 작성자 닉네임 */-->
+                    <strong class="post-card__author">작성자 닉네임</strong>
+                    <!--/* 작성 시각 */-->
+                    <span class="post-card__time">작성 시각</span>
+                </header>
+
+                <!--/* 작품 상세 이동: th:href="@{/posts/{id}(id=${post.id})}" */-->
+                <!--/* 작품 사진: 아래 div 안에 <img> 를 넣어 주세요. */-->
+                <div class="post-card__photo">작품 사진</div>
+
+                <div class="post-card__counts">
+                    <span class="count">
+                        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor"
+                             stroke-width="1.8" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M12 20S3.5 15 3.5 9A4.5 4.5 0 0 1 12 7a4.5 4.5 0 0 1 8.5 2c0 6-8.5 11-8.5 11z"/>
+                        </svg>
+                        좋아요 수
+                    </span>
+                    <span class="count">
+                        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor"
+                             stroke-width="1.8" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M4 20l1.3-4A8 8 0 1 1 8.5 19z"/>
+                        </svg>
+                        댓글 수
+                    </span>
+                </div>
+
+                <p class="post-card__content">작품 내용</p>
+                <p class="post-card__tags"><span>#태그</span></p>
+            </article>
+
+            <!--/* 작품이 없을 때: 목록을 연결한 뒤 hidden 대신 th:if="${posts.isEmpty()}" 를 붙여 주세요. */-->
+            <p class="feed__empty" hidden>아직 등록된 작품이 없어요.</p>
+        </section>
+
+        <aside class="side" aria-label="작품 검색과 태그 필터">
+            <form class="side__search" th:action="@{/}" method="get" role="search">
+                <h2 class="side__title"><label for="keyword">작품 검색</label></h2>
+                <div class="side__row">
+                    <input class="input" type="search" id="keyword" name="keyword" placeholder="내용 또는 태그">
+                    <button type="submit" class="btn btn--light">검색</button>
+                </div>
+            </form>
+
+            <!--/* 태그 선택지는 "전체" 아래에 th:each 로 option 을 추가해 주세요. */-->
+            <form th:action="@{/}" method="get">
+                <div class="side__head">
+                    <h2 class="side__title">태그 필터</h2>
+                    <button type="reset" class="btn btn--light btn--sm">초기화</button>
+                </div>
+                <div class="field">
+                    <label class="field__label" for="color">색상</label>
+                    <select class="input" id="color" name="color"><option value="">전체</option></select>
+                </div>
+                <div class="field">
+                    <label class="field__label" for="theme">테마</label>
+                    <select class="input" id="theme" name="theme"><option value="">전체</option></select>
+                </div>
+                <div class="field">
+                    <label class="field__label" for="mood">분위기</label>
+                    <select class="input" id="mood" name="mood"><option value="">전체</option></select>
+                </div>
+                <button type="submit" class="btn btn--light btn--block">필터 적용</button>
+            </form>
+        </aside>
+    </div>
+</main>
+</body>
+</html>
