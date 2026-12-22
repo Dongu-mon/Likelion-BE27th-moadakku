@@ -8,6 +8,7 @@ import com.moadakku.user.exception.DuplicateNicknameException;
 import com.moadakku.user.exception.InvalidProfileImageException;
 import com.moadakku.user.service.MyPageService;
 import com.moadakku.user.service.PreferenceService;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -21,6 +22,7 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.servlet.View;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 @Controller
@@ -60,6 +62,7 @@ public class MyPageController {
             @Valid @ModelAttribute("profileForm") ProfileUpdateRequest request,
             BindingResult bindingResult,
             Model model,
+            HttpServletRequest httpRequest,
             HttpServletResponse response,
             RedirectAttributes redirectAttributes) {
 
@@ -92,6 +95,8 @@ public class MyPageController {
             return profileEditView(principal, model);
         }
 
+        // API 명세서에 맞춰 302 대신 303으로 이동
+        httpRequest.setAttribute(View.RESPONSE_STATUS_ATTRIBUTE, HttpStatus.SEE_OTHER);
         redirectAttributes.addFlashAttribute("profileSaved", true);
         return "redirect:/users/me";
     }
