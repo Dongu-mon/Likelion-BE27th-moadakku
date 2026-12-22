@@ -25,6 +25,9 @@ import java.nio.charset.StandardCharsets;
 @Controller
 public class PostController {
 
+    private static final int MAX_CONTENT_LENGTH = 1000;
+    private static final String CONTENT_TOO_LONG_MESSAGE = "작품 설명은 1,000자 이하로 입력해 주세요.";
+
     private final PostService postService;
 
     public PostController(PostService postService) {
@@ -62,7 +65,11 @@ public class PostController {
     }
 
     @PostMapping("/posts")
-    public String createPost(@ModelAttribute PostRequestDto dto, Authentication authentication) {
+    public String createPost(@ModelAttribute PostRequestDto dto, Authentication authentication, Model model) {
+        if (isContentTooLong(dto)) {
+            model.addAttribute("errorMessage", CONTENT_TOO_LONG_MESSAGE);
+            return "post/write";
+        }
         postService.createPost(requireUserId(authentication), dto);
         return "redirect:/";
     }
@@ -84,6 +91,10 @@ public class PostController {
                              RedirectAttributes redirectAttributes) {
         if (dto.getContent() == null || dto.getContent().isBlank()) {
             redirectAttributes.addFlashAttribute("error", "작품 설명을 입력해 주세요.");
+            return "redirect:/posts/" + postId + "/edit";
+        }
+        if (isContentTooLong(dto)) {
+            redirectAttributes.addFlashAttribute("error", CONTENT_TOO_LONG_MESSAGE);
             return "redirect:/posts/" + postId + "/edit";
         }
         postService.updatePost(postId, requireUserId(authentication), dto);
@@ -117,6 +128,10 @@ public class PostController {
             .contentType(MediaType.parseMediaType(downloaded.contentType()))
             .header(HttpHeaders.CONTENT_DISPOSITION, disposition.toString())
             .body(downloaded.resource());
+    }
+
+    private boolean isContentTooLong(PostRequestDto dto) {
+        return dto.getContent() != null && dto.getContent().length() > MAX_CONTENT_LENGTH;
     }
 
     // 로그인 필수: 로그인한 본인의 회원 ID만 사용
