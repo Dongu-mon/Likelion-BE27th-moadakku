@@ -21,7 +21,7 @@
 ```text
 src/main/java/com/moadakku/
 ├── MoadakkuApplication.java
-├── common/   config · entity · exception · security · util
+├── common/   config · controller · entity · exception · security · util
 ├── user/     controller · service · repository · entity · enums · dto · exception
 ├── post/     controller · service · repository · entity · enums · dto
 ├── comment/  controller · service · repository · entity · enums · dto
