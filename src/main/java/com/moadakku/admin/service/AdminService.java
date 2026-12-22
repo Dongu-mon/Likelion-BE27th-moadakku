@@ -4,14 +4,18 @@ package com.moadakku.admin.service;
 
 import com.moadakku.admin.dto.AdminDashboardResponse;
 import com.moadakku.admin.dto.AdminUserResponse;
+import com.moadakku.admin.dto.AdminUserStatusResponse;
 import com.moadakku.post.service.PostService;
+import com.moadakku.user.entity.User;
 import com.moadakku.user.service.UserService;
 import com.moadakku.user.enums.UserStatus;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.*;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
 import org.springframework.util.StringUtils;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDate;
 
@@ -31,6 +35,7 @@ public class AdminService{
 
         return new AdminDashboardResponse(totalUsers, todaySignups, totalPosts, activeSubscribers);
     }
+
     public Page<AdminUserResponse> getUsers(String keyword, String status, int page, int size) {
         Pageable pageable = PageRequest.of(
             Math.max(page, 0),
@@ -48,7 +53,7 @@ public class AdminService{
         return StringUtils.hasText(keyword) ? keyword.trim() : null;
     }
 
-    // 회원 상태 - enum. 비었거나 잘못된 값이면 null(전체)
+    // 회원 상태 필터링 - enum. 비었거나 잘못된 값이면 null(전체)
     private UserStatus parseStatus(String status) {
         if (!StringUtils.hasText(status)) {
             return null;
@@ -60,6 +65,17 @@ public class AdminService{
         }
     }
 
+    // 회원 상태 변경
+    public AdminUserStatusResponse changeUserStatus(Integer userId, String status) {
+        UserStatus newStatus = parseStatus(status);
+
+        if (newStatus == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "상태 값이 올바르지 않습니다.");
+        }
+
+        User user = userService.changeStatusByAdmin(userId, newStatus);
+        return new AdminUserStatusResponse(user.getId(), user.getStatus().name());
+    }
 
 
 }

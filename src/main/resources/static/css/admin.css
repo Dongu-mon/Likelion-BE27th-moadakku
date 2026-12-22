@@ -133,6 +133,29 @@ button { font-family: inherit; }
 }
 .menu-list li:last-child { border-bottom: 0; }
 
+/* ---------- 모달 (회원 상태 변경) ---------- */
+.btn--dark { background: var(--dark); color: #fff; }
+.btn--dark:hover { background: var(--dark-hover); }
+.btn:disabled { opacity: .5; cursor: not-allowed; }
+
+.modal {
+  width: 400px; max-width: calc(100% - 32px); padding: 0;
+  border: 1px solid var(--line); border-radius: 6px; color: var(--ink);
+}
+.modal::backdrop { background: rgba(0, 0, 0, .35); }
+.modal__body { padding: 24px; }
+.modal__title { margin: 0 0 4px; font-size: 18px; font-weight: 700; }
+.modal__desc { margin: 0 0 20px; font-size: 14px; color: var(--ink-soft); }
+.field__label { display: block; margin-bottom: 6px; font-size: 13px; font-weight: 700; }
+.modal__select { width: 100%; }
+.modal__hint { margin: 8px 0 0; font-size: 12px; color: var(--ink-soft); }
+.modal__error {
+  margin: 12px 0 0; padding: 10px 12px; border-radius: var(--radius);
+  background: #fdeeee; color: var(--err); font-size: 13px;
+}
+.modal__actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 24px; }
+[hidden] { display: none !important; }
+
 /* ---------- 반응형 ---------- */
 @media (max-width: 860px) {
   .site-header__inner { gap: 20px; padding: 0 16px; }

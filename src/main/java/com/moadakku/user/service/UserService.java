@@ -12,9 +12,11 @@ import com.moadakku.user.enums.VerificationPurpose;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDateTime;
 import java.util.Objects;
@@ -151,5 +153,24 @@ public class UserService {
     public Page<User> searchUsers(String keyword, UserStatus status, Pageable pageable) {
         return userRepository.searchUsers(keyword, status, pageable);
     }
+
+    // 관리자: 회원 상태 변경 (정상 <-> 정지)
+    @Transactional
+    public User changeStatusByAdmin(Integer userId, UserStatus newStatus) {
+        User user = userRepository.findById(userId)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "회원을 찾을 수 없습니다."));
+
+        if (user.getStatus() == UserStatus.WITHDRAWN || user.isAdmin()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "탈퇴 회원이나 관리자 계정은 상태를 변경할 수 없습니다.");
+        }
+
+        switch (newStatus) {
+            case ACTIVE -> user.activate();
+            case SUSPENDED -> user.suspend();
+            default -> throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "변경할 수 없는 상태입니다.");
+        }
+        return user;
+    }
+
 
 }

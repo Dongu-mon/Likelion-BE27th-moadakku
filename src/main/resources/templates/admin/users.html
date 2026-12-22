@@ -4,6 +4,9 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>회원 관리 | 모아다꾸 관리자</title>
+  <!--/* 상태 변경 PATCH 요청에 CSRF 토큰을 실어 보내기 위해 사용 (admin-users.js) */-->
+  <meta name="_csrf" th:if="${_csrf}" th:content="${_csrf.token}">
+  <meta name="_csrf_header" th:if="${_csrf}" th:content="${_csrf.headerName}">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
   <link rel="stylesheet" th:href="@{/css/admin.css}">
 </head>
@@ -43,7 +46,7 @@
       <tr th:each="u : ${users.content}">
         <td th:text="|M${#numbers.formatInteger(u.userId, 4)}|">M0051</td>
         <td th:text="${u.nickname}">소담</td>
-        <td th:text="${u.loginId}">paper00</td>
+        <td th:text="${u.loginId != null ? u.loginId : '카카오 가입'}">paper00</td>
         <td th:text="${#temporals.format(u.createdAt, 'yyyy. MM. dd.')}">2026. 12. 17.</td>
         <td th:switch="${u.status}">
           <span th:case="'ACTIVE'" class="status-chip">정상</span>
@@ -51,8 +54,12 @@
           <span th:case="'WITHDRAWN'" class="status-chip status-chip--withdrawn">탈퇴</span>
         </td>
         <td>
-          <button class="btn btn--outline btn--sm" type="button"
-                  th:unless="${u.status == 'WITHDRAWN'}">상태 변경</button>
+          <!--/* 탈퇴 회원·관리자 계정은 상태 변경 불가 */-->
+          <button class="btn btn--outline btn--sm js-status-open" type="button"
+                  th:unless="${u.status == 'WITHDRAWN' or u.role == 'ADMIN'}"
+                  th:data-user-id="${u.userId}"
+                  th:data-label="|${u.nickname} (${u.loginId != null ? u.loginId : '카카오 가입'})|"
+                  th:data-status="${u.status}">상태 변경</button>
         </td>
       </tr>
       <tr th:if="${users.empty}">
@@ -70,5 +77,28 @@
     </nav>
   </section>
 </main>
+
+<!--/* 회원 상태 변경 모달 (FUNC-ADMIN-003) */-->
+<dialog class="modal" id="status-dialog" aria-labelledby="status-dialog-title">
+  <form class="modal__body" id="status-form" method="dialog">
+    <h2 class="modal__title" id="status-dialog-title">회원 상태 변경</h2>
+    <p class="modal__desc" id="status-target">닉네임 (아이디)</p>
+
+    <label class="field__label" for="status-select">변경할 상태</label>
+    <select class="select modal__select" id="status-select" name="status">
+      <option value="ACTIVE">정상</option>
+      <option value="SUSPENDED">정지</option>
+    </select>
+    <p class="modal__hint">정지된 회원은 로그인할 수 없고, 로그인 중이면 바로 로그아웃됩니다.</p>
+    <p class="modal__error" id="status-error" role="alert" hidden></p>
+
+    <div class="modal__actions">
+      <button class="btn btn--outline" type="button" id="status-cancel">취소</button>
+      <button class="btn btn--dark" type="submit" id="status-save">저장</button>
+    </div>
+  </form>
+</dialog>
+
+<script th:src="@{/js/admin-users.js}"></script>
 </body>
 </html>
