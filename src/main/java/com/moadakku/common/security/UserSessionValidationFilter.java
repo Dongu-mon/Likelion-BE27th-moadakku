@@ -19,11 +19,11 @@ import java.io.IOException;
 import java.time.Duration;
 
 @RequiredArgsConstructor
-public class MemberSessionValidationFilter
+public class UserSessionValidationFilter
         extends OncePerRequestFilter {
 
     public static final String AUTHENTICATED_AT =
-        "MEMBER_AUTHENTICATED_AT";
+        "USER_AUTHENTICATED_AT";
 
     private static final long MAX_SESSION_AGE =
         Duration.ofDays(14).toMillis();
@@ -54,7 +54,7 @@ public class MemberSessionValidationFilter
         if (!pendingKakaoSignup && (authentication == null
                 || authentication instanceof AnonymousAuthenticationToken)) {
 
-            MemberPrincipal restored = persistentLoginTokenService.restore(request, response);
+            UserPrincipal restored = persistentLoginTokenService.restore(request, response);
             if (restored != null) {
                 authentication = UsernamePasswordAuthenticationToken.authenticated(
                     restored, null, restored.getAuthorities()
@@ -68,7 +68,7 @@ public class MemberSessionValidationFilter
 
         if (authentication == null
                 || !(authentication.getPrincipal()
-                    instanceof MemberPrincipal principal)) {
+                    instanceof UserPrincipal principal)) {
 
             filterChain.doFilter(request, response);
             return;

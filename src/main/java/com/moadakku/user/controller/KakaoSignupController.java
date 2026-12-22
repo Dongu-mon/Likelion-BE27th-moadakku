@@ -162,7 +162,7 @@ public class KakaoSignupController {
 
         // 회원가입 완료 후 정식 로그인 세션 발급
         var principal =
-            new com.moadakku.common.security.MemberPrincipal(user);
+            new com.moadakku.common.security.UserPrincipal(user);
 
         principal.eraseCredentials();
 

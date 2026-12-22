@@ -81,7 +81,7 @@ public class KakaoAuthorizationRequestResolver
             authentication != null
             && authentication.isAuthenticated()
             && authentication.getPrincipal()
-                instanceof MemberPrincipal principal
+                instanceof UserPrincipal principal
             && Objects.equals(principal.getUserId(), userId)
             && expiresAt instanceof Long expiry
             && System.currentTimeMillis() < expiry

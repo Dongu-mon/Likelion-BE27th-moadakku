@@ -127,12 +127,12 @@ public class EmailVerificationSecurityConfig {
                 .successHandler(
                     (request, response, authentication) -> {
 
-                        MemberPrincipal principal =
-                            (MemberPrincipal) authentication.getPrincipal();
+                        UserPrincipal principal =
+                            (UserPrincipal) authentication.getPrincipal();
 
                         persistentLoginTokenService.startLogin(
                             request, response, principal.getUserId(),
-                            "true".equals(request.getParameter("rememberMe"))
+                            "true".equals(request.getParameter("persistentLogin"))
                         );
 
                         response.setStatus(303);
@@ -193,7 +193,7 @@ public class EmailVerificationSecurityConfig {
             );
 
         http.addFilterBefore(
-            new MemberSessionValidationFilter(userRepository, persistentLoginTokenService),
+            new UserSessionValidationFilter(userRepository, persistentLoginTokenService),
             AuthorizationFilter.class
         );
 

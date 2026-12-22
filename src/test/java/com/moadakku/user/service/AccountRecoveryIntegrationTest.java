@@ -63,7 +63,7 @@ class AccountRecoveryIntegrationTest {
     }
 
     @Test
-    void resetChangesPasswordConsumesCodeAndRevokesRememberMe() {
+    void resetChangesPasswordConsumesCodeAndRevokesPersistentLoginToken() {
         User user = createUser();
         MockHttpServletRequest login = new MockHttpServletRequest();
         persistentLoginTokenService.startLogin(login, new MockHttpServletResponse(), user.getId(), true);

@@ -107,7 +107,7 @@ public class KakaoAuthenticationSuccessHandler
             if (!(linkUserId instanceof Integer userId)
                     || !(linkExpiry instanceof Long expiry)
                     || System.currentTimeMillis() >= expiry
-                    || !hasValidMemberSession(session, userId)
+                    || !hasValidUserSession(session, userId)
                     || !(linkState instanceof String state)
                     || !Objects.equals(
                         state, request.getParameter("state")
@@ -143,7 +143,7 @@ public class KakaoAuthenticationSuccessHandler
 
         switch (result.state()) {
 
-            case EXISTING_MEMBER -> {
+            case EXISTING_USER -> {
 
                 User user = findActiveUser(result.userId());
 
@@ -154,7 +154,7 @@ public class KakaoAuthenticationSuccessHandler
                     return;
                 }
 
-                authenticateMember(request, response, user);
+                authenticateUser(request, response, user);
 
                 persistentLoginTokenService.startLogin(request, response, user.getId(), false);
 
@@ -192,7 +192,7 @@ public class KakaoAuthenticationSuccessHandler
         if (email != null && usableNickname && validator.validate(form).isEmpty()) {
             try {
                 User user = kakaoSignupService.register(form, socialUserId, email);
-                authenticateMember(request, response, user);
+                authenticateUser(request, response, user);
                 persistentLoginTokenService.startLogin(request, response, user.getId(), false);
                 redirect(request, response, "/");
                 return;
@@ -233,14 +233,14 @@ public class KakaoAuthenticationSuccessHandler
     }
 
     // 계정 연결 시 기존 로그인 유효기간 검증
-    private boolean hasValidMemberSession(HttpSession session, Integer userId) {
+    private boolean hasValidUserSession(HttpSession session, Integer userId) {
 
         if (session == null) {
             return false;
         }
 
         Object authenticatedAt = session.getAttribute(
-            MemberSessionValidationFilter.AUTHENTICATED_AT
+            UserSessionValidationFilter.AUTHENTICATED_AT
         );
 
         long now = System.currentTimeMillis();
@@ -274,32 +274,32 @@ public class KakaoAuthenticationSuccessHandler
                 throw exception;
             }
 
-            authenticateMember(request, response, user);
+            authenticateUser(request, response, user);
 
             redirect(
                 request, response,
-                "/members/me?error=kakao_link"
+                "/users/me?error=kakao_link"
             );
 
             return;
 
         } catch (SignupException exception) {
 
-            authenticateMember(request, response, user);
+            authenticateUser(request, response, user);
 
             redirect(
                 request, response,
-                "/members/me?error=kakao_link"
+                "/users/me?error=kakao_link"
             );
 
             return;
         }
 
-        authenticateMember(request, response, user);
+        authenticateUser(request, response, user);
 
         redirect(
             request, response,
-            "/members/me?kakao=linked"
+            "/users/me?kakao=linked"
         );
     }
 
@@ -337,13 +337,13 @@ public class KakaoAuthenticationSuccessHandler
             .orElse(null);
     }
 
-    private void authenticateMember(
+    private void authenticateUser(
             HttpServletRequest request,
             HttpServletResponse response,
             User user) {
 
-        MemberPrincipal principal =
-            new MemberPrincipal(user);
+        UserPrincipal principal =
+            new UserPrincipal(user);
 
         principal.eraseCredentials();
 

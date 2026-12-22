@@ -14,6 +14,6 @@ public final class LoginSessionPolicy {
         request.getSession(true).setMaxInactiveInterval(
             (int) Duration.ofMinutes(30).toSeconds()
         );
-        MemberSessionValidationFilter.recordAuthentication(request);
+        UserSessionValidationFilter.recordAuthentication(request);
     }
 }

@@ -94,7 +94,7 @@ management:
 
 # 모아다꾸의 정책값. Java 코드에서 읽어 각 기능에 적용한다.
 app:
-  remember-me:
+  persistent-login:
     # 로그인 유지 기능의 최대 기간(일).
     max-days: 14
   payment:

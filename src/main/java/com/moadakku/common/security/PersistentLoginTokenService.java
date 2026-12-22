@@ -29,8 +29,8 @@ import java.util.HexFormat;
 @RequiredArgsConstructor
 public class PersistentLoginTokenService {
 
-    public static final String COOKIE_NAME = "remember-me";
-    public static final String SESSION_TOKEN_HASH = "MEMBER_REMEMBER_TOKEN_HASH";
+    public static final String COOKIE_NAME = "persistent_login";
+    public static final String SESSION_TOKEN_HASH = "USER_PERSISTENT_LOGIN_TOKEN_HASH";
     private static final Duration VALIDITY = Duration.ofDays(14);
     private static final SecureRandom RANDOM = new SecureRandom();
 
@@ -43,20 +43,20 @@ public class PersistentLoginTokenService {
             HttpServletRequest request,
             HttpServletResponse response,
             Integer userId,
-            boolean rememberMe) {
+            boolean persistentLogin) {
 
         // 같은 브라우저에 남아 있는 이전 자동 로그인 토큰을 폐기
         revokeCurrentTokens(request);
         LoginSessionPolicy.apply(request);
 
-        if (!rememberMe) {
+        if (!persistentLogin) {
             writeCookie(request, response, "", Duration.ZERO);
             return;
         }
 
         // 탈퇴와 토큰 발급이 동시에 발생하지 않도록 동일 회원 행 잠금
         User user = userRepository.findByIdForUpdate(userId)
-            .filter(member -> member.getStatus() == UserStatus.ACTIVE)
+            .filter(account -> account.getStatus() == UserStatus.ACTIVE)
             .orElseThrow(() -> new DisabledException("로그인할 수 없는 회원입니다."));
 
         LocalDateTime now = LocalDateTime.now();
@@ -79,7 +79,7 @@ public class PersistentLoginTokenService {
 
     // 세션이 없는 요청은 유효한 영속 토큰으로 로그인 복원
     @Transactional(readOnly = true)
-    public MemberPrincipal restore(
+    public UserPrincipal restore(
             HttpServletRequest request,
             HttpServletResponse response) {
 
@@ -99,7 +99,7 @@ public class PersistentLoginTokenService {
             return null;
         }
 
-        MemberPrincipal principal = new MemberPrincipal(token.getUser());
+        UserPrincipal principal = new UserPrincipal(token.getUser());
         principal.eraseCredentials();
 
         // 자동 로그인도 새로운 세션 ID를 사용하되 토큰 만료일은 갱신하지 않음

@@ -76,7 +76,7 @@ class PersistentLoginTokenServiceIntegrationTest {
         MockHttpServletRequest restored = requestWithToken(rawToken);
         MockHttpServletResponse restoredResponse = new MockHttpServletResponse();
 
-        MemberPrincipal principal = persistentLoginTokenService.restore(restored, restoredResponse);
+        UserPrincipal principal = persistentLoginTokenService.restore(restored, restoredResponse);
 
         assertThat(principal).isNotNull();
         assertThat(principal.getUserId()).isEqualTo(user.getId());

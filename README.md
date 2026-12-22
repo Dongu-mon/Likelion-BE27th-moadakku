@@ -2,7 +2,7 @@
 
 - Frontend: Thymeleaf 3.1.7.RELEASE
 - Backend: Java 25 / Spring Boot 4.2.1
-- Auth: Spring Security 7.2.1 (세션 로그인, remember-me 최대 14일, 카카오 OAuth 2.0)
+- Auth: Spring Security 7.2.1 (세션 로그인, 로그인 유지 최대 14일, 카카오 OAuth 2.0)
 - DB: MySQL Community Server 26.7.0 / Spring Data JPA 4.2.1
 - Scheduler: Spring Framework 7.1.1 (`Asia/Seoul`)
 - AI: Spring AI 2.1.1 (Ollama, `spring-ai-bom`)

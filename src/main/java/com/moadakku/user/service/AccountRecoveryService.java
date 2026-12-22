@@ -108,9 +108,9 @@ public class AccountRecoveryService {
 
         User user = userRepository.findByIdForUpdate(grant.userId())
             .filter(this::isPasswordAccount)
-            .filter(member -> Objects.equals(member.getLoginId(), request.loginId()))
-            .filter(member -> Objects.equals(member.getEmail(), grant.email()))
-            .filter(member -> Objects.equals(member.getEmail(), request.email()))
+            .filter(account -> Objects.equals(account.getLoginId(), request.loginId()))
+            .filter(account -> Objects.equals(account.getEmail(), grant.email()))
+            .filter(account -> Objects.equals(account.getEmail(), request.email()))
             .orElseThrow(() -> error(EmailVerificationError.INVALID_VERIFICATION));
 
         EmailVerification verification = findLatestVerified(
