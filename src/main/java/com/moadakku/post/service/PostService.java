@@ -1,5 +1,7 @@
 package com.moadakku.post.service;
 
+import com.moadakku.comment.enums.CommentStatus;
+import com.moadakku.comment.repository.CommentRepository;
 import com.moadakku.post.dto.PostRequestDto;
 import com.moadakku.post.dto.PostResponseDetailDto;
 import com.moadakku.post.dto.PostSummaryDto;
@@ -52,21 +54,24 @@ public class PostService {
     private final PostImageRepository postImageRepository;
     private final PostLikeRepository postLikeRepository;
     private final UserRepository userRepository;
+    private final CommentRepository commentRepository;
     private final Path uploadDir;
     private final int maxFiles;
 
     public PostService(
-            PostRepository postRepository,
-            PostImageRepository postImageRepository,
-            PostLikeRepository postLikeRepository,
-            UserRepository userRepository,
-            @Value("${app.upload.dir:uploads/posts}") String uploadDir,
-            @Value("${app.upload.max-files:10}") int maxFiles
+        PostRepository postRepository,
+        PostImageRepository postImageRepository,
+        PostLikeRepository postLikeRepository,
+        UserRepository userRepository,
+        CommentRepository commentRepository,
+        @Value("${app.upload.dir:uploads/posts}") String uploadDir,
+        @Value("${app.upload.max-files:10}") int maxFiles
     ) {
         this.postRepository = postRepository;
         this.postImageRepository = postImageRepository;
         this.postLikeRepository = postLikeRepository;
         this.userRepository = userRepository;
+        this.commentRepository = commentRepository;
         this.uploadDir = Paths.get(uploadDir).toAbsolutePath().normalize();
         this.maxFiles = maxFiles;
     }
@@ -127,7 +132,7 @@ public class PostService {
     @Transactional
     public void deletePost(Integer postId, Integer userId) {
         Post findPost = postRepository.findById(postId)
-                .orElseThrow(() -> new IllegalArgumentException("게시글이 없습니다"));
+            .orElseThrow(() -> new IllegalArgumentException("게시글이 없습니다"));
         assertCanModify(findPost, userId);
 
         List<PostImage> images = postImageRepository.findAllByPostIdOrderBySortOrderAscIdAsc(postId);
@@ -142,7 +147,7 @@ public class PostService {
     @Transactional
     public PostLikeResponseDto toggleLike(Integer postId, Integer userId) {
         Post post = postRepository.findByIdAndStatus(postId, PostStatus.ACTIVE)
-                .orElseThrow(() -> new IllegalArgumentException("게시글이 존재하지 않습니다"));
+            .orElseThrow(() -> new IllegalArgumentException("게시글이 존재하지 않습니다"));
         User user = findActiveUser(userId);
 
         boolean liked;
@@ -162,8 +167,8 @@ public class PostService {
     public Page<Post> getPostsByMonth(int page) {
         int pageNumber = Math.max(page, 0);
         Sort sort = Sort.by(
-                Sort.Order.desc("createdAt"),
-                Sort.Order.desc("id")
+            Sort.Order.desc("createdAt"),
+            Sort.Order.desc("id")
         );
 
         Pageable pageable = PageRequest.of(pageNumber, PAGE_SIZE, sort);
@@ -178,20 +183,23 @@ public class PostService {
             postImageRepository.findAllByPostIdOrderBySortOrderAscIdAsc(postId)
                 .stream()
                 .map(img -> new PostResponseDetailDto.PostImageResponseDto(
-                    img.getId(),
-                    img.getImageUrl(),
-                    img.getSortOrder()
-                ))
+                    img.getId(), img.getImageUrl(), img.getSortOrder()))
                 .toList();
 
         int likeCount = postLikeRepository.countByPostId(postId);
         boolean liked = userId != null && postLikeRepository.existsByPostIdAndUserId(postId, userId);
-        boolean owner = userId != null && post.isOwnedBy(userId);
-        String nickname = post.getUser() != null ? post.getUser().getNickname() : "알 수 없음";
 
+        // 작성자 본인 또는 관리자만 수정/삭제 (assertCanModify 와 같은 기준)
+        boolean editable = userId != null && (post.isOwnedBy(userId)
+            || userRepository.findById(userId).map(User::isAdmin).orElse(false));
+
+        long commentCount = commentRepository
+            .countByPost_IdAndParentIsNullAndStatus(postId, CommentStatus.ACTIVE);
+
+        String nickname = post.getUser() != null ? post.getUser().getNickname() : "알 수 없음";
         return new PostResponseDetailDto(
             post.getId(), post.getContent(), nickname, post.getCreatedAt(),
-            images, likeCount, liked, owner
+            images, likeCount, liked, editable, commentCount
         );
     }
 
@@ -238,13 +246,20 @@ public class PostService {
             likeCountByPostId.put(row.getPostId(), row.getCnt());
         }
 
+        Map<Integer, Long> commentCountByPostId = new HashMap<>();
+        for (CommentRepository.CommentCount row :
+            commentRepository.countByPostIds(postIds, CommentStatus.ACTIVE)) {
+            commentCountByPostId.put(row.getPostId(), row.getCnt());
+        }
+
+
         return postPage.map(post -> {
             PostImage thumb = thumbnailByPostId.get(post.getId());
             return PostSummaryDto.from(
                 post,
                 thumb != null ? thumb.getImageUrl() : null,
                 likeCountByPostId.getOrDefault(post.getId(), 0L),
-                0L // 댓글 연동하면 작품별 댓글 수로 교체
+                commentCountByPostId.getOrDefault(post.getId(), 0L)
             );
         });
     }
@@ -355,7 +370,7 @@ public class PostService {
         String contentType = imageFile.getContentType();
         boolean isAllowedExtension = ALLOWED_EXTENSIONS.contains(extension);
         boolean isAllowedContentType = contentType != null
-                && ALLOWED_CONTENT_TYPES.contains(contentType.toLowerCase(Locale.ROOT));
+            && ALLOWED_CONTENT_TYPES.contains(contentType.toLowerCase(Locale.ROOT));
 
         if (!isAllowedExtension || !isAllowedContentType) {
             throw new IllegalArgumentException("10MB 이하의 jpg, png, webp만 올릴 수 있습니다.");
@@ -399,7 +414,7 @@ public class PostService {
             return "";
         }
         return originalFilename.substring(originalFilename.lastIndexOf('.') + 1)
-                .toLowerCase(Locale.ROOT);
+            .toLowerCase(Locale.ROOT);
     }
 
     private String extractFileNameFromUrl(String imageUrl) {

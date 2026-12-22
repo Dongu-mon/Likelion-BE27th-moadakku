@@ -18,6 +18,7 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.nio.charset.StandardCharsets;
 
@@ -50,12 +51,10 @@ public class PostController {
     }
 
     @GetMapping("/posts/{postId}")
-    public String getPost(@PathVariable Integer postId,
-                          Authentication authentication,
-                          Model model) {
-        // 비로그인도 조회 가능, 로그인 시 좋아요 여부 반영
-        PostResponseDetailDto post = postService.getPostDetail(postId, findUserId(authentication));
-        model.addAttribute("post", post);
+    public String getPost(@PathVariable Integer postId, Authentication authentication, Model model) {
+        Integer loginUserId = findUserId(authentication);
+        model.addAttribute("post", postService.getPostDetail(postId, loginUserId));
+        model.addAttribute("loginUserId", loginUserId);
         return "post/detail";
     }
 
@@ -73,10 +72,25 @@ public class PostController {
         return "redirect:/";
     }
 
+    @GetMapping("/posts/{postId}/edit")
+    public String editForm(@PathVariable Integer postId, Authentication authentication, Model model) {
+        PostResponseDetailDto post = postService.getPostDetail(postId, requireUserId(authentication));
+        if (!post.isEditable()) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+        }
+        model.addAttribute("post", post);
+        return "post/edit";
+    }
+
     @PostMapping("/posts/{postId}/edit")
     public String updatePost(@PathVariable Integer postId,
                              @ModelAttribute PostRequestDto dto,
-                             Authentication authentication) {
+                             Authentication authentication,
+                             RedirectAttributes redirectAttributes) {
+        if (dto.getContent() == null || dto.getContent().isBlank()) {
+            redirectAttributes.addFlashAttribute("error", "작품 설명을 입력해 주세요.");
+            return "redirect:/posts/" + postId + "/edit";
+        }
         postService.updatePost(postId, requireUserId(authentication), dto);
         return "redirect:/posts/" + postId;
     }
