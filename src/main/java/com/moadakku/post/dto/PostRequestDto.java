@@ -25,8 +25,9 @@ public class PostRequestDto {
         return items;
     }
 
+    // 브라우저가 줄바꿈을 \r\n(2자)으로 보내므로 \n(1자)으로 맞춘다
     public void setContent(String content) {
-        this.content = content;
+        this.content = content == null ? null : content.replace("\r\n", "\n");
     }
 
     public void setItems(List<ImageItem> items) {

@@ -15,12 +15,13 @@ public class PostSummaryDto {
     private final String thumbnailUrl;     // 대표 이미지(sortOrder 가 가장 작은 사진), 없으면 null
     private final String authorNickname;
     private final LocalDateTime createdAt;
-    private final String timeAgo;          // "방금 전", "3분 전", "2시간 전", "3일 전", "2026. 12. 22."
+    private final String timeAgo;
     private final long likeCount;
     private final long commentCount;
+    private final boolean liked;          // 로그인한 사람이 좋아요를 눌렀는지(비로그인이면 false)
 
     public PostSummaryDto(Integer id, String content, String thumbnailUrl, String authorNickname,
-                          LocalDateTime createdAt, long likeCount, long commentCount) {
+                          LocalDateTime createdAt, long likeCount, long commentCount, boolean liked) {
         this.id = id;
         this.content = content;
         this.thumbnailUrl = thumbnailUrl;
@@ -29,9 +30,10 @@ public class PostSummaryDto {
         this.timeAgo = toTimeAgo(createdAt);
         this.likeCount = likeCount;
         this.commentCount = commentCount;
+        this.liked = liked;
     }
 
-    public static PostSummaryDto from(Post post, String thumbnailUrl, long likeCount, long commentCount) {
+    public static PostSummaryDto from(Post post, String thumbnailUrl, long likeCount, long commentCount, boolean liked) {
         String nickname = post.getUser() != null ? post.getUser().getNickname() : "알 수 없음";
         return new PostSummaryDto(
             post.getId(),
@@ -40,7 +42,8 @@ public class PostSummaryDto {
             nickname,
             post.getCreatedAt(),
             likeCount,
-            commentCount
+            commentCount,
+            liked
         );
     }
 
@@ -67,4 +70,5 @@ public class PostSummaryDto {
     public String getTimeAgo() { return timeAgo; }
     public long getLikeCount() { return likeCount; }
     public long getCommentCount() { return commentCount; }
+    public boolean isLiked() { return liked; }
 }
