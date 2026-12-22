@@ -157,7 +157,7 @@ public class UserService {
     // 관리자: 회원 상태 변경 (정상 <-> 정지)
     @Transactional
     public User changeStatusByAdmin(Integer userId, UserStatus newStatus) {
-        User user = userRepository.findById(userId)
+        User user = userRepository.findByIdForUpdate(userId)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "회원을 찾을 수 없습니다."));
 
         if (user.getStatus() == UserStatus.WITHDRAWN || user.isAdmin()) {
