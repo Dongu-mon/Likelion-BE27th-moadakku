@@ -3,6 +3,7 @@ package com.moadakku.user.controller;
 import com.moadakku.common.security.UserPrincipal;
 import com.moadakku.post.service.PostService;
 import com.moadakku.user.dto.PreferenceOptions;
+import com.moadakku.user.dto.PreferenceUpdateRequest;
 import com.moadakku.user.dto.ProfileUpdateRequest;
 import com.moadakku.user.exception.DuplicateNicknameException;
 import com.moadakku.user.exception.InvalidProfileImageException;
@@ -51,7 +52,6 @@ public class MyPageController {
     // 프로필 수정 화면
     @GetMapping("/profile")
     public String getProfileForm(@AuthenticationPrincipal UserPrincipal principal, Model model) {
-        model.addAttribute("profileForm", myPageService.getProfileForm(principal.getUserId()));
         return profileEditView(principal, model);
     }
 
@@ -65,17 +65,6 @@ public class MyPageController {
             HttpServletRequest httpRequest,
             HttpServletResponse response,
             RedirectAttributes redirectAttributes) {
-
-        // 선호 색상·테마는 정해진 목록에서 하나씩 골라야 한다
-        PreferenceOptions options = preferenceService.getOptions();
-        if (options.isReady()) {
-            if (!options.hasColor(request.colorId())) {
-                bindingResult.rejectValue("colorId", "invalid", "선호 색상을 골라 주세요.");
-            }
-            if (!options.hasTheme(request.themeId())) {
-                bindingResult.rejectValue("themeId", "invalid", "선호 테마를 골라 주세요.");
-            }
-        }
 
         // 입력값이 잘못되면 입력한 내용을 유지한 채 수정 화면을 다시 보여준다
         if (bindingResult.hasErrors()) {
@@ -95,17 +84,64 @@ public class MyPageController {
             return profileEditView(principal, model);
         }
 
-        // API 명세서에 맞춰 302 대신 303으로 이동
-        httpRequest.setAttribute(View.RESPONSE_STATUS_ATTRIBUTE, HttpStatus.SEE_OTHER);
         redirectAttributes.addFlashAttribute("profileSaved", true);
-        return "redirect:/users/me";
+        return redirectSeeOther(httpRequest, "/users/me");
     }
 
-    // 수정 화면에는 입력값과 별도로 현재 사진과 색상·테마 목록이 필요하다
+    // 선호 설정 화면. 화면 설계서에 따라 프로필 수정과 같은 화면을 쓴다
+    @GetMapping("/preferences")
+    public String getPreferenceForm(@AuthenticationPrincipal UserPrincipal principal, Model model) {
+        return profileEditView(principal, model);
+    }
+
+    // 선호 설정 저장
+    @PostMapping("/preferences")
+    public String updatePreference(
+            @AuthenticationPrincipal UserPrincipal principal,
+            @ModelAttribute("preferenceForm") PreferenceUpdateRequest request,
+            BindingResult bindingResult,
+            Model model,
+            HttpServletRequest httpRequest,
+            HttpServletResponse response) {
+
+        // 선호 색상·테마는 정해진 목록에서 하나씩 골라야 한다
+        PreferenceOptions options = preferenceService.getOptions();
+        if (options.isReady()) {
+            if (!options.hasColor(request.colorId())) {
+                bindingResult.rejectValue("colorId", "invalid", "선호 색상을 골라 주세요.");
+            }
+            if (!options.hasTheme(request.themeId())) {
+                bindingResult.rejectValue("themeId", "invalid", "선호 테마를 골라 주세요.");
+            }
+        }
+
+        if (bindingResult.hasErrors()) {
+            response.setStatus(HttpStatus.BAD_REQUEST.value());
+            return profileEditView(principal, model);
+        }
+
+        preferenceService.update(principal.getUserId(), request);
+        return redirectSeeOther(httpRequest, "/users/me/preferences");
+    }
+
+    // 한 화면에 프로필과 선호 설정 폼이 함께 있다. 방금 제출한 폼은 입력값을 유지하고, 나머지는 저장된 값으로 채운다
     private String profileEditView(UserPrincipal principal, Model model) {
-        model.addAttribute("profile", myPageService.getMyPage(principal.getUserId()));
+        Integer userId = principal.getUserId();
+        if (!model.containsAttribute("profileForm")) {
+            model.addAttribute("profileForm", myPageService.getProfileForm(userId));
+        }
+        if (!model.containsAttribute("preferenceForm")) {
+            model.addAttribute("preferenceForm", preferenceService.getForm(userId));
+        }
+        model.addAttribute("profile", myPageService.getMyPage(userId));
         model.addAttribute("preferenceOptions", preferenceService.getOptions());
-        model.addAttribute("preferenceRequired", preferenceService.isSelectionRequired(principal.getUserId()));
+        model.addAttribute("preferenceRequired", preferenceService.isSelectionRequired(userId));
         return "user/profile-edit";
+    }
+
+    // API 명세서에 맞춰 302 대신 303으로 이동
+    private String redirectSeeOther(HttpServletRequest request, String path) {
+        request.setAttribute(View.RESPONSE_STATUS_ATTRIBUTE, HttpStatus.SEE_OTHER);
+        return "redirect:" + path;
     }
 }

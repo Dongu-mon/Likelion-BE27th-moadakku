@@ -33,7 +33,7 @@ public class WebMvcConfig implements WebMvcConfigurer {
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
         registry.addInterceptor(new PreferenceRequiredInterceptor(preferenceService))
-                .excludePathPatterns("/users/me/profile", "/auth/**", "/api/**", "/error",
+                .excludePathPatterns("/users/me/preferences", "/auth/**", "/api/**", "/error",
                     "/css/**", "/js/**", "/images/**", "/uploads/**");
     }
 

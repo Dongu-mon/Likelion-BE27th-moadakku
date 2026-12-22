@@ -28,7 +28,6 @@ public class MyPageService {
     private final UserRepository userRepository;
     private final KakaoLinkAccountRepository kakaoLinkAccountRepository;
     private final UserPreferenceRepository userPreferenceRepository;
-    private final PreferenceService preferenceService;
     private final ProfileImageStorage profileImageStorage;
 
     // 마이페이지에 보여줄 내 프로필 조회
@@ -51,15 +50,8 @@ public class MyPageService {
     public ProfileUpdateRequest getProfileForm(Integer userId) {
         User user = userRepository.findById(userId)
             .orElseThrow(this::userNotFound);
-        UserPreference preference = userPreferenceRepository.findByUser_Id(userId).orElse(null);
 
-        return new ProfileUpdateRequest(
-            user.getNickname(),
-            user.getBio(),
-            null,
-            preference == null ? null : preference.getColor().getId(),
-            preference == null ? null : preference.getTheme().getId()
-        );
+        return new ProfileUpdateRequest(user.getNickname(), user.getBio(), null);
     }
 
     // 프로필 수정
@@ -79,7 +71,6 @@ public class MyPageService {
         }
 
         user.updateProfile(request.nickname(), request.bio());
-        preferenceService.save(user, request.colorId(), request.themeId());
         if (request.hasProfileImage()) {
             changeProfileImage(user, request.profileImage());
         }

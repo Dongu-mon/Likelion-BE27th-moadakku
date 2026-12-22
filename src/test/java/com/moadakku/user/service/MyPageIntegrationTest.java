@@ -5,6 +5,7 @@ import com.moadakku.theme.entity.Theme;
 import com.moadakku.color.repository.ColorRepository;
 import com.moadakku.theme.repository.ThemeRepository;
 import com.moadakku.user.dto.MyPageResponse;
+import com.moadakku.user.dto.PreferenceUpdateRequest;
 import com.moadakku.user.dto.ProfileUpdateRequest;
 import com.moadakku.user.entity.User;
 import com.moadakku.user.enums.SignupType;
@@ -53,7 +54,7 @@ class MyPageIntegrationTest {
     void updateProfile() {
         User user = saveUser();
 
-        myPageService.updateProfile(user.getId(), new ProfileUpdateRequest(user.getNickname(), "새 소개", null, null, null));
+        myPageService.updateProfile(user.getId(), new ProfileUpdateRequest(user.getNickname(), "새 소개", null));
         entityManager.clear();
 
         MyPageResponse response = myPageService.getMyPage(user.getId());
@@ -69,7 +70,7 @@ class MyPageIntegrationTest {
         User other = saveUser();
 
         assertThatThrownBy(() -> myPageService.updateProfile(
-                user.getId(), new ProfileUpdateRequest(other.getNickname(), null, null, null, null)))
+                user.getId(), new ProfileUpdateRequest(other.getNickname(), null, null)))
             .isInstanceOf(DuplicateNicknameException.class);
     }
 
@@ -88,7 +89,7 @@ class MyPageIntegrationTest {
         MyPageResponse response = myPageService.getMyPage(user.getId());
         assertThat(response.colorName()).isEqualTo(otherColor.getName());
         assertThat(response.themeName()).isEqualTo(theme.getName());
-        assertThat(myPageService.getProfileForm(user.getId()).colorId()).isEqualTo(otherColor.getId());
+        assertThat(preferenceService.getForm(user.getId()).colorId()).isEqualTo(otherColor.getId());
         assertThat(userPreferenceRepository.findByUser_Id(user.getId()).orElseThrow().getId())
             .isEqualTo(preferenceId);
     }
@@ -111,8 +112,7 @@ class MyPageIntegrationTest {
     }
 
     private void savePreference(User user, Integer colorId, Integer themeId) {
-        myPageService.updateProfile(user.getId(),
-            new ProfileUpdateRequest(user.getNickname(), null, null, colorId, themeId));
+        preferenceService.update(user.getId(), new PreferenceUpdateRequest(colorId, themeId));
         entityManager.flush();
         entityManager.clear();
     }

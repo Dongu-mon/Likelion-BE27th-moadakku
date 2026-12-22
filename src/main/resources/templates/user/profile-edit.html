@@ -18,9 +18,10 @@
   <!--/* 카카오로 가입하고 아직 취향을 고르지 않은 회원에게만 보입니다. */-->
   <p class="form-notice" role="status" th:if="${preferenceRequired}">선호 색상과 테마를 하나씩 고르면 모아다꾸를 시작할 수 있어요.</p>
 
-  <form class="profile-edit__form" th:action="@{/users/me/profile}" th:object="${profileForm}" method="post"
-    enctype="multipart/form-data">
-    <section class="profile-edit__card" aria-label="기본 정보">
+  <!--/* 프로필과 취향은 저장하는 주소가 달라서 폼을 나누고, 버튼 하나로 profile-edit.js가 차례로 저장합니다. */-->
+  <div class="profile-edit__form">
+    <form class="profile-edit__card" aria-label="기본 정보" id="profile-form" th:action="@{/users/me/profile}"
+      th:object="${profileForm}" method="post" enctype="multipart/form-data">
       <div class="field profile-edit__photo">
         <span class="avatar profile__photo" id="photo-preview">
           <img th:if="${profile?.profileImageUrl != null}" th:src="@{${profile.profileImageUrl}}" alt="내 프로필 사진">
@@ -43,33 +44,36 @@
         <label class="field__label" for="nickname">닉네임 (2~20자)</label>
         <input class="input" type="text" th:field="*{nickname}" th:errorclass="is-error"
           required minlength="2" maxlength="20" autocomplete="off" aria-describedby="nickname-error">
-        <p class="msg is-error" id="nickname-error" role="alert" th:if="${#fields.hasErrors('nickname')}"
-          th:text="${#fields.errors('nickname')[0]}">닉네임 오류</p>
+        <p class="msg is-error" id="nickname-error" role="alert"
+          th:text="${#fields.hasErrors('nickname')} ? ${#fields.errors('nickname')[0]}"></p>
       </div>
 
       <div class="field">
         <label class="field__label" for="bio">소개 (최대 200자)</label>
         <textarea class="input profile-edit__bio" th:field="*{bio}" th:errorclass="is-error"
           maxlength="200" aria-describedby="bio-error"></textarea>
-        <p class="msg is-error" id="bio-error" role="alert" th:if="${#fields.hasErrors('bio')}"
-          th:text="${#fields.errors('bio')[0]}">소개 오류</p>
+        <p class="msg is-error" id="bio-error" role="alert"
+          th:text="${#fields.hasErrors('bio')} ? ${#fields.errors('bio')[0]}"></p>
       </div>
-    </section>
+    </form>
 
-    <section class="profile-edit__card" aria-labelledby="preference-title">
+    <form class="profile-edit__card" aria-labelledby="preference-title" id="preference-form"
+      th:action="@{/users/me/preferences}" th:object="${preferenceForm}" method="post">
       <h2 class="preference__title" id="preference-title">내 취향</h2>
       <p class="preference__desc">선택한 색상과 테마를 문구 조합 추천에 반영해요.</p>
 
-      <th:block th:replace="~{fragments/preference :: choices(${preferenceOptions}, ${profileForm.colorId}, ${profileForm.themeId},
+      <th:block th:replace="~{fragments/preference :: choices(${preferenceOptions}, ${preferenceForm.colorId}, ${preferenceForm.themeId},
         ${#fields.hasErrors('colorId') ? #fields.errors('colorId')[0] : null},
         ${#fields.hasErrors('themeId') ? #fields.errors('themeId')[0] : null})}"></th:block>
 
+      <p class="msg is-error" id="save-error" role="alert"></p>
       <div class="profile-edit__actions">
         <a class="btn btn--light" th:href="@{/users/me}" th:unless="${preferenceRequired}">취소</a>
-        <button type="submit" class="btn btn--dark">변경 사항 저장</button>
+        <button type="submit" class="btn btn--dark" id="btnSave" form="profile-form"
+          th:attr="data-next=@{/users/me}">변경 사항 저장</button>
       </div>
-    </section>
-  </form>
+    </form>
+  </div>
 </main>
 <script th:src="@{/js/profile-edit.js}"></script>
 </body>

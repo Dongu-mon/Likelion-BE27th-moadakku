@@ -38,7 +38,7 @@ public class PreferenceRequiredInterceptor implements HandlerInterceptor {
         }
 
         if (preferenceService.getObject().isSelectionRequired(principal.getUserId())) {
-            response.sendRedirect(request.getContextPath() + "/users/me/profile");
+            response.sendRedirect(request.getContextPath() + "/users/me/preferences");
             return false;
         }
 

@@ -16,11 +16,7 @@ public record ProfileUpdateRequest(
     String bio,
 
     // 새로 고른 사진. 바꾸지 않으면 비어 있다
-    MultipartFile profileImage,
-
-    // 선호 색상·테마. 목록에 있는 값인지는 컨트롤러에서 확인한다
-    Integer colorId,
-    Integer themeId
+    MultipartFile profileImage
 
 ) {
     // 검증 전에 앞뒤 공백을 지우고, 브라우저가 보낸 줄바꿈(\r\n)을 한 글자(\n)로 맞춘다

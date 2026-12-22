@@ -5,9 +5,11 @@ import com.moadakku.theme.entity.Theme;
 import com.moadakku.color.repository.ColorRepository;
 import com.moadakku.theme.repository.ThemeRepository;
 import com.moadakku.user.dto.PreferenceOptions;
+import com.moadakku.user.dto.PreferenceUpdateRequest;
 import com.moadakku.user.entity.User;
 import com.moadakku.user.entity.UserPreference;
 import com.moadakku.user.enums.SignupType;
+import com.moadakku.user.enums.UserStatus;
 import com.moadakku.user.repository.UserPreferenceRepository;
 import com.moadakku.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
@@ -33,6 +35,29 @@ public class PreferenceService {
             colorRepository.findAllByOrderByIdAsc(),
             themeRepository.findAllByOrderByIdAsc()
         );
+    }
+
+    // 선호 설정 화면에 채울 현재 값 조회. 아직 고르지 않았으면 비어 있다
+    public PreferenceUpdateRequest getForm(Integer userId) {
+        return userPreferenceRepository.findByUser_Id(userId)
+            .map(preference -> new PreferenceUpdateRequest(
+                preference.getColor().getId(), preference.getTheme().getId()))
+            .orElseGet(() -> new PreferenceUpdateRequest(null, null));
+    }
+
+    // 선호 설정 수정
+    @Transactional
+    public void update(Integer userId, PreferenceUpdateRequest request) {
+        // 동시에 저장해도 회원당 한 행만 생기도록 회원을 잠그고 조회
+        User user = userRepository.findByIdForUpdate(userId)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "회원 정보를 찾을 수 없습니다."));
+
+        // 로그인 확인 직후 탈퇴·정지된 회원은 수정할 수 없다
+        if (user.getStatus() != UserStatus.ACTIVE) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "선호 설정을 수정할 수 없는 회원 상태입니다.");
+        }
+
+        save(user, request.colorId(), request.themeId());
     }
 
     // 취향은 회원당 한 행이므로 있으면 바꾸고, 없으면 새로 만든다

@@ -38,7 +38,7 @@ class MyPageServiceTest {
         kakaoLinkAccountRepository = mock(KakaoLinkAccountRepository.class);
         myPageService = new MyPageService(
             userRepository, kakaoLinkAccountRepository, mock(UserPreferenceRepository.class),
-            mock(PreferenceService.class), mock(ProfileImageStorage.class));
+            mock(ProfileImageStorage.class));
         user = new User("sodam12", "hash", "test@example.com", "sodam", SignupType.NORMAL);
     }
 
@@ -86,7 +86,7 @@ class MyPageServiceTest {
     void updateProfile() {
         when(userRepository.findByIdForUpdate(1)).thenReturn(Optional.of(user));
 
-        myPageService.updateProfile(1, new ProfileUpdateRequest(" 새닉네임 ", "첫 줄\r\n둘째 줄", null, null, null));
+        myPageService.updateProfile(1, new ProfileUpdateRequest(" 새닉네임 ", "첫 줄\r\n둘째 줄", null));
 
         assertThat(user.getNickname()).isEqualTo("새닉네임");
         assertThat(user.getBio()).isEqualTo("첫 줄\n둘째 줄");
@@ -98,7 +98,7 @@ class MyPageServiceTest {
         when(userRepository.findByIdForUpdate(1)).thenReturn(Optional.of(user));
         when(userRepository.existsByNicknameAndIdNot("중복닉네임", 1)).thenReturn(true);
 
-        assertThatThrownBy(() -> myPageService.updateProfile(1, new ProfileUpdateRequest("중복닉네임", null, null, null, null)))
+        assertThatThrownBy(() -> myPageService.updateProfile(1, new ProfileUpdateRequest("중복닉네임", null, null)))
             .isInstanceOf(DuplicateNicknameException.class);
 
         assertThat(user.getNickname()).isEqualTo("sodam");
@@ -111,7 +111,7 @@ class MyPageServiceTest {
         doThrow(new DataIntegrityViolationException("Duplicate entry for key 'user.uk_user_nickname'"))
             .when(userRepository).flush();
 
-        assertThatThrownBy(() -> myPageService.updateProfile(1, new ProfileUpdateRequest("새닉네임", null, null, null, null)))
+        assertThatThrownBy(() -> myPageService.updateProfile(1, new ProfileUpdateRequest("새닉네임", null, null)))
             .isInstanceOf(DuplicateNicknameException.class);
     }
 
@@ -119,9 +119,9 @@ class MyPageServiceTest {
     @DisplayName("사진을 고르지 않으면 이름이 빈 파일이 와도 기존 사진을 유지한다")
     void noImageSelected() {
         assertThat(new ProfileUpdateRequest("sodam", null,
-            new MockMultipartFile("profileImage", "", null, new byte[0]), null, null).hasProfileImage()).isFalse();
+            new MockMultipartFile("profileImage", "", null, new byte[0])).hasProfileImage()).isFalse();
         assertThat(new ProfileUpdateRequest("sodam", null,
-            new MockMultipartFile("profileImage", "a.png", "image/png", new byte[0]), null, null).hasProfileImage()).isTrue();
+            new MockMultipartFile("profileImage", "a.png", "image/png", new byte[0])).hasProfileImage()).isTrue();
     }
 
     @Test
@@ -130,7 +130,7 @@ class MyPageServiceTest {
         user.withdraw();
         when(userRepository.findByIdForUpdate(1)).thenReturn(Optional.of(user));
 
-        assertThatThrownBy(() -> myPageService.updateProfile(1, new ProfileUpdateRequest("새닉네임", null, null, null, null)))
+        assertThatThrownBy(() -> myPageService.updateProfile(1, new ProfileUpdateRequest("새닉네임", null, null)))
             .isInstanceOfSatisfying(
                 ResponseStatusException.class,
                 exception -> assertThat(exception.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN)

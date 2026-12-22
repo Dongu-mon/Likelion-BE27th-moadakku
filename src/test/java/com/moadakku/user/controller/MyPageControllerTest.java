@@ -12,6 +12,7 @@ import com.moadakku.post.dto.PostSummaryDto;
 import com.moadakku.post.service.PostService;
 import com.moadakku.user.dto.MyPageResponse;
 import com.moadakku.user.dto.PreferenceOptions;
+import com.moadakku.user.dto.PreferenceUpdateRequest;
 import com.moadakku.user.dto.ProfileUpdateRequest;
 import com.moadakku.user.entity.User;
 import com.moadakku.user.enums.SignupType;
@@ -139,9 +140,10 @@ class MyPageControllerTest {
     @Test
     @DisplayName("프로필 수정 화면에 현재 닉네임과 소개가 채워진다")
     void profileForm() throws Exception {
-        when(myPageService.getProfileForm(1)).thenReturn(new ProfileUpdateRequest("sodam", "다꾸 기록", null, null, null));
+        MockHttpServletRequestBuilder request = loggedIn(get("/users/me/profile"));
+        when(myPageService.getProfileForm(1)).thenReturn(new ProfileUpdateRequest("sodam", "다꾸 기록", null));
 
-        mockMvc.perform(loggedIn(get("/users/me/profile")))
+        mockMvc.perform(request)
             .andExpect(status().isOk())
             .andExpect(content().string(containsString("value=\"sodam\"")))
             .andExpect(content().string(containsString("다꾸 기록</textarea>")));
@@ -155,7 +157,7 @@ class MyPageControllerTest {
             .andExpect(status().isSeeOther())
             .andExpect(redirectedUrl("/users/me"));
 
-        verify(myPageService).updateProfile(1, new ProfileUpdateRequest("새닉네임", "새 소개", null, null, null));
+        verify(myPageService).updateProfile(1, new ProfileUpdateRequest("새닉네임", "새 소개", null));
     }
 
     @Test
@@ -198,9 +200,9 @@ class MyPageControllerTest {
     @Test
     @DisplayName("저장된 선호 색상·테마가 선택된 채로 목록이 보인다")
     void preferenceForm() throws Exception {
-        MockHttpServletRequestBuilder request = loggedIn(get("/users/me/profile"));
+        MockHttpServletRequestBuilder request = loggedIn(get("/users/me/preferences"));
         when(preferenceService.getOptions()).thenReturn(OPTIONS);
-        when(myPageService.getProfileForm(1)).thenReturn(new ProfileUpdateRequest("sodam", null, null, 2, 7));
+        when(preferenceService.getForm(1)).thenReturn(new PreferenceUpdateRequest(2, 7));
 
         String html = mockMvc.perform(request)
             .andExpect(status().isOk())
@@ -215,27 +217,26 @@ class MyPageControllerTest {
     @Test
     @DisplayName("선호 색상·테마를 고르지 않거나 목록에 없는 값을 보내면 저장하지 않는다")
     void invalidPreference() throws Exception {
-        MockHttpServletRequestBuilder request = loggedIn(post("/users/me/profile"));
+        MockHttpServletRequestBuilder request = loggedIn(post("/users/me/preferences"));
         when(preferenceService.getOptions()).thenReturn(OPTIONS);
 
-        mockMvc.perform(request.with(csrf()).param("nickname", "sodam").param("themeId", "99"))
+        mockMvc.perform(request.with(csrf()).param("themeId", "99"))
             .andExpect(status().isBadRequest())
             .andExpect(content().string(containsString("선호 색상을 골라 주세요.")))
             .andExpect(content().string(containsString("선호 테마를 골라 주세요.")));
 
-        verify(myPageService, never()).updateProfile(any(), any());
+        verify(preferenceService, never()).update(any(), any());
     }
 
     @Test
-    @DisplayName("취향을 고르지 않은 카카오 가입 회원은 어느 화면을 열어도 프로필 수정으로 이동한다")
+    @DisplayName("취향을 고르지 않은 카카오 가입 회원은 어느 화면을 열어도 선호 설정으로 이동한다")
     void preferenceRequired() throws Exception {
         when(preferenceService.isSelectionRequired(1)).thenReturn(true);
 
         mockMvc.perform(loggedIn(get("/users/me")).accept("text/html"))
-            .andExpect(redirectedUrl("/users/me/profile"));
+            .andExpect(redirectedUrl("/users/me/preferences"));
 
-        when(myPageService.getProfileForm(1)).thenReturn(new ProfileUpdateRequest("sodam", null, null, null, null));
-        mockMvc.perform(loggedIn(get("/users/me/profile")).accept("text/html"))
+        mockMvc.perform(loggedIn(get("/users/me/preferences")).accept("text/html"))
             .andExpect(status().isOk())
             .andExpect(content().string(containsString("선호 색상과 테마를 하나씩 고르면")));
     }
@@ -314,6 +315,8 @@ class MyPageControllerTest {
         ReflectionTestUtils.setField(loginUser, "id", 1);
         when(userRepository.findById(1)).thenReturn(Optional.of(loginUser));
         when(preferenceService.getOptions()).thenReturn(new PreferenceOptions(List.of(), List.of()));
+        when(preferenceService.getForm(1)).thenReturn(new PreferenceUpdateRequest(null, null));
+        when(myPageService.getProfileForm(1)).thenReturn(new ProfileUpdateRequest("sodam", null, null));
         when(persistentLoginTokenService.isSessionTokenValid(any(), eq(1))).thenReturn(true);
 
         return request
