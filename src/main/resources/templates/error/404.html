@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>페이지를 찾을 수 없음 | 모아다꾸</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+  <link rel="stylesheet" th:href="@{/css/admin.css}">
+</head>
+<body>
+<!--/* 404 오류 공통 페이지 (FUNC-COMMON-020) */-->
+<main class="error-page">
+  <p class="error-page__code">404</p>
+  <h1 class="error-page__title">페이지를 찾을 수 없습니다</h1>
+  <p class="error-page__desc">주소가 잘못됐거나 삭제된 페이지예요.</p>
+  <div class="error-page__actions">
+    <a class="btn btn--outline" href="javascript:history.back()">이전 페이지</a>
+    <a class="btn btn--dark" th:href="@{/}">서비스 홈</a>
+  </div>
+</main>
+</body>
+</html>

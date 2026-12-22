@@ -63,6 +63,7 @@
             <textarea id="content" name="content" class="textarea" maxlength="1000"
                       placeholder="작품에 대한 이야기를 적어주세요." th:field="*{content}"></textarea>
 
+            <!--/* 태그 기능은 2차에서 추가합니다. 태그가 없으면 안내 문구를, 있으면 tags(문자열 목록)를 칩으로 보여줍니다.
             <div class="tag-head">
                 <h2 class="card__title">태그</h2>
                 <button type="button" class="btn btn--outline btn--sm" id="btnAiTag">
@@ -71,7 +72,6 @@
                 </button>
             </div>
 
-            <!--/* 태그가 없으면 안내 문구를, 있으면 모델의 tags(문자열 목록)를 칩으로 보여줍니다. */-->
             <div class="tags" id="tagList">
                 <span class="tags__empty" th:if="${#lists.isEmpty(tags)}">아직 태그가 없어요.</span>
                 <span class="chip" th:each="tag : ${tags}" th:text="${tag}">초록 60%</span>
@@ -82,6 +82,7 @@
                 태그 편집
             </button>
             <p class="msg" id="tagMsg" role="status"></p>
+            */-->
 
             <div class="write-actions">
                 <a class="btn btn--outline btn--sm" th:href="@{/posts}">취소</a>
