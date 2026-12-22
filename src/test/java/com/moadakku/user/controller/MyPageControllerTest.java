@@ -229,6 +229,19 @@ class MyPageControllerTest {
     }
 
     @Test
+    @DisplayName("선호 색상·테마를 저장하면 선호 설정 화면으로 이동한다")
+    void updatePreference() throws Exception {
+        MockHttpServletRequestBuilder request = loggedIn(post("/users/me/preferences"));
+        when(preferenceService.getOptions()).thenReturn(OPTIONS);
+
+        mockMvc.perform(request.with(csrf()).param("colorId", "2").param("themeId", "7"))
+            .andExpect(status().isSeeOther())
+            .andExpect(redirectedUrl("/users/me/preferences"));
+
+        verify(preferenceService).update(1, new PreferenceUpdateRequest(2, 7));
+    }
+
+    @Test
     @DisplayName("취향을 고르지 않은 카카오 가입 회원은 어느 화면을 열어도 선호 설정으로 이동한다")
     void preferenceRequired() throws Exception {
         when(preferenceService.isSelectionRequired(1)).thenReturn(true);

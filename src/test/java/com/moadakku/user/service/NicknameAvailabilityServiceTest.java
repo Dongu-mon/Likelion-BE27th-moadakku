@@ -51,6 +51,17 @@ class NicknameAvailabilityServiceTest {
     }
 
     @Test
+    @DisplayName("로그인한 회원은 지금 쓰는 내 닉네임을 중복으로 보지 않는다")
+    void myNickname() {
+        when(userRepository.existsByNickname("sodam")).thenReturn(true);
+        when(userRepository.existsByNicknameAndIdNot("sodam", 1)).thenReturn(false);
+        when(userRepository.existsByNicknameAndIdNot("sodam", 2)).thenReturn(true);
+
+        assertThat(service.checkAvailability("sodam", 1).available()).isTrue();
+        assertThat(service.checkAvailability("sodam", 2).available()).isFalse();
+    }
+
+    @Test
     @DisplayName("닉네임이 null인 경우")
     void nullNickname() {
         assertInvalidNickname(null);
