@@ -41,6 +41,9 @@
     PASSWORD_MISMATCH: '비밀번호가 일치하지 않아요.',
   };
 
+  // 비밀번호 변경 단계에서 코드를 다시 받아야 하는 오류
+  const RESEND_REQUIRED = ['VERIFICATION_EXPIRED', 'INVALID_VERIFICATION', 'ALREADY_USED'];
+
   const state = { verificationId: null, verified: false };
   let timerId = null;
 
@@ -86,9 +89,7 @@
     let left = seconds;
     const tick = () => {
       if (left <= 0) {
-        stopTimer();
-        el.btnVerifyCode.disabled = true;
-        el.btnSubmit.disabled = true;
+        restartVerification();
         setMsg('code', '인증 시간이 만료됐어요. 코드를 다시 발송해 주세요.', 'error');
         return;
       }
@@ -116,6 +117,14 @@
     el.btnVerifyCode.disabled = true;
     setPasswordEnabled(false);
     setMsg('code', '');
+  }
+
+  // 인증을 더 쓸 수 없을 때: 잠근 칸과 발송 버튼을 풀어 코드를 다시 받을 수 있게 함
+  function restartVerification() {
+    resetVerification();
+    el.loginId.readOnly = false;
+    el.email.readOnly = false;
+    el.btnSendCode.disabled = false;
   }
 
   // 아이디·이메일을 바꾸면 인증을 처음부터 다시
@@ -250,10 +259,12 @@
       }
       const data = await readJson(res);
       showFormError(ERRORS[data.code] || '비밀번호 변경에 실패했어요. 처음부터 다시 시도해 주세요.');
-      el.btnSubmit.disabled = false;
+      // 만료 등 인증 문제면 코드를 다시 받아야 하므로 잠금을 풂
+      if (RESEND_REQUIRED.includes(data.code)) restartVerification();
+      el.btnSubmit.disabled = !state.verified;
     } catch (e) {
       showFormError('비밀번호 변경에 실패했어요. 잠시 후 다시 시도해 주세요.');
-      el.btnSubmit.disabled = false;
+      el.btnSubmit.disabled = !state.verified;
     }
   });
 })();
