@@ -174,7 +174,7 @@
       setMsg('code', '이메일 인증이 완료됐어요.', 'ok');
 
       if (data.kakaoAccount) {
-        setResult('카카오로 가입한 계정입니다.<br>로그인 화면에서 <strong>카카오로 시작하기</strong>를 이용해 주세요.', true);
+        setResult('카카오로 가입한 계정이라 아이디가 없어요.<br>로그인 화면에서 <strong>카카오로 시작하기</strong>를 이용해 주세요.', true);
       } else {
         setResult('가입한 아이디는 <strong>' + escapeHtml(data.loginId) + '</strong> 입니다.', true);
       }
