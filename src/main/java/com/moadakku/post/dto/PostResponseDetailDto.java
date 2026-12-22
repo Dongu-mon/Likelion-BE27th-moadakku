@@ -16,7 +16,8 @@ public class PostResponseDetailDto {
     private final List<PostImageResponseDto> images;
     private final int likeCount;
     private final boolean liked;
-    private final boolean owner;      // 로그인한 사람이 작성자 본인인지 (삭제 버튼 표시용)
+    private final boolean editable;     // 작성자 본인(또는 관리자)인지 - 수정/삭제 버튼 표시용
+    private final long commentCount;    // 댓글 수(대댓글 제외)
 
     public PostResponseDetailDto(
         Integer id,
@@ -26,7 +27,8 @@ public class PostResponseDetailDto {
         List<PostImageResponseDto> images,
         int likeCount,
         boolean liked,
-        boolean owner
+        boolean editable,
+        long commentCount
     ) {
         this.id = id;
         this.content = content;
@@ -35,7 +37,8 @@ public class PostResponseDetailDto {
         this.images = images;
         this.likeCount = likeCount;
         this.liked = liked;
-        this.owner = owner;
+        this.editable = editable;
+        this.commentCount = commentCount;
     }
 
     private static String toTimeAgo(LocalDateTime createdAt) {
@@ -60,7 +63,8 @@ public class PostResponseDetailDto {
     public List<PostImageResponseDto> getImages() { return images; }
     public int getLikeCount() { return likeCount; }
     public boolean isLiked() { return liked; }
-    public boolean isOwner() { return owner; }
+    public boolean isEditable() { return editable; }
+    public long getCommentCount() { return commentCount; }
 
     // 템플릿(SpEL)에서 img.imageUrl 로 읽을 수 있도록 getter 가 있는 클래스로 둔다.
     public static class PostImageResponseDto {

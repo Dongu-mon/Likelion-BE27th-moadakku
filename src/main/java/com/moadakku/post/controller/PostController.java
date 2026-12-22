@@ -18,13 +18,15 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
-
-import java.nio.charset.StandardCharsets;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.nio.charset.StandardCharsets;
 
 @Controller
 public class PostController {
+
+    private static final int MAX_CONTENT_LENGTH = 1000;
+    private static final String CONTENT_TOO_LONG_MESSAGE = "작품 설명은 1,000자 이하로 입력해 주세요.";
 
     private final PostService postService;
 
@@ -33,10 +35,7 @@ public class PostController {
     }
 
     @GetMapping("/posts")
-    public String getPosts(@RequestParam(name = "page", defaultValue = "0") int page,
-                           Model model) {
-        Page<PostSummaryDto> posts = postService.getPostSummaries(page);
-        model.addAttribute("posts", posts);
+    public String getPosts() {
         return "redirect:/";
     }
 
@@ -50,12 +49,10 @@ public class PostController {
     }
 
     @GetMapping("/posts/{postId}")
-    public String getPost(@PathVariable Integer postId,
-                          Authentication authentication,
-                          Model model) {
-        // 비로그인도 조회 가능, 로그인 시 좋아요 여부 반영
-        PostResponseDetailDto post = postService.getPostDetail(postId, findUserId(authentication));
-        model.addAttribute("post", post);
+    public String getPost(@PathVariable Integer postId, Authentication authentication, Model model) {
+        Integer loginUserId = findUserId(authentication);
+        model.addAttribute("post", postService.getPostDetail(postId, loginUserId));
+        model.addAttribute("loginUserId", loginUserId);
         return "post/detail";
     }
 
@@ -68,15 +65,38 @@ public class PostController {
     }
 
     @PostMapping("/posts")
-    public String createPost(@ModelAttribute PostRequestDto dto, Authentication authentication) {
+    public String createPost(@ModelAttribute PostRequestDto dto, Authentication authentication, Model model) {
+        if (isContentTooLong(dto)) {
+            model.addAttribute("errorMessage", CONTENT_TOO_LONG_MESSAGE);
+            return "post/write";
+        }
         postService.createPost(requireUserId(authentication), dto);
         return "redirect:/";
+    }
+
+    @GetMapping("/posts/{postId}/edit")
+    public String editForm(@PathVariable Integer postId, Authentication authentication, Model model) {
+        PostResponseDetailDto post = postService.getPostDetail(postId, requireUserId(authentication));
+        if (!post.isEditable()) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+        }
+        model.addAttribute("post", post);
+        return "post/edit";
     }
 
     @PostMapping("/posts/{postId}/edit")
     public String updatePost(@PathVariable Integer postId,
                              @ModelAttribute PostRequestDto dto,
-                             Authentication authentication) {
+                             Authentication authentication,
+                             RedirectAttributes redirectAttributes) {
+        if (dto.getContent() == null || dto.getContent().isBlank()) {
+            redirectAttributes.addFlashAttribute("error", "작품 설명을 입력해 주세요.");
+            return "redirect:/posts/" + postId + "/edit";
+        }
+        if (isContentTooLong(dto)) {
+            redirectAttributes.addFlashAttribute("error", CONTENT_TOO_LONG_MESSAGE);
+            return "redirect:/posts/" + postId + "/edit";
+        }
         postService.updatePost(postId, requireUserId(authentication), dto);
         return "redirect:/posts/" + postId;
     }
@@ -110,6 +130,10 @@ public class PostController {
             .body(downloaded.resource());
     }
 
+    private boolean isContentTooLong(PostRequestDto dto) {
+        return dto.getContent() != null && dto.getContent().length() > MAX_CONTENT_LENGTH;
+    }
+
     // 로그인 필수: 로그인한 본인의 회원 ID만 사용
     private Integer requireUserId(Authentication authentication) {
         Integer userId = findUserId(authentication);
@@ -122,8 +146,8 @@ public class PostController {
     // 로그인 선택: 비로그인이면 null
     private Integer findUserId(Authentication authentication) {
         if (authentication != null
-                && authentication.isAuthenticated()
-                && authentication.getPrincipal() instanceof UserPrincipal principal) {
+            && authentication.isAuthenticated()
+            && authentication.getPrincipal() instanceof UserPrincipal principal) {
             return principal.getUserId();
         }
         return null;

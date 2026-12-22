@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>작품 수정 | 모아다꾸</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+    <link rel="stylesheet" th:href="@{/css/auth.css}">
+    <link rel="stylesheet" th:href="@{/css/post-detail.css}">
+</head>
+<body>
+<div th:replace="~{fragments/header :: header('user')}"></div>
+
+<main class="detail">
+    <a class="detail__back" th:href="@{/posts/{id}(id=${post.id})}">← 작품으로 돌아가기</a>
+
+    <form class="edit-card" th:action="@{/posts/{id}/edit(id=${post.id})}" method="post" id="editForm" novalidate>
+        <h1 class="edit-card__title">작품 수정</h1>
+
+        <!--/* 사진은 수정할 수 없고, 내용만 고칠 수 있습니다. */-->
+        <ul class="edit-card__photos" th:if="${!post.images.isEmpty()}">
+            <li th:each="img : ${post.images}">
+                <img th:src="@{${img.imageUrl}}" alt="">
+            </li>
+        </ul>
+        <p class="edit-card__hint">사진은 수정할 수 없어요. 작품 설명만 고칠 수 있어요.</p>
+
+        <label class="edit-card__label" for="content">작품 설명 · 최대 1,000자 <span class="req">*</span></label>
+        <textarea class="edit-card__textarea" id="content" name="content" rows="8" maxlength="1000"
+                  required th:text="${post.content}"></textarea>
+        <p class="edit-card__error" id="editError" role="alert" th:if="${error}" th:text="${error}">내용을 입력해 주세요.</p>
+        <p class="edit-card__error" id="editErrorJs" role="alert" hidden>작품 설명을 입력해 주세요.</p>
+
+        <div class="edit-card__buttons">
+            <a class="btn btn--light" th:href="@{/posts/{id}(id=${post.id})}">취소</a>
+            <button type="submit" class="btn btn--dark">저장</button>
+        </div>
+    </form>
+</main>
+
+<script>
+    (function () {
+        var form = document.getElementById('editForm');
+        form.addEventListener('submit', function (ev) {
+            var text = document.getElementById('content').value.trim();
+            var err = document.getElementById('editErrorJs');
+            if (!text) {
+                ev.preventDefault();
+                err.hidden = false;
+            }
+        });
+    })();
+</script>
+</body>
+</html>

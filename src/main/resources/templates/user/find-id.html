@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <!--/* CSRF 가 켜져 있으면 fetch 요청에 토큰을 실어 보냅니다. */-->
+    <meta name="_csrf" th:if="${_csrf}" th:content="${_csrf.token}">
+    <meta name="_csrf_header" th:if="${_csrf}" th:content="${_csrf.headerName}">
+    <title>아이디 찾기 | 모아다꾸</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+    <link rel="stylesheet" th:href="@{/css/auth.css}">
+    <link rel="stylesheet" th:href="@{/css/account-recovery.css}">
+</head>
+<body>
+<div th:replace="~{fragments/header :: header('signup')}"></div>
+
+<!--/* SCR-MEMBER-006 아이디 찾기 (FUNC-USER-026~028) */-->
+<main class="auth-main">
+    <section class="auth-card auth-card--recovery">
+        <h1 class="auth-title">아이디 찾기</h1>
+
+        <form id="findIdForm" novalidate
+              th:attr="data-api=@{/api/auth},data-login-url=@{/auth/login}">
+            <div class="field">
+                <label class="field__label" for="email">이메일</label>
+                <div class="field__row">
+                    <input class="input" type="email" id="email" name="email" maxlength="100"
+                           placeholder="name@example.com" autocomplete="email">
+                    <button type="button" class="btn btn--light" id="btnSendCode">코드 발송</button>
+                </div>
+                <p class="msg" id="msg-email" role="status"></p>
+            </div>
+
+            <div class="field">
+                <label class="field__label" for="code">인증코드</label>
+                <div class="field__row">
+                    <input class="input" type="text" id="code" inputmode="numeric" maxlength="6"
+                           placeholder="숫자 6자리 · 5분 이내" autocomplete="one-time-code" disabled>
+                    <button type="button" class="btn btn--light btn--narrow" id="btnVerifyCode" disabled>확인</button>
+                </div>
+                <p class="msg" id="msg-code" role="status"></p>
+                <p class="msg" id="codeTimer"></p>
+            </div>
+
+            <!--/* 인증 전에는 안내 문구, 인증 후에는 결과(아이디 또는 카카오 안내)를 표시 */-->
+            <div class="info-box" id="resultBox" role="status" aria-live="polite">
+                인증 후 가입한 아이디를 확인할 수 있어요.
+            </div>
+
+            <button type="submit" class="btn btn--dark btn--block" id="btnSubmit">아이디 확인</button>
+            <a class="btn btn--dark btn--block" id="btnGoLogin" th:href="@{/auth/login}" hidden>로그인하러 가기</a>
+        </form>
+
+        <div class="recovery-links">
+            <a th:href="@{/auth/login}">로그인으로 돌아가기</a>
+        </div>
+    </section>
+</main>
+
+<script th:src="@{/js/find-id.js}"></script>
+</body>
+</html>

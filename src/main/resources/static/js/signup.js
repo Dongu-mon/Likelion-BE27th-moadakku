@@ -14,7 +14,7 @@
     email: $('email'), code: $('code'), verificationId: $('verificationId'),
     btnCheckLoginId: $('btnCheckLoginId'), btnCheckNickname: $('btnCheckNickname'),
     btnSendCode: $('btnSendCode'), btnVerifyCode: $('btnVerifyCode'),
-    btnSubmit: $('btnSubmit'), formError: $('formError'),
+    btnSubmit: $('btnSubmit'), formError: $('formError'), codeTimer: $('codeTimer'),
   };
 
   // 서버 검증 규칙(SignupRequestDto)과 동일하게 맞춘 정규식
@@ -135,7 +135,11 @@
     ALREADY_USED: '이미 사용된 인증이에요. 코드를 다시 발송해 주세요.',
   };
 
-  function stopTimer() { if (timerId) { clearInterval(timerId); timerId = null; } }
+  // 남은 시간은 안내 문구(msg-code)와 다른 칸에 표시 (같은 칸이면 오류 안내가 1초 안에 덮임)
+  function stopTimer() {
+    if (timerId) { clearInterval(timerId); timerId = null; }
+    el.codeTimer.textContent = '';
+  }
 
   function startTimer(seconds) {
     stopTimer();
@@ -149,7 +153,7 @@
       }
       const mm = String(Math.floor(left / 60)).padStart(1, '0');
       const ss = String(left % 60).padStart(2, '0');
-      setMsg('code', `남은 시간 ${mm}:${ss}`);
+      el.codeTimer.textContent = `남은 시간 ${mm}:${ss}`;
       left -= 1;
     };
     tick();
@@ -205,6 +209,7 @@
     if (state.verificationId == null) return setMsg('code', '먼저 인증코드를 발송해 주세요.', 'error');
 
     el.btnVerifyCode.disabled = true;
+    const requestedId = state.verificationId;
     try {
       const res = await fetch(API + '/email-verifications/verify', {
         method: 'POST',
@@ -217,8 +222,13 @@
         }),
       });
       const data = await readJson(res);
+      // 기다리는 동안 코드를 다시 받았으면 이전 요청의 응답은 무시
+      if (state.verificationId !== requestedId) return;
       if (!res.ok || !data.verified) {
-        el.btnVerifyCode.disabled = false;
+        // 시도 횟수를 넘긴 코드는 더 쓸 수 없으므로 타이머를 멈추고 확인 버튼을 끈 채로 둠
+        const limitExceeded = data.code === 'ATTEMPT_LIMIT_EXCEEDED';
+        if (limitExceeded) stopTimer();
+        el.btnVerifyCode.disabled = limitExceeded;
         return setMsg('code', EMAIL_ERRORS[data.code] || '인증에 실패했어요. 다시 시도해 주세요.', 'error');
       }
       stopTimer();
