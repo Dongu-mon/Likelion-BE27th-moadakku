@@ -126,7 +126,7 @@ public class PostService {
             throw new IllegalStateException("요청 데이터가 비어 있습니다");
         }
         Post findPost = postRepository.findById(postId)
-            .orElseThrow(() -> new IllegalArgumentException("게시글이 없습니다"));
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "존재하지 않는 작품입니다."));
         assertCanModify(findPost, userId);
         findPost.update(requestDto.getContent());
     }
@@ -134,7 +134,7 @@ public class PostService {
     @Transactional
     public void deletePost(Integer postId, Integer userId) {
         Post findPost = postRepository.findById(postId)
-            .orElseThrow(() -> new IllegalArgumentException("게시글이 없습니다"));
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "존재하지 않는 작품입니다."));
         assertCanModify(findPost, userId);
         findPost.delete();
     }
@@ -185,7 +185,7 @@ public class PostService {
 
     public PostResponseDetailDto getPostDetail(Integer postId, Integer userId) {
         Post post = postRepository.findByIdAndStatus(postId, PostStatus.ACTIVE)
-            .orElseThrow(() -> new IllegalArgumentException("게시글이 존재하지 않습니다"));
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "존재하지 않는 작품입니다."));
 
         List<PostResponseDetailDto.PostImageResponseDto> images =
             postImageRepository.findAllByPostIdOrderBySortOrderAscIdAsc(postId)
@@ -279,10 +279,10 @@ public class PostService {
 
     public DownloadedImage downloadImage(Integer postId, Integer imageId) {
         postRepository.findByIdAndStatus(postId, PostStatus.ACTIVE)
-            .orElseThrow(() -> new IllegalArgumentException("게시글이 존재하지 않습니다"));
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "존재하지 않는 작품입니다."));
 
         PostImage postImage = postImageRepository.findByIdAndPostId(imageId, postId)
-            .orElseThrow(() -> new IllegalArgumentException("이미지가 존재하지 않습니다"));
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "이미지가 존재하지 않습니다"));
 
         String storedFileName = extractFileNameFromUrl(postImage.getImageUrl());
         if (storedFileName.isBlank()) {

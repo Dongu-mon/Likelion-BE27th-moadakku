@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>오류 | 모아다꾸</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+  <link rel="stylesheet" th:href="@{/css/admin.css}">
+</head>
+<body>
+<!--/* 500 오류 공통 페이지 (FUNC-COMMON-020) */-->
+<main class="error-page">
+  <p class="error-page__code">500</p>
+  <h1 class="error-page__title">일시적인 오류가 발생했습니다</h1>
+  <p class="error-page__desc">잠시 후 다시 시도해 주세요.</p>
+  <div class="error-page__actions">
+    <a class="btn btn--outline" href="javascript:history.back()">이전 페이지</a>
+    <a class="btn btn--dark" th:href="@{/}">서비스 홈</a>
+  </div>
+</main>
+</body>
+</html>
