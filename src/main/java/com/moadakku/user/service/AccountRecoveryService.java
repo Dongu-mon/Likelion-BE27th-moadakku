@@ -63,8 +63,11 @@ public class AccountRecoveryService {
         );
 
         verification.markUsed(LocalDateTime.now());
-
-        return new LoginIdRecoveryResponse(user.getLoginId());
+        //카카오 계정 안내
+        if (user.getSignupType() == SignupType.KAKAO) {
+            return LoginIdRecoveryResponse.kakao();
+        }
+        return LoginIdRecoveryResponse.normal(user.getLoginId());
     }
 
     @Transactional
@@ -132,7 +135,6 @@ public class AccountRecoveryService {
     private User findRecoverableUser(String email) {
         return userRepository.findByEmail(email)
             .filter(user -> user.getStatus() != UserStatus.WITHDRAWN)
-            .filter(user -> user.getLoginId() != null)
             .orElseThrow(() -> error(EmailVerificationError.ACCOUNT_NOT_FOUND));
     }
 

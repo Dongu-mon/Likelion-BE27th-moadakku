@@ -84,6 +84,8 @@ public class EmailVerificationSecurityConfig {
                     "/auth/login",
                     "/auth/signup",
                     "/auth/kakao/signup",
+                    "/auth/find-id",
+                    "/auth/password-reset",
                     "/api/auth/login-ids/availability",
                     "/api/auth/nicknames/availability"
                 ).permitAll()

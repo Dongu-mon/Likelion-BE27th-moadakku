@@ -1,0 +1,17 @@
+/* 모아다꾸 - 아이디 찾기 / 비밀번호 재설정 (auth.css 다음에 불러옴) */
+.auth-card--recovery { max-width: 460px; margin: 0 auto; }
+
+/* "확인"처럼 짧은 버튼 */
+.btn--narrow { min-width: 64px; }
+
+/* 안내·결과 상자 (회색 배경 + 왼쪽 굵은 선) */
+.info-box {
+  margin: 4px 0 16px; padding: 14px 16px;
+  border-left: 3px solid #9aa0a6; border-radius: var(--radius);
+  background: var(--light); color: #3a3d42; font-size: 14px;
+}
+.info-box strong { font-size: 16px; color: var(--ink); }
+.info-box.is-ok { border-left-color: var(--ok); }
+
+.recovery-links { margin-top: 18px; text-align: center; font-size: 14px; color: #3a3d42; }
+.recovery-links a:hover { text-decoration: underline; }
