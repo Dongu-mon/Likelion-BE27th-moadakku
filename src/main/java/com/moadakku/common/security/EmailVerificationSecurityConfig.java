@@ -80,7 +80,7 @@ public class EmailVerificationSecurityConfig {
 
                 .requestMatchers(
                     HttpMethod.GET,
-                    "/",
+
                     "/auth/login",
                     "/auth/signup",
                     "/auth/kakao/signup",
