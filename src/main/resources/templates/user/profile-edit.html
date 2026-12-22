@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>프로필 수정 | 모아다꾸</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+  <link rel="stylesheet" th:href="@{/css/auth.css}">
+  <link rel="stylesheet" th:href="@{/css/mypage.css}">
+  <link rel="stylesheet" th:href="@{/css/preference.css}">
+</head>
+<body>
+<!--/* 화면 설계서 SCR-USER-005 프로필 수정(선호 색상·테마 설정 포함) */-->
+<div th:replace="~{fragments/header :: header('user')}"></div>
+
+<main class="profile-edit">
+  <h1 class="profile-edit__title">프로필 수정</h1>
+  <!--/* 카카오로 가입하고 아직 취향을 고르지 않은 회원에게만 보입니다. */-->
+  <p class="form-notice" role="status" th:if="${preferenceRequired}">선호 색상과 테마를 하나씩 고르면 모아다꾸를 시작할 수 있어요.</p>
+
+  <form class="profile-edit__form" th:action="@{/users/me/profile}" th:object="${profileForm}" method="post"
+    enctype="multipart/form-data">
+    <section class="profile-edit__card" aria-label="기본 정보">
+      <div class="field profile-edit__photo">
+        <span class="avatar profile__photo" id="photo-preview">
+          <img th:if="${profile?.profileImageUrl != null}" th:src="@{${profile.profileImageUrl}}" alt="내 프로필 사진">
+          <svg th:unless="${profile?.profileImageUrl != null}" viewBox="0 0 24 24" width="48" height="48" fill="none"
+            stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="8" r="4"/><path d="M5 20c0-3.9 3.1-6 7-6s7 2.1 7 6"/>
+          </svg>
+        </span>
+        <label class="btn btn--light btn--sm profile-edit__pick">
+          사진 변경
+          <input type="file" id="profileImage" name="profileImage" accept=".jpg,.jpeg,.png,.webp"
+            aria-describedby="photo-help photo-error">
+        </label>
+        <p class="msg" id="photo-help">JPG, PNG, WEBP · 최대 10MB</p>
+        <p class="msg is-error" id="photo-error" role="alert"
+          th:text="${#fields.hasErrors('profileImage')} ? ${#fields.errors('profileImage')[0]}"></p>
+      </div>
+
+      <div class="field">
+        <label class="field__label" for="nickname">닉네임 (2~20자)</label>
+        <input class="input" type="text" th:field="*{nickname}" th:errorclass="is-error"
+          required minlength="2" maxlength="20" autocomplete="off" aria-describedby="nickname-error">
+        <p class="msg is-error" id="nickname-error" role="alert" th:if="${#fields.hasErrors('nickname')}"
+          th:text="${#fields.errors('nickname')[0]}">닉네임 오류</p>
+      </div>
+
+      <div class="field">
+        <label class="field__label" for="bio">소개 (최대 200자)</label>
+        <textarea class="input profile-edit__bio" th:field="*{bio}" th:errorclass="is-error"
+          maxlength="200" aria-describedby="bio-error"></textarea>
+        <p class="msg is-error" id="bio-error" role="alert" th:if="${#fields.hasErrors('bio')}"
+          th:text="${#fields.errors('bio')[0]}">소개 오류</p>
+      </div>
+    </section>
+
+    <section class="profile-edit__card" aria-labelledby="preference-title">
+      <h2 class="preference__title" id="preference-title">내 취향</h2>
+      <p class="preference__desc">선택한 색상과 테마를 문구 조합 추천에 반영해요.</p>
+
+      <th:block th:replace="~{fragments/preference :: choices(${preferenceOptions}, ${profileForm.colorId}, ${profileForm.themeId},
+        ${#fields.hasErrors('colorId') ? #fields.errors('colorId')[0] : null},
+        ${#fields.hasErrors('themeId') ? #fields.errors('themeId')[0] : null})}"></th:block>
+
+      <div class="profile-edit__actions">
+        <a class="btn btn--light" th:href="@{/users/me}" th:unless="${preferenceRequired}">취소</a>
+        <button type="submit" class="btn btn--dark">변경 사항 저장</button>
+      </div>
+    </section>
+  </form>
+</main>
+<script th:src="@{/js/profile-edit.js}"></script>
+</body>
+</html>

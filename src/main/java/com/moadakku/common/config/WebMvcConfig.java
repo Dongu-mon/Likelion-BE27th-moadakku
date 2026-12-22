@@ -31,5 +31,8 @@ public class WebMvcConfig implements WebMvcConfigurer {
         }
         registry.addResourceHandler("/uploads/posts/**")
                 .addResourceLocations(location);
+        // 프로필 사진은 업로드 폴더 안의 profiles 폴더에 저장한다
+        registry.addResourceHandler("/uploads/profiles/**")
+                .addResourceLocations(location + "profiles/");
     }
 }
