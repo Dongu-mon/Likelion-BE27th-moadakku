@@ -29,6 +29,9 @@ public interface UserRepository extends JpaRepository<User, Integer> {
 
     boolean existsByNickname(String nickname);
 
+    // 나를 제외하고 같은 닉네임을 쓰는 회원이 있는지
+    boolean existsByNicknameAndIdNot(String nickname, Integer id);
+
     // 관리자 대시보드: 특정 상태(탈퇴 등)가 아닌 회원 수
     long countByStatusNot(UserStatus status);
 

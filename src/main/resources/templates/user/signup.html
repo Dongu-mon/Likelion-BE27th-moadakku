@@ -9,6 +9,7 @@
     <title>회원가입 | 모아다꾸</title>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
     <link rel="stylesheet" th:href="@{/css/auth.css}">
+    <link rel="stylesheet" th:href="@{/css/preference.css}">
 </head>
 <body>
 <div th:replace="~{fragments/header :: header('signup')}"></div>
@@ -82,60 +83,19 @@
         <div class="signup__divider" aria-hidden="true"></div>
 
         <!-- 오른쪽: 내 취향 -->
-        <div class="signup__col signup__col--taste">
+        <div class="signup__col signup__col--preference">
             <div>
-                <h2 class="taste__title">내 취향</h2>
-                <p class="taste__desc">
+                <h2 class="preference__title">내 취향</h2>
+                <p class="preference__desc">
                     선호 색상과 테마를 하나씩 선택해 주세요.<br>
                     선택한 취향은 문구 조합 추천에 반영돼요.
                 </p>
 
-                <fieldset class="taste__group">
-                    <legend class="field__label">선호 색상 <span class="tag-required">필수</span></legend>
-                    <div class="swatches">
-                        <label class="swatch" style="--c:#c6cfc0" title="세이지">
-                            <input type="radio" name="preferredColor" value="sage" checked>
-                            <span class="swatch__dot"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
-                        </label>
-                        <label class="swatch" style="--c:#e8c5c9" title="핑크">
-                            <input type="radio" name="preferredColor" value="pink">
-                            <span class="swatch__dot"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
-                        </label>
-                        <label class="swatch" style="--c:#bdd3e6" title="블루">
-                            <input type="radio" name="preferredColor" value="blue">
-                            <span class="swatch__dot"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
-                        </label>
-                        <label class="swatch" style="--c:#d3c7e1" title="라벤더">
-                            <input type="radio" name="preferredColor" value="lavender">
-                            <span class="swatch__dot"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
-                        </label>
-                        <label class="swatch" style="--c:#ecdca8" title="옐로">
-                            <input type="radio" name="preferredColor" value="yellow">
-                            <span class="swatch__dot"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
-                        </label>
-                        <label class="swatch" style="--c:#b9d9d2" title="민트">
-                            <input type="radio" name="preferredColor" value="mint">
-                            <span class="swatch__dot"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
-                        </label>
-                    </div>
-                </fieldset>
-
-                <fieldset class="taste__group">
-                    <legend class="field__label">선호 테마 <span class="tag-required">필수</span></legend>
-                    <div class="themes">
-                        <label class="theme"><input type="radio" name="preferredTheme" value="nature" checked><span><i class="theme__check" aria-hidden="true"></i>자연</span></label>
-                        <label class="theme"><input type="radio" name="preferredTheme" value="animal"><span><i class="theme__check" aria-hidden="true"></i>동물</span></label>
-                        <label class="theme"><input type="radio" name="preferredTheme" value="travel"><span><i class="theme__check" aria-hidden="true"></i>여행</span></label>
-                        <label class="theme"><input type="radio" name="preferredTheme" value="vintage"><span><i class="theme__check" aria-hidden="true"></i>빈티지</span></label>
-                        <label class="theme"><input type="radio" name="preferredTheme" value="season"><span><i class="theme__check" aria-hidden="true"></i>계절</span></label>
-                        <label class="theme"><input type="radio" name="preferredTheme" value="food"><span><i class="theme__check" aria-hidden="true"></i>음식</span></label>
-                        <label class="theme"><input type="radio" name="preferredTheme" value="daily"><span><i class="theme__check" aria-hidden="true"></i>일상</span></label>
-                        <label class="theme"><input type="radio" name="preferredTheme" value="space"><span><i class="theme__check" aria-hidden="true"></i>우주</span></label>
-                    </div>
-                </fieldset>
+                <!--/* DB의 색상·테마 목록. 프로필 수정과 같은 조각을 씁니다. */-->
+                <th:block th:replace="~{fragments/preference :: choices(${preferenceOptions}, null, null, null, null)}"></th:block>
             </div>
 
-            <div class="taste__submit">
+            <div class="preference__submit">
                 <p class="form-error" id="formError" role="alert" hidden></p>
                 <button type="submit" class="btn btn--dark btn--block" id="btnSubmit">회원가입</button>
             </div>

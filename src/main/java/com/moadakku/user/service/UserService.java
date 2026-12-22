@@ -30,6 +30,7 @@ public class UserService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final PersistentLoginTokenService persistentLoginTokenService;
+    private final PreferenceService preferenceService;
 
 
     // 일반 회원가입
@@ -55,6 +56,9 @@ public class UserService {
         );
 
         User savedUser = userRepository.save(user);
+
+        // 선호 색상·테마도 같은 트랜잭션에서 저장
+        preferenceService.save(savedUser, form.colorId(), form.themeId());
 
         verification.markUsed(LocalDateTime.now());
 
@@ -113,6 +117,13 @@ public class UserService {
         if (!Objects.equals(form.password(), form.passwordConfirm())) {
             throw new SignupException(SignupException.Reason.VALIDATION,
                 "비밀번호와 비밀번호 확인이 일치하지 않습니다."
+            );
+        }
+
+        // 선호 색상·테마 선택 검사
+        if (!preferenceService.getOptions().accepts(form.colorId(), form.themeId())) {
+            throw new SignupException(SignupException.Reason.VALIDATION,
+                "선호 색상과 테마를 하나씩 선택해야 합니다."
             );
         }
 

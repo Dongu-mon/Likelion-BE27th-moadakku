@@ -29,7 +29,9 @@
       const headers = { Accept: 'application/json' };
       if (csrfToken && csrfHeader) headers[csrfHeader] = csrfToken;
 
-      const res = await fetch(btn.dataset.likeUrl, { method: 'POST', headers });
+      // 이미 눌렀으면 취소(DELETE), 아니면 등록(PUT)
+      const method = btn.getAttribute('aria-pressed') === 'true' ? 'DELETE' : 'PUT';
+      const res = await fetch(btn.dataset.likeUrl, { method, headers });
 
       // 로그인하지 않았으면 서버가 로그인 화면으로 보냅니다 → 그대로 이동
       if (res.redirected || res.status === 401 || res.status === 403) { window.location.href = loginUrl; return; }

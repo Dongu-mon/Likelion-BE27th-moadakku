@@ -248,6 +248,12 @@
   // 카카오 가입 폼은 브라우저가 제출하고 서버가 결과 화면을 반환합니다.
   if (!SIGNUP_URL) return;
 
+  form.addEventListener('change', (ev) => {
+    if (ev.target.name === 'colorId' || ev.target.name === 'themeId') {
+      document.getElementById(ev.target.name + '-error').textContent = '';
+    }
+  });
+
   /* ---------- 제출 ---------- */
   form.addEventListener('submit', async (ev) => {
     ev.preventDefault();
@@ -260,6 +266,11 @@
     if (!RE.password.test(el.password.value)) return fail('password', '비밀번호를 확인해 주세요.');
     if (el.password.value !== el.passwordConfirm.value) return fail('passwordConfirm', '비밀번호가 일치하지 않아요.');
     if (!state.emailVerified) return fail('email', '이메일 인증을 완료해 주세요.');
+    // 색상·테마 목록이 DB에 없으면 선택란도 없다
+    const colorId = form.querySelector('[name="colorId"]:checked')?.value;
+    const themeId = form.querySelector('[name="themeId"]:checked')?.value;
+    if (!colorId && form.querySelector('[name="colorId"]')) return failPreference('colorId', '선호 색상을 골라 주세요.');
+    if (!themeId && form.querySelector('[name="themeId"]')) return failPreference('themeId', '선호 테마를 골라 주세요.');
 
     const body = new URLSearchParams({
       loginId: el.loginId.value.trim(),
@@ -268,9 +279,11 @@
       nickname: el.nickname.value.trim(),
       email: el.email.value.trim(),
       verificationId: el.verificationId.value,
-      preferredColor: form.elements.preferredColor.value,
-      preferredTheme: form.elements.preferredTheme.value,
     });
+    if (colorId && themeId) {
+      body.set('colorId', colorId);
+      body.set('themeId', themeId);
+    }
 
     el.btnSubmit.disabled = true;
     try {
@@ -299,5 +312,11 @@
   function fail(field, message) {
     setMsg(field, message, 'error');
     el[field].focus();
+  }
+
+  /* 색상·테마는 선택란 바로 아래에 오류를 보여주고, 하나를 고르면 지운다 */
+  function failPreference(name, message) {
+    document.getElementById(name + '-error').textContent = message;
+    form.querySelector(`[name="${name}"]`).focus();
   }
 })();

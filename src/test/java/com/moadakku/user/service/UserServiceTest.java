@@ -1,6 +1,9 @@
 package com.moadakku.user.service;
 
+import com.moadakku.color.dto.ColorResponseDto;
+import com.moadakku.theme.dto.ThemeResponseDto;
 import com.moadakku.common.security.PersistentLoginTokenService;
+import com.moadakku.user.dto.PreferenceOptions;
 import com.moadakku.user.dto.SignupRequestDto;
 import com.moadakku.user.entity.EmailVerification;
 import com.moadakku.user.entity.User;
@@ -17,6 +20,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.*;
@@ -29,10 +33,13 @@ class UserServiceTest {
     private static final String EMAIL = "test@example.com";
     private static final String NICKNAME = "sodam";
     private static final Integer VERIFICATION_ID = 1;
+    private static final Integer COLOR_ID = 2;
+    private static final Integer THEME_ID = 7;
 
     private EmailVerificationRepository emailVerificationRepository;
     private UserRepository userRepository;
     private PasswordEncoder passwordEncoder;
+    private PreferenceService preferenceService;
     private UserService userService;
 
     @BeforeEach
@@ -43,11 +50,17 @@ class UserServiceTest {
         userRepository = mock(UserRepository.class);
         passwordEncoder = new BCryptPasswordEncoder();
 
+        preferenceService = mock(PreferenceService.class);
+        when(preferenceService.getOptions()).thenReturn(new PreferenceOptions(
+            List.of(new ColorResponseDto(COLOR_ID, "블루")),
+            List.of(new ThemeResponseDto(THEME_ID, "빈티지"))));
+
         userService = new UserService(
             emailVerificationRepository,
             userRepository,
             passwordEncoder,
-            mock(PersistentLoginTokenService.class)
+            mock(PersistentLoginTokenService.class),
+            preferenceService
         );
     }
 
@@ -78,6 +91,22 @@ class UserServiceTest {
         assertThat(verification.isUsed()).isTrue();
 
         verify(userRepository).save(any(User.class));
+        verify(preferenceService).save(user, COLOR_ID, THEME_ID);
+    }
+
+    @Test
+    @DisplayName("선호 색상·테마를 고르지 않거나 목록에 없는 값이면 가입할 수 없다")
+    void invalidPreference() {
+        for (Integer themeId : new Integer[]{null, 99}) {
+            SignupRequestDto request = new SignupRequestDto(
+                LOGIN_ID, PASSWORD, PASSWORD,
+                NICKNAME, EMAIL, VERIFICATION_ID, COLOR_ID, themeId
+            );
+
+            assertSignupFailure(
+                request, SignupException.Reason.VALIDATION
+            );
+        }
     }
 
     @Test
@@ -85,7 +114,7 @@ class UserServiceTest {
     void passwordMismatch() {
         SignupRequestDto request = new SignupRequestDto(
             LOGIN_ID, PASSWORD, "Wrong123!",
-            NICKNAME, EMAIL, VERIFICATION_ID
+            NICKNAME, EMAIL, VERIFICATION_ID, COLOR_ID, THEME_ID
         );
 
         assertSignupFailure(
@@ -201,7 +230,7 @@ class UserServiceTest {
     private SignupRequestDto createRequest() {
         return new SignupRequestDto(
             LOGIN_ID, PASSWORD, PASSWORD,
-            NICKNAME, EMAIL, VERIFICATION_ID
+            NICKNAME, EMAIL, VERIFICATION_ID, COLOR_ID, THEME_ID
         );
     }
 

@@ -54,9 +54,9 @@
                 </div>
 
                 <div class="post-card__counts">
-                    <!--/* 좋아요: 누르면 home-comment.js 가 POST /posts/{id}/like 를 보내고 숫자를 바꿉니다. */-->
+                    <!--/* 좋아요: 누르면 home-comment.js 가 PUT·DELETE /api/posts/{id}/likes/me 를 보내고 숫자를 바꿉니다. */-->
                     <button type="button" class="count like-btn js-like" th:classappend="${post.liked} ? 'is-liked'"
-                            th:attr="data-like-url=@{/posts/{id}/like(id=${post.id})}, aria-pressed=${post.liked}">
+                            th:attr="data-like-url=@{/api/posts/{id}/likes/me(id=${post.id})}, aria-pressed=${post.liked}">
                         <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor"
                              stroke-width="1.8" stroke-linejoin="round" aria-hidden="true">
                             <path d="M12 20S3.5 15 3.5 9A4.5 4.5 0 0 1 12 7a4.5 4.5 0 0 1 8.5 2c0 6-8.5 11-8.5 11z"/>

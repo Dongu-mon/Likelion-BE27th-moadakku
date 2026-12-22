@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!--/* 선호 색상·테마 선택란. 회원가입과 프로필 수정이 함께 씁니다.
+   options: DB의 색상·테마 목록(PreferenceOptions), colorId·themeId: 선택된 값, colorError·themeError: 오류 문구 */-->
+<th:block th:fragment="choices(options, colorId, themeId, colorError, themeError)">
+  <th:block th:if="${options?.ready == true}">
+    <fieldset class="preference" aria-describedby="colorId-error">
+      <legend class="field__label">선호 색상 <span class="tag-required">필수</span></legend>
+      <div class="preference__list">
+        <label class="preference__item" th:each="option : ${options.colors}">
+          <input type="radio" name="colorId" required th:value="${option.id}" th:checked="${option.id == colorId}">
+          <span class="preference__chip"><i class="preference__dot" th:attr="data-color=${option.name}"></i><th:block th:text="${option.name}">이름</th:block></span>
+        </label>
+      </div>
+      <p class="msg is-error" id="colorId-error" role="alert" th:text="${colorError}"></p>
+    </fieldset>
+
+    <fieldset class="preference" aria-describedby="themeId-error">
+      <legend class="field__label">선호 테마 <span class="tag-required">필수</span></legend>
+      <div class="preference__list">
+        <label class="preference__item" th:each="option : ${options.themes}">
+          <input type="radio" name="themeId" required th:value="${option.id}" th:checked="${option.id == themeId}">
+          <span class="preference__chip" th:text="${option.name}">이름</span>
+        </label>
+      </div>
+      <p class="msg is-error" id="themeId-error" role="alert" th:text="${themeError}"></p>
+    </fieldset>
+  </th:block>
+  <p class="msg" th:unless="${options?.ready == true}">아직 고를 수 있는 색상과 테마가 없어요.</p>
+</th:block>
+</body>
+</html>

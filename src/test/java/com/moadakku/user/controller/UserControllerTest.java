@@ -3,6 +3,7 @@ package com.moadakku.user.controller;
 import com.moadakku.user.dto.SignupRequestDto;
 import com.moadakku.user.exception.SignupException;
 import com.moadakku.user.exception.SignupExceptionHandler;
+import com.moadakku.user.service.PreferenceService;
 import com.moadakku.user.service.UserService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -26,7 +27,7 @@ class UserControllerTest {
         userService = mock(UserService.class);
 
         mockMvc = MockMvcBuilders
-            .standaloneSetup(new UserController(userService))
+            .standaloneSetup(new UserController(userService, mock(PreferenceService.class)))
             .setControllerAdvice(new SignupExceptionHandler())
             .build();
     }

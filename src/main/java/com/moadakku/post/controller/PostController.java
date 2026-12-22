@@ -107,10 +107,16 @@ public class PostController {
         return "redirect:/";
     }
 
-    @PostMapping("/posts/{postId}/like")
+    @PutMapping("/api/posts/{postId}/likes/me")
     @ResponseBody
-    public PostLikeResponseDto toggleLike(@PathVariable Integer postId, Authentication authentication) {
-        return postService.toggleLike(postId, requireUserId(authentication));
+    public PostLikeResponseDto like(@PathVariable Integer postId, Authentication authentication) {
+        return postService.like(postId, requireUserId(authentication));
+    }
+
+    @DeleteMapping("/api/posts/{postId}/likes/me")
+    @ResponseBody
+    public PostLikeResponseDto unlike(@PathVariable Integer postId, Authentication authentication) {
+        return postService.unlike(postId, requireUserId(authentication));
     }
 
     @GetMapping("posts/{postId}/images/{imageId}/download")

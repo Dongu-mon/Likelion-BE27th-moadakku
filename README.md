@@ -21,7 +21,7 @@
 ```text
 src/main/java/com/moadakku/
 ├── MoadakkuApplication.java
-├── common/   config · entity · exception · security · util
+├── common/   config · controller · entity · exception · security · util
 ├── user/     controller · service · repository · entity · enums · dto · exception
 ├── post/     controller · service · repository · entity · enums · dto
 ├── comment/  controller · service · repository · entity · enums · dto
@@ -29,7 +29,7 @@ src/main/java/com/moadakku/
 src/main/resources/
 ├── templates/  fragments · user · post · admin
 ├── static/     css · js · images
-├── db/         schema.sql
+├── db/         schema.sql · data.sql
 ├── application.yaml
 └── application-local.yaml
 ```
@@ -65,7 +65,7 @@ src/main/resources/
 
 1. Java 25와 로컬 MySQL 8.0.16 이상을 준비합니다.
 2. 프로젝트 루트에서 `cp .env.example .env`를 실행하고 DB, SMTP, 카카오 등 실행에 필요한 값을 채웁니다. IntelliJ 실행 설정에 환경변수를 지정하는 방법도 사용할 수 있습니다. 비밀번호와 키가 포함된 `.env`는 커밋하지 않습니다.
-3. 초기화 가능한 로컬 MySQL에 [schema.sql](src/main/resources/db/schema.sql)을 적용합니다. 이 스크립트는 `moadakku` DB를 준비하고 기존 테이블을 삭제한 뒤 다시 생성하므로, 보존해야 할 데이터가 있는 DB에는 실행하지 않습니다.
+3. 초기화 가능한 로컬 MySQL에 [schema.sql](src/main/resources/db/schema.sql)을 적용합니다. 이 스크립트는 `moadakku` DB를 준비하고 기존 테이블을 삭제한 뒤 다시 생성하므로, 보존해야 할 데이터가 있는 DB에는 실행하지 않습니다. 이어서 색상·테마 목록과 시연용 데이터가 든 [data.sql](src/main/resources/db/data.sql)을 `--force` 없이 파일 전체로 한 번 적용합니다. 다시 넣으려면 `schema.sql`부터 실행합니다.
 4. 프로젝트 루트에서 `./mvnw spring-boot:run`을 실행하거나 IntelliJ에서 `MoadakkuApplication`을 실행합니다. 기본 프로필은 `local`이며 공통 설정 `application.yaml`과 로컬 설정 `application-local.yaml`을 읽습니다. JPA는 `ddl-auto: validate`로 스키마를 검사하고, SQL 초기화 스크립트는 자동 실행하지 않습니다.
 5. [로그인 화면](http://localhost:8080/auth/login)이나 [회원가입 화면](http://localhost:8080/auth/signup)을 엽니다.
 

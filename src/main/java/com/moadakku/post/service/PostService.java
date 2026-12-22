@@ -24,6 +24,8 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.security.access.AccessDeniedException;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -137,24 +139,37 @@ public class PostService {
         findPost.delete();
     }
 
+    // 좋아요 등록. 이미 눌렀으면 그대로 둔다
     @Transactional
-    public PostLikeResponseDto toggleLike(Integer postId, Integer userId) {
-        Post post = postRepository.findByIdAndStatus(postId, PostStatus.ACTIVE)
-            .orElseThrow(() -> new IllegalArgumentException("게시글이 존재하지 않습니다"));
-        User user = findActiveUser(userId);
+    public PostLikeResponseDto like(Integer postId, Integer userId) {
+        User user = lockUser(userId);
+        Post post = findLikeTarget(postId);
 
-        boolean liked;
-        Optional<PostLike> existing = postLikeRepository.findByPostIdAndUserId(postId, userId);
-        if (existing.isPresent()) {
-            postLikeRepository.delete(existing.get());
-            liked = false;
-        } else {
+        if (!postLikeRepository.existsByPostIdAndUserId(postId, userId)) {
             postLikeRepository.save(new PostLike(post, user));
-            liked = true;
         }
+        return new PostLikeResponseDto(postId, true, postLikeRepository.countByPostId(postId));
+    }
 
-        int likeCount = postLikeRepository.countByPostId(postId);
-        return new PostLikeResponseDto(postId, liked, likeCount);
+    // 좋아요 취소. 누르지 않은 상태면 그대로 둔다
+    @Transactional
+    public PostLikeResponseDto unlike(Integer postId, Integer userId) {
+        lockUser(userId);
+        findLikeTarget(postId);
+
+        postLikeRepository.findByPostIdAndUserId(postId, userId).ifPresent(postLikeRepository::delete);
+        return new PostLikeResponseDto(postId, false, postLikeRepository.countByPostId(postId));
+    }
+
+    // 같은 회원의 좋아요 요청이 동시에 오면 차례로 처리하도록 회원을 먼저 잠근다
+    private User lockUser(Integer userId) {
+        userRepository.findByIdForUpdate(userId);
+        return findActiveUser(userId);
+    }
+
+    private Post findLikeTarget(Integer postId) {
+        return postRepository.findByIdAndStatus(postId, PostStatus.ACTIVE)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "존재하지 않는 작품입니다."));
     }
 
     public Page<Post> getPostsByMonth(int page) {

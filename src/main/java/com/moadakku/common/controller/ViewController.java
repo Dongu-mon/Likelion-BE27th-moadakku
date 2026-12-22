@@ -1,4 +1,4 @@
-package com.moadakku.home.controller;
+package com.moadakku.common.controller;
 
 import com.moadakku.common.security.UserPrincipal;
 import com.moadakku.post.dto.PostSummaryDto;
@@ -11,9 +11,10 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
+// 공통 화면
 @Controller
 @RequiredArgsConstructor
-public class HomeController {
+public class ViewController {
 
     private final PostService postService;
 
@@ -31,4 +32,24 @@ public class HomeController {
         return "home";
     }
 
+    // 준비 중 화면. 기능을 만들면 해당 도메인으로 옮긴다
+    @GetMapping("/me/product")
+    public String product(Model model) {
+        return comingSoon(model, "내 문구함");
+    }
+
+    @GetMapping("/recommend")
+    public String recommend(Model model) {
+        return comingSoon(model, "조합 추천");
+    }
+
+    @GetMapping("/plus")
+    public String plus(Model model) {
+        return comingSoon(model, "모꾸 플러스");
+    }
+
+    private String comingSoon(Model model, String menuName) {
+        model.addAttribute("menuName", menuName);
+        return "coming-soon";
+    }
 }

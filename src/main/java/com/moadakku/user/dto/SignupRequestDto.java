@@ -30,7 +30,11 @@ public record SignupRequestDto(
     String email,
 
     @NotNull
-    Integer verificationId
+    Integer verificationId,
+
+    // 선호 색상·테마. 목록에 있는 값인지는 UserService에서 확인한다
+    Integer colorId,
+    Integer themeId
 
 ) {
 }

@@ -75,6 +75,17 @@ public class User extends BaseEntity { // 생성일·수정일 자동 관리 기
         this.passwordHash = passwordHash;
     }
 
+    // 프로필 수정
+    public void updateProfile(String nickname, String bio) {
+        this.nickname = nickname;
+        this.bio = bio;
+    }
+
+    // 프로필 사진 변경
+    public void changeProfileImage(String profileImageUrl) {
+        this.profileImageUrl = profileImageUrl;
+    }
+
     // 회원 탈퇴 처리
     public void withdraw() {
         this.status = UserStatus.WITHDRAWN;
