@@ -78,7 +78,7 @@ public class PostController {
                              @ModelAttribute PostRequestDto dto,
                              Authentication authentication) {
         postService.updatePost(postId, requireUserId(authentication), dto);
-        return "redirect:/";
+        return "redirect:/posts/" + postId;
     }
 
     @PostMapping("/posts/{postId}/delete")
