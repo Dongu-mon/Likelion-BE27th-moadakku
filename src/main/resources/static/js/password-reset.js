@@ -16,7 +16,7 @@
     loginId: $('loginId'), email: $('email'), code: $('code'),
     newPassword: $('newPassword'), passwordConfirm: $('passwordConfirm'),
     btnSendCode: $('btnSendCode'), btnVerifyCode: $('btnVerifyCode'), btnSubmit: $('btnSubmit'),
-    formError: $('formError'), formNotice: $('formNotice'),
+    formError: $('formError'), formNotice: $('formNotice'), codeTimer: $('codeTimer'),
   };
 
   // 서버 검증 규칙(AccountRecoveryRequestDto)과 동일
@@ -75,7 +75,11 @@
   }
 
   /* ---------- 타이머 (5분, 비밀번호 변경까지 이 시간 안에 끝내야 함) ---------- */
-  function stopTimer() { if (timerId) { clearInterval(timerId); timerId = null; } }
+  // 남은 시간은 안내 문구(msg-code)와 다른 칸에 표시 (같은 칸이면 오류 안내가 1초 안에 덮임)
+  function stopTimer() {
+    if (timerId) { clearInterval(timerId); timerId = null; }
+    el.codeTimer.textContent = '';
+  }
 
   function startTimer(seconds) {
     stopTimer();
@@ -89,8 +93,8 @@
         return;
       }
       const remain = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
-      setMsg('code', state.verified ? `인증 완료 · 남은 시간 ${remain} 안에 비밀번호를 변경해 주세요.` : `남은 시간 ${remain}`,
-        state.verified ? 'ok' : undefined);
+      el.codeTimer.textContent = state.verified
+        ? `남은 시간 ${remain} 안에 비밀번호를 변경해 주세요.` : `남은 시간 ${remain}`;
       left -= 1;
     };
     tick();
@@ -160,6 +164,7 @@
     if (!RE.code.test(code)) return setMsg('code', '숫자 6자리를 입력해 주세요.', 'error');
 
     el.btnVerifyCode.disabled = true;
+    const requestedId = state.verificationId;
     try {
       const res = await postJson('/password-resets/verify', {
         loginId: el.loginId.value.trim(),
@@ -168,8 +173,13 @@
         code,
       });
       const data = await readJson(res);
+      // 기다리는 동안 만료되거나 코드를 다시 받았으면 이전 요청의 응답은 무시
+      if (state.verificationId !== requestedId) return;
       if (!res.ok || !data.verified) {
-        el.btnVerifyCode.disabled = false;
+        // 시도 횟수를 넘긴 코드는 더 쓸 수 없으므로 타이머를 멈추고 확인 버튼을 끈 채로 둠
+        const limitExceeded = data.code === 'ATTEMPT_LIMIT_EXCEEDED';
+        if (limitExceeded) stopTimer();
+        el.btnVerifyCode.disabled = limitExceeded;
         return setMsg('code', ERRORS[data.code] || '인증에 실패했어요. 다시 시도해 주세요.', 'error');
       }
 
@@ -181,6 +191,7 @@
       el.code.disabled = true;
       el.btnSendCode.disabled = true;
       setPasswordEnabled(true);
+      setMsg('code', '이메일 인증이 완료됐어요.', 'ok');
       el.newPassword.focus();
     } catch (e) {
       el.btnVerifyCode.disabled = false;

@@ -12,7 +12,7 @@
   const el = {
     email: $('email'), code: $('code'),
     btnSendCode: $('btnSendCode'), btnVerifyCode: $('btnVerifyCode'),
-    btnSubmit: $('btnSubmit'), btnGoLogin: $('btnGoLogin'), resultBox: $('resultBox'),
+    btnSubmit: $('btnSubmit'), btnGoLogin: $('btnGoLogin'), resultBox: $('resultBox'), codeTimer: $('codeTimer'),
   };
 
   const RE = {
@@ -73,7 +73,11 @@
   }
 
   /* ---------- 타이머 (5분) ---------- */
-  function stopTimer() { if (timerId) { clearInterval(timerId); timerId = null; } }
+  // 남은 시간은 안내 문구(msg-code)와 다른 칸에 표시 (같은 칸이면 오류 안내가 1초 안에 덮임)
+  function stopTimer() {
+    if (timerId) { clearInterval(timerId); timerId = null; }
+    el.codeTimer.textContent = '';
+  }
 
   function startTimer(seconds) {
     stopTimer();
@@ -85,7 +89,7 @@
         setMsg('code', '인증 시간이 만료됐어요. 코드를 다시 발송해 주세요.', 'error');
         return;
       }
-      setMsg('code', `남은 시간 ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`);
+      el.codeTimer.textContent = `남은 시간 ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
       left -= 1;
     };
     tick();
@@ -143,6 +147,7 @@
 
     el.btnVerifyCode.disabled = true;
     el.btnSubmit.disabled = true;
+    const requestedId = state.verificationId;
     try {
       const res = await postJson('/login-id-recovery/verify', {
         email: el.email.value.trim(),
@@ -150,8 +155,13 @@
         code,
       });
       const data = await readJson(res);
+      // 기다리는 동안 만료되거나 코드를 다시 받았으면 이전 요청의 응답은 무시
+      if (state.verificationId !== requestedId) return;
       if (!res.ok) {
-        el.btnVerifyCode.disabled = false;
+        // 시도 횟수를 넘긴 코드는 더 쓸 수 없으므로 타이머를 멈추고 확인 버튼을 끈 채로 둠
+        const limitExceeded = data.code === 'ATTEMPT_LIMIT_EXCEEDED';
+        if (limitExceeded) stopTimer();
+        el.btnVerifyCode.disabled = limitExceeded;
         return setMsg('code', ERRORS[data.code] || '인증에 실패했어요. 다시 시도해 주세요.', 'error');
       }
 
