@@ -1,7 +1,11 @@
 package com.moadakku.common.config;
 
+import com.moadakku.common.security.PreferenceRequiredInterceptor;
+import com.moadakku.user.service.PreferenceService;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.ResourceHandlerRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
@@ -17,9 +21,20 @@ import java.nio.file.Paths;
 public class WebMvcConfig implements WebMvcConfigurer {
 
     private final String uploadDir;
+    private final ObjectProvider<PreferenceService> preferenceService;
 
-    public WebMvcConfig(@Value("${app.upload.dir:uploads/posts}") String uploadDir) {
+    public WebMvcConfig(@Value("${app.upload.dir:uploads/posts}") String uploadDir,
+                        ObjectProvider<PreferenceService> preferenceService) {
         this.uploadDir = uploadDir;
+        this.preferenceService = preferenceService;
+    }
+
+    // 취향을 고르는 화면과 로그인·오류 화면은 열 수 있어야 한다
+    @Override
+    public void addInterceptors(InterceptorRegistry registry) {
+        registry.addInterceptor(new PreferenceRequiredInterceptor(preferenceService))
+                .excludePathPatterns("/users/me/profile", "/auth/**", "/api/**", "/error",
+                    "/css/**", "/js/**", "/images/**", "/uploads/**");
     }
 
     @Override
