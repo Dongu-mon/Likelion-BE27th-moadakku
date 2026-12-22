@@ -7,6 +7,7 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
     <link rel="stylesheet" th:href="@{/css/auth.css}">
     <link rel="stylesheet" th:href="@{/css/home.css}">
+    <link rel="stylesheet" th:href="@{/css/home-feed.css}">
 </head>
 <body>
 <!--/* 화면 설계서 SCR-COM-001 홈·작품 피드 */-->
@@ -26,9 +27,8 @@
 
     <div class="home__body">
         <section class="feed" aria-label="작품 피드">
-            <!--/* 작품 목록 연결: 아래 article 하나가 작품 한 개입니다.
-                   article 에 th:each="post : ${posts}" 를 붙이고, 자리 표시 글자를 실제 값으로 바꿔 주세요. */-->
-            <article class="post-card">
+            <!--/* HomeController 가 model 에 담아준 posts(PostSummaryDto 페이지)를 작품 하나당 article 하나로 그립니다. */-->
+            <article class="post-card" th:each="post : ${posts}">
                 <header class="post-card__head">
                     <span class="avatar" aria-hidden="true">
                         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor"
@@ -36,15 +36,18 @@
                             <circle cx="12" cy="8" r="4"/><path d="M5 20c0-3.9 3.1-6 7-6s7 2.1 7 6"/>
                         </svg>
                     </span>
-                    <!--/* 작성자 닉네임 */-->
-                    <strong class="post-card__author">작성자 닉네임</strong>
-                    <!--/* 작성 시각 */-->
-                    <span class="post-card__time">작성 시각</span>
+                    <strong class="post-card__author" th:text="${post.authorNickname}">작성자 닉네임</strong>
+                    <span class="post-card__time" th:text="${post.timeAgo}">작성 시각</span>
                 </header>
 
-                <!--/* 작품 상세 이동: th:href="@{/posts/{id}(id=${post.id})}" */-->
-                <!--/* 작품 사진: 아래 div 안에 <img> 를 넣어 주세요. */-->
-                <div class="post-card__photo">작품 사진</div>
+                <!--/* 대표 이미지: 사진이 없는 작품이면 회색 자리 표시만 보입니다. 누르면 작품 상세로 이동합니다. */-->
+                <div class="post-card__photo">
+                    <a th:href="@{/posts/{id}(id=${post.id})}" th:if="${post.thumbnailUrl != null}"
+                       aria-label="작품 상세 보기">
+                        <img th:src="@{${post.thumbnailUrl}}" th:alt="|${post.authorNickname}님의 작품 사진|" loading="lazy">
+                    </a>
+                    <span class="post-card__nophoto" th:if="${post.thumbnailUrl == null}">사진 없음</span>
+                </div>
 
                 <div class="post-card__counts">
                     <span class="count">
@@ -52,23 +55,29 @@
                              stroke-width="1.8" stroke-linejoin="round" aria-hidden="true">
                             <path d="M12 20S3.5 15 3.5 9A4.5 4.5 0 0 1 12 7a4.5 4.5 0 0 1 8.5 2c0 6-8.5 11-8.5 11z"/>
                         </svg>
-                        좋아요 수
+                        <span class="visually-hidden">좋아요</span>
+                        <span th:text="${post.likeCount}">0</span>
                     </span>
                     <span class="count">
                         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor"
                              stroke-width="1.8" stroke-linejoin="round" aria-hidden="true">
                             <path d="M4 20l1.3-4A8 8 0 1 1 8.5 19z"/>
                         </svg>
-                        댓글 수
+                        <span class="visually-hidden">댓글</span>
+                        <span th:text="${post.commentCount}">0</span>
                     </span>
                 </div>
 
-                <p class="post-card__content">작품 내용</p>
-                <p class="post-card__tags"><span>#태그</span></p>
+                <p class="post-card__content" th:text="${post.content}">작품 내용</p>
             </article>
 
-            <!--/* 작품이 없을 때: 목록을 연결한 뒤 hidden 대신 th:if="${posts.isEmpty()}" 를 붙여 주세요. */-->
-            <p class="feed__empty" hidden>아직 등록된 작품이 없어요.</p>
+            <!--/* 작품이 하나도 없을 때만 보입니다. */-->
+            <p class="feed__empty" th:if="${posts.isEmpty()}">아직 등록된 작품이 없어요.</p>
+
+            <!--/* 다음 페이지가 있으면 "더 보기"로 이어서 불러옵니다. */-->
+            <div class="feed__more" th:if="${posts.hasNext()}">
+                <a class="btn btn--light" th:href="@{/(page=${posts.number + 1})}">더 보기</a>
+            </div>
         </section>
 
         <aside class="side" aria-label="작품 검색과 태그 필터">
