@@ -22,6 +22,7 @@ import com.moadakku.user.service.MyPageService;
 import com.moadakku.user.service.PreferenceService;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
@@ -151,9 +152,24 @@ class MyPageControllerTest {
     void updateProfile() throws Exception {
         mockMvc.perform(loggedIn(post("/users/me/profile"))
                 .with(csrf()).param("nickname", "새닉네임").param("bio", "새 소개"))
+            .andExpect(status().isSeeOther())
             .andExpect(redirectedUrl("/users/me"));
 
         verify(myPageService).updateProfile(1, new ProfileUpdateRequest("새닉네임", "새 소개", null, null, null));
+    }
+
+    @Test
+    @DisplayName("소개의 줄바꿈은 한 글자로 세어 200자까지 저장된다")
+    void bioLineBreakCountsAsOne() throws Exception {
+        String bio = "가".repeat(100) + "\r\n" + "가".repeat(99);
+
+        mockMvc.perform(loggedIn(multipart("/users/me/profile"))
+                .with(csrf()).param("nickname", "새닉네임").param("bio", bio))
+            .andExpect(redirectedUrl("/users/me"));
+
+        ArgumentCaptor<ProfileUpdateRequest> request = ArgumentCaptor.forClass(ProfileUpdateRequest.class);
+        verify(myPageService).updateProfile(eq(1), request.capture());
+        assertThat(request.getValue().bio()).hasSize(200).doesNotContain("\r");
     }
 
     @Test
@@ -251,8 +267,8 @@ class MyPageControllerTest {
     }
 
     @Test
-    @DisplayName("프로필 사진이 있으면 공통 헤더에도 보인다")
-    void headerImage() throws Exception {
+    @DisplayName("공통 헤더에 내 닉네임과 프로필 사진이 보인다")
+    void headerProfile() throws Exception {
         when(myPageService.getMyPage(1))
             .thenReturn(new MyPageResponse("sodam", null, null, SignupType.NORMAL, false, null, null));
         when(postService.getMyPostSummaries(1, 0)).thenReturn(Page.empty());
@@ -261,7 +277,36 @@ class MyPageControllerTest {
 
         mockMvc.perform(request)
             .andExpect(status().isOk())
+            .andExpect(content().string(containsString("class=\"profile-menu__name\">sodam</span>")))
             .andExpect(content().string(containsString("src=\"/uploads/profiles/header.png\"")));
+    }
+
+    @Test
+    @DisplayName("카카오를 연결하지 않은 회원에게 미연결 상태와 연결 버튼이 보인다")
+    void kakaoNotLinked() throws Exception {
+        when(myPageService.getMyPage(1))
+            .thenReturn(new MyPageResponse("sodam", null, null, SignupType.NORMAL, false, null, null));
+        when(postService.getMyPostSummaries(1, 0)).thenReturn(Page.empty());
+
+        mockMvc.perform(loggedIn(get("/users/me")))
+            .andExpect(status().isOk())
+            .andExpect(content().string(containsString("카카오 미연결")))
+            .andExpect(content().string(containsString("href=\"/auth/kakao/link\"")));
+    }
+
+    @Test
+    @DisplayName("카카오로 가입한 회원에게는 해제 버튼 대신 해제할 수 없다는 안내가 보인다")
+    void kakaoUserCannotUnlink() throws Exception {
+        when(myPageService.getMyPage(1))
+            .thenReturn(new MyPageResponse("sodam", null, null, SignupType.KAKAO, true, null, null));
+        when(postService.getMyPostSummaries(1, 0)).thenReturn(Page.empty());
+
+        String html = mockMvc.perform(loggedIn(get("/users/me")))
+            .andExpect(status().isOk())
+            .andReturn().getResponse().getContentAsString();
+
+        assertThat(html).contains("가입 계정은 해제할 수 없어요.");
+        assertThat(html).doesNotContain("/users/me/kakao/unlink", "카카오 미연결");
     }
 
     private <T extends AbstractMockHttpServletRequestBuilder<T>> T loggedIn(T request) {
