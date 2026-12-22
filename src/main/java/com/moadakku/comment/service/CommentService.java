@@ -9,10 +9,15 @@ import com.moadakku.comment.repository.CommentRepository;
 import com.moadakku.post.entity.Post;
 import com.moadakku.post.enums.PostStatus;
 import com.moadakku.post.repository.PostRepository;
+import com.moadakku.user.entity.User;
+import com.moadakku.user.repository.UserRepository;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.HashMap;
 import java.util.List;
@@ -23,24 +28,35 @@ import java.util.Map;
 public class CommentService {
     private final CommentRepository commentRepository;
     private final PostRepository postRepository;
+    private final UserRepository userRepository;
 
-    public CommentService(CommentRepository commentRepository, PostRepository postRepository) {
+    public CommentService(CommentRepository commentRepository, PostRepository postRepository, UserRepository userRepository) {
         this.commentRepository = commentRepository;
         this.postRepository = postRepository;
+        this.userRepository = userRepository;
+
     }
 
     @Transactional
-    public Comment createComment(Integer postId, CommentCreateRequestDto dto) {
+    public Comment createComment(Integer postId, CommentCreateRequestDto dto, Integer userId) {
         Post post = getActivePost(postId);
-        Comment comment = new Comment(post, dto.getContent());
+        User user = getUser(userId);
+        Comment comment = new Comment(post, dto.getContent(), user);
 
         return commentRepository.save(comment);
     }
 
     @Transactional
-    public Comment createReply(Integer parentId, CommentCreateRequestDto dto) {
+    public Comment createReply(Integer parentId, CommentCreateRequestDto dto, Integer userId) {
         Comment parent = getActiveComment(parentId);
-        Comment reply = parent.reply(dto.getContent());
+
+        if (parent.getParent() != null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "대댓글에는 답글을 작성할 수 없습니다.");
+        }
+
+        User user = getUser(userId);
+
+        Comment reply = parent.reply(dto.getContent(), user);
 
         return commentRepository.save(reply);
     }
@@ -62,30 +78,44 @@ public class CommentService {
     }
 
     @Transactional
-    public void updateComment(Integer commentId, CommentUpdateRequestDto dto) {
+    public void updateComment(Integer commentId, CommentUpdateRequestDto dto, Integer userId) {
         Comment comment = getActiveComment(commentId);
 
-        // 작성자 본인 확인 (회원 기능 연동 후 구현)
+        validateLoginUser(comment, userId);
+
+
         comment.edit(dto.getContent());
     }
 
     @Transactional
-    public void deleteComment(Integer commentId) {
+    public void deleteComment(Integer commentId, Integer userId) {
         Comment comment = getActiveComment(commentId);
-
-        // 작성자 본인 확인 (회원 기능 연동 후 구현)
+        validateLoginUser(comment, userId);
         comment.delete();
     }
 
     private Post getActivePost(Integer postId) {
         return postRepository.findByIdAndStatus(postId, PostStatus.ACTIVE)
-            .orElseThrow(() -> new IllegalArgumentException("게시글이 존재하지 않습니다."));
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "게시글이 존재하지 않습니다."));
     }
 
     private Comment getActiveComment(Integer commentId) {
         return commentRepository
             .findByIdAndStatusAndPost_Status(commentId, CommentStatus.ACTIVE, PostStatus.ACTIVE)
-            .orElseThrow(() -> new IllegalArgumentException("댓글이 존재하지 않습니다."));
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "댓글이 존재하지 않습니다."));
+    }
+
+    private User getUser(Integer userId) {
+        return userRepository.findById(userId)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "유저가 존재하지 않습니다."));
+
+
+    }
+
+    private void validateLoginUser(Comment comment, Integer userId) {
+        if (!comment.getUser().getId().equals(userId)) {
+            throw new AccessDeniedException("본인이 작성한 댓글만 수정하거나 삭제할 수 있습니다.");
+        }
     }
 
     public Map<Integer, Long> getReplyCounts(List<Integer> parentIds) {
@@ -104,7 +134,7 @@ public class CommentService {
 
         return replyCountMap;
 
-
     }
+
 
 }

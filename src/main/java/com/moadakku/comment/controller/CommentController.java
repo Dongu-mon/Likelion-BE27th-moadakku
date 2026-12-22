@@ -1,17 +1,17 @@
 package com.moadakku.comment.controller;
 
-import com.moadakku.comment.dto.CommentCreateRequestDto;
-import com.moadakku.comment.dto.CommentResponseDto;
-import com.moadakku.comment.dto.CommentUpdateRequestDto;
-import com.moadakku.comment.dto.ReplyResponseDto;
+import com.moadakku.comment.dto.*;
 import com.moadakku.comment.entity.Comment;
 import com.moadakku.comment.service.CommentService;
+import com.moadakku.common.security.UserPrincipal;
+import com.moadakku.user.repository.UserRepository;
 import jakarta.validation.Valid;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -22,9 +22,11 @@ import java.util.Map;
 public class CommentController {
 
     private final CommentService commentService;
+    private final UserRepository userRepository;
 
-    public CommentController(CommentService commentService) {
+    public CommentController(CommentService commentService, UserRepository userRepository) {
         this.commentService = commentService;
+        this.userRepository = userRepository;
     }
 
     @PostMapping("/posts/{postId}/comments")
@@ -33,9 +35,14 @@ public class CommentController {
         Integer postId,
         @Valid
         @RequestBody
-        CommentCreateRequestDto dto) {
+        CommentCreateRequestDto dto,
+        @AuthenticationPrincipal
+        UserPrincipal user
+    ) {
 
-        commentService.createComment(postId, dto);
+        Integer userId = user.getUserId();
+
+        commentService.createComment(postId, dto, userId);
 
         return ResponseEntity.status(HttpStatus.CREATED).build();
 
@@ -47,9 +54,12 @@ public class CommentController {
         Integer parentId,
         @Valid
         @RequestBody
-        CommentCreateRequestDto dto
+        CommentCreateRequestDto dto,
+        @AuthenticationPrincipal
+        UserPrincipal user
     ) {
-        commentService.createReply(parentId, dto);
+        Integer userId = user.getUserId();
+        commentService.createReply(parentId, dto, userId);
 
         return ResponseEntity.status(HttpStatus.CREATED).build();
     }
@@ -57,9 +67,13 @@ public class CommentController {
     @DeleteMapping("/comments/{commentId}")
     public ResponseEntity<Void> deleteComment(
         @PathVariable
-        Integer commentId
+        Integer commentId,
+        @AuthenticationPrincipal
+        UserPrincipal user
     ) {
-        commentService.deleteComment(commentId);
+        Integer userId = user.getUserId();
+
+        commentService.deleteComment(commentId, userId);
 
         return ResponseEntity.noContent().build();
     }
@@ -67,9 +81,12 @@ public class CommentController {
     @DeleteMapping("/replies/{replyId}")
     public ResponseEntity<Void> deleteReply(
         @PathVariable
-        Integer replyId
+        Integer replyId,
+        @AuthenticationPrincipal
+        UserPrincipal user
     ) {
-        commentService.deleteComment(replyId);
+        Integer userId = user.getUserId();
+        commentService.deleteComment(replyId, userId);
 
         return ResponseEntity.noContent().build();
     }
@@ -80,8 +97,12 @@ public class CommentController {
         Integer commentId,
         @Valid
         @RequestBody
-        CommentUpdateRequestDto dto) {
-        commentService.updateComment(commentId, dto);
+        CommentUpdateRequestDto dto,
+        @AuthenticationPrincipal
+        UserPrincipal user
+    ) {
+        Integer userId = user.getUserId();
+        commentService.updateComment(commentId, dto, userId);
         return ResponseEntity.ok().build();
     }
 
@@ -91,9 +112,12 @@ public class CommentController {
         Integer replyId,
         @Valid
         @RequestBody
-        CommentUpdateRequestDto dto
+        CommentUpdateRequestDto dto,
+        @AuthenticationPrincipal
+        UserPrincipal user
     ) {
-        commentService.updateComment(replyId, dto);
+        Integer userId = user.getUserId();
+        commentService.updateComment(replyId, dto, userId);
         return ResponseEntity.ok().build();
     }
 
@@ -119,8 +143,8 @@ public class CommentController {
 
         Page<CommentResponseDto> response = commentPage
             .map(comment -> CommentResponseDto
-                // 회원 연동하고 null 매개변수 변경
-                .from(comment, null, replyCountMap.getOrDefault(comment.getId(), 0L)));
+                .from(comment, CommentAuthorResponseDto
+                    .from(comment.getUser()), replyCountMap.getOrDefault(comment.getId(), 0L)));
 
         return ResponseEntity.ok(response);
 
@@ -140,8 +164,7 @@ public class CommentController {
 
         Page<ReplyResponseDto> response = replyPage
             .map(reply -> ReplyResponseDto
-                // 회원 연동 시 변경
-                .from(reply, null));
+                .from(reply, CommentAuthorResponseDto.from((reply.getUser()))));
 
         return ResponseEntity.ok(response);
 
