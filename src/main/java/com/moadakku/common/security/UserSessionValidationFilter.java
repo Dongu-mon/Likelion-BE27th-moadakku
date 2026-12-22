@@ -19,17 +19,17 @@ import java.io.IOException;
 import java.time.Duration;
 
 @RequiredArgsConstructor
-public class MemberSessionValidationFilter
+public class UserSessionValidationFilter
         extends OncePerRequestFilter {
 
     public static final String AUTHENTICATED_AT =
-        "MEMBER_AUTHENTICATED_AT";
+        "USER_AUTHENTICATED_AT";
 
     private static final long MAX_SESSION_AGE =
         Duration.ofDays(14).toMillis();
 
     private final UserRepository userRepository;
-    private final RememberMeService rememberMeService;
+    private final PersistentLoginTokenService persistentLoginTokenService;
     private final HttpSessionSecurityContextRepository contextRepository =
         new HttpSessionSecurityContextRepository();
 
@@ -54,7 +54,7 @@ public class MemberSessionValidationFilter
         if (!pendingKakaoSignup && (authentication == null
                 || authentication instanceof AnonymousAuthenticationToken)) {
 
-            MemberPrincipal restored = rememberMeService.restore(request, response);
+            UserPrincipal restored = persistentLoginTokenService.restore(request, response);
             if (restored != null) {
                 authentication = UsernamePasswordAuthenticationToken.authenticated(
                     restored, null, restored.getAuthorities()
@@ -68,7 +68,7 @@ public class MemberSessionValidationFilter
 
         if (authentication == null
                 || !(authentication.getPrincipal()
-                    instanceof MemberPrincipal principal)) {
+                    instanceof UserPrincipal principal)) {
 
             filterChain.doFilter(request, response);
             return;
@@ -94,11 +94,11 @@ public class MemberSessionValidationFilter
             .orElse(false);
 
         boolean tokenValid = !expired && active
-            && rememberMeService.isSessionTokenValid(session, principal.getUserId());
+            && persistentLoginTokenService.isSessionTokenValid(session, principal.getUserId());
 
         if (!tokenValid) {
 
-            rememberMeService.revokeCurrent(request, response);
+            persistentLoginTokenService.revokeCurrent(request, response);
 
             new SecurityContextLogoutHandler()
                 .logout(

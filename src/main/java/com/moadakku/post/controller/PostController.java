@@ -1,6 +1,6 @@
 package com.moadakku.post.controller;
 
-import com.moadakku.common.security.MemberPrincipal;
+import com.moadakku.common.security.UserPrincipal;
 import com.moadakku.post.dto.PostLikeResponseDto;
 import com.moadakku.post.dto.PostRequestDto;
 import com.moadakku.post.dto.PostResponseDetailDto;
@@ -18,6 +18,8 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
+
+import java.nio.charset.StandardCharsets;
 
 import java.nio.charset.StandardCharsets;
 
@@ -121,7 +123,7 @@ public class PostController {
     private Integer findUserId(Authentication authentication) {
         if (authentication != null
                 && authentication.isAuthenticated()
-                && authentication.getPrincipal() instanceof MemberPrincipal principal) {
+                && authentication.getPrincipal() instanceof UserPrincipal principal) {
             return principal.getUserId();
         }
         return null;

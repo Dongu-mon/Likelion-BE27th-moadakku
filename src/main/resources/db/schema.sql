@@ -59,7 +59,6 @@ DROP TABLE IF EXISTS notification_type;
 DROP TABLE IF EXISTS theme;
 DROP TABLE IF EXISTS color;
 DROP TABLE IF EXISTS persistent_login_token;
-DROP TABLE IF EXISTS remember_me_token; -- 이전 버전의 테이블도 초기화
 DROP TABLE IF EXISTS user;
 SET FOREIGN_KEY_CHECKS = 1;
 
@@ -430,7 +429,7 @@ CREATE TABLE report (
 
 CREATE TABLE product (
     id             INT          NOT NULL AUTO_INCREMENT COMMENT '문구 ID',
-    category       VARCHAR(20)  NOT NULL COMMENT '문구 종류(11종)',
+    category       VARCHAR(20)  NOT NULL COMMENT '문구 종류(10종)',
     name           VARCHAR(100) NOT NULL COMMENT '문구명',
     image_url      VARCHAR(255) NULL     COMMENT '문구 사진 경로',
     artist_name    VARCHAR(30)  NOT NULL COMMENT '작가명',
@@ -442,7 +441,7 @@ CREATE TABLE product (
     updated_at     DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '수정 일시',
     PRIMARY KEY (id),
     CONSTRAINT uk_product_source_item UNIQUE (source, source_item_id),
-    CONSTRAINT ck_product_category CHECK (category IN ('STICKER', 'SEAL_STICKER', 'KISSCUT', 'MASKING_TAPE', 'MEMO', 'DIARY_NOTE', 'PAPER', 'DECO_TOOL', 'STAMP', 'POSTCARD', 'ETC')),
+    CONSTRAINT ck_product_category CHECK (category IN ('STICKER', 'SEAL_STICKER', 'KISSCUT', 'MASKING_TAPE', 'MEMO', 'DIARY_NOTE', 'PAPER', 'STAMP', 'POSTCARD', 'ETC')),
     CONSTRAINT ck_product_name     CHECK (CHAR_LENGTH(TRIM(name)) >= 1),
     CONSTRAINT ck_product_artist   CHECK (CHAR_LENGTH(TRIM(artist_name)) >= 1),
     CONSTRAINT ck_product_source   CHECK (source IN ('TWENTY', 'TENBYTEN', 'ADMIN', 'USER')),

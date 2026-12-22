@@ -1,6 +1,7 @@
 package com.moadakku.user.controller;
 
-import com.moadakku.common.security.MemberPrincipal;
+import com.moadakku.common.security.PersistentLoginTokenService;
+import com.moadakku.common.security.UserPrincipal;
 import com.moadakku.user.service.UserWithdrawalService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -25,7 +26,7 @@ public class UserWithdrawalController {
     private final UserWithdrawalService userWithdrawalService;
 
     @PostMapping(
-        value = "/members/me/withdraw",
+        value = "/users/me/withdraw",
         consumes = MediaType.APPLICATION_FORM_URLENCODED_VALUE
     )
     public ResponseEntity<Void> withdraw(
@@ -40,7 +41,7 @@ public class UserWithdrawalController {
         if (authentication == null
                 || !authentication.isAuthenticated()
                 || !(authentication.getPrincipal()
-                    instanceof MemberPrincipal principal)) {
+                    instanceof UserPrincipal principal)) {
 
             throw new ResponseStatusException(
                 HttpStatus.FORBIDDEN
@@ -71,7 +72,7 @@ public class UserWithdrawalController {
         // 로그인 관련 쿠키 제거
         new CookieClearingLogoutHandler(
             "JSESSIONID",
-            "remember-me"
+            PersistentLoginTokenService.COOKIE_NAME
         ).logout(
             request,
             response,

@@ -1,7 +1,7 @@
 package com.moadakku.user.service;
 
 import com.moadakku.user.entity.User;
-import com.moadakku.common.security.RememberMeService;
+import com.moadakku.common.security.PersistentLoginTokenService;
 import com.moadakku.user.enums.UserStatus;
 import com.moadakku.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
@@ -15,7 +15,7 @@ import org.springframework.web.server.ResponseStatusException;
 public class UserWithdrawalService {
 
     private final UserRepository userRepository;
-    private final RememberMeService rememberMeService;
+    private final PersistentLoginTokenService persistentLoginTokenService;
 
     @Transactional
     public void withdraw(Integer userId) {
@@ -38,6 +38,6 @@ public class UserWithdrawalService {
 
         // 회원 정보를 삭제하지 않고 상태만 변경
         user.withdraw();
-        rememberMeService.revokeAll(userId);
+        persistentLoginTokenService.revokeAll(userId);
     }
 }

@@ -12,7 +12,7 @@ import java.time.LocalDateTime;
 @Entity
 @Table(name = "persistent_login_token")
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
-public class RememberMeToken extends BaseEntity {
+public class PersistentLoginToken extends BaseEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -28,7 +28,7 @@ public class RememberMeToken extends BaseEntity {
     @Column(name = "expires_at", nullable = false)
     private LocalDateTime expiresAt;
 
-    public RememberMeToken(User user, String tokenHash, LocalDateTime expiresAt) {
+    public PersistentLoginToken(User user, String tokenHash, LocalDateTime expiresAt) {
         this.user = user;
         this.tokenHash = tokenHash;
         this.expiresAt = expiresAt;

@@ -90,11 +90,11 @@
     }
   }
 
-  el.btnCheckLoginId.addEventListener('click', () => checkAvailability('loginId'));
+  el.btnCheckLoginId?.addEventListener('click', () => checkAvailability('loginId'));
   el.btnCheckNickname.addEventListener('click', () => checkAvailability('nickname'));
 
   // 값을 고치면 중복 확인을 다시 받도록 초기화
-  el.loginId.addEventListener('input', () => { state.loginIdOk = false; setMsg('loginId', ''); });
+  el.loginId?.addEventListener('input', () => { state.loginIdOk = false; setMsg('loginId', ''); });
   el.nickname.addEventListener('input', () => { state.nicknameOk = false; setMsg('nickname', ''); });
 
   /* ---------- 비밀번호 ---------- */
@@ -116,12 +116,14 @@
     else setMsg('passwordConfirm', '비밀번호가 일치해요.', 'ok');
   }
 
-  el.password.addEventListener('input', validatePassword);
-  el.passwordConfirm.addEventListener('input', validateConfirm);
+  el.password?.addEventListener('input', validatePassword);
+  el.passwordConfirm?.addEventListener('input', validateConfirm);
 
   /* ---------- 이메일 인증 ---------- */
   const EMAIL_ERRORS = {
-    EMAIL_ALREADY_EXISTS: '이미 가입된 이메일이에요.',
+    EMAIL_ALREADY_EXISTS: SIGNUP_URL
+      ? '이미 가입된 이메일이에요.'
+      : '이미 가입된 이메일이에요. 기존 계정으로 로그인한 뒤 마이페이지에서 카카오 계정을 연결해 주세요.',
     RESEND_TOO_SOON: '잠시 후 다시 요청해 주세요.',
     EMAIL_SEND_FAILED: '메일 발송에 실패했어요. 잠시 후 다시 시도해 주세요.',
     ATTEMPT_LIMIT_EXCEEDED: '인증 시도 횟수를 초과했어요. 코드를 다시 발송해 주세요.',
@@ -165,9 +167,9 @@
     setMsg('code', '');
   }
 
-  el.email.addEventListener('input', () => { resetEmailVerification(); setMsg('email', ''); });
+  el.email?.addEventListener('input', () => { resetEmailVerification(); setMsg('email', ''); });
 
-  el.btnSendCode.addEventListener('click', async () => {
+  el.btnSendCode?.addEventListener('click', async () => {
     const email = el.email.value.trim();
     if (!RE.email.test(email)) return setMsg('email', '올바른 이메일 주소를 입력해 주세요.', 'error');
 
@@ -197,7 +199,7 @@
     }
   });
 
-  el.btnVerifyCode.addEventListener('click', async () => {
+  el.btnVerifyCode?.addEventListener('click', async () => {
     const code = el.code.value.trim();
     if (!RE.code.test(code)) return setMsg('code', '숫자 6자리를 입력해 주세요.', 'error');
     if (state.verificationId == null) return setMsg('code', '먼저 인증코드를 발송해 주세요.', 'error');
@@ -232,6 +234,9 @@
       setMsg('code', '인증에 실패했어요. 잠시 후 다시 시도해 주세요.', 'error');
     }
   });
+
+  // 카카오 가입 폼은 브라우저가 제출하고 서버가 결과 화면을 반환합니다.
+  if (!SIGNUP_URL) return;
 
   /* ---------- 제출 ---------- */
   form.addEventListener('submit', async (ev) => {

@@ -1,6 +1,6 @@
 package com.moadakku.user.service;
 
-import com.moadakku.common.security.RememberMeService;
+import com.moadakku.common.security.PersistentLoginTokenService;
 import com.moadakku.user.dto.AccountRecoveryRequestDto.*;
 import com.moadakku.user.entity.EmailVerification;
 import com.moadakku.user.entity.User;
@@ -31,7 +31,7 @@ class AccountRecoveryIntegrationTest {
     @Autowired private UserRepository userRepository;
     @Autowired private EmailVerificationRepository verificationRepository;
     @Autowired private PasswordEncoder passwordEncoder;
-    @Autowired private RememberMeService rememberMeService;
+    @Autowired private PersistentLoginTokenService persistentLoginTokenService;
 
     @Test
     void findIdConsumesVerificationOnlyOnce() {
@@ -63,10 +63,10 @@ class AccountRecoveryIntegrationTest {
     }
 
     @Test
-    void resetChangesPasswordConsumesCodeAndRevokesRememberMe() {
+    void resetChangesPasswordConsumesCodeAndRevokesPersistentLoginToken() {
         User user = createUser();
         MockHttpServletRequest login = new MockHttpServletRequest();
-        rememberMeService.startLogin(login, new MockHttpServletResponse(), user.getId(), true);
+        persistentLoginTokenService.startLogin(login, new MockHttpServletResponse(), user.getId(), true);
 
         EmailVerification code = createCode(user, VerificationPurpose.RESET_PASSWORD);
         var grant = service.verifyPasswordReset(new PasswordResetVerifyRequest(
@@ -82,7 +82,7 @@ class AccountRecoveryIntegrationTest {
         assertThat(passwordEncoder.matches("NewPass123!", user.getPasswordHash())).isTrue();
         assertThat(passwordEncoder.matches("OldPass123!", user.getPasswordHash())).isFalse();
         assertThat(code.isUsed()).isTrue();
-        assertThat(rememberMeService.isSessionTokenValid(login.getSession(), user.getId()))
+        assertThat(persistentLoginTokenService.isSessionTokenValid(login.getSession(), user.getId()))
             .isFalse();
     }
 

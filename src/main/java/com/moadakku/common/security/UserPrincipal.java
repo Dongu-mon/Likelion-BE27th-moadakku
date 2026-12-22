@@ -10,7 +10,7 @@ import org.springframework.security.core.userdetails.UserDetails;
 import java.util.Collection;
 import java.util.List;
 
-public final class MemberPrincipal
+public final class UserPrincipal
         implements UserDetails, CredentialsContainer {
 
     private final Integer userId;
@@ -19,7 +19,7 @@ public final class MemberPrincipal
     private final String role;
     private final boolean enabled;
 
-    public MemberPrincipal(User user) {
+    public UserPrincipal(User user) {
         this.userId = user.getId();
         this.username = user.getLoginId() != null
             ? user.getLoginId()

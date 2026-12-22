@@ -18,7 +18,7 @@ public class KakaoAuthService {
     private final KakaoLinkAccountRepository kakaoLinkAccountRepository;
 
     public enum LoginState {
-        EXISTING_MEMBER,
+        EXISTING_USER,
         SIGNUP_REQUIRED,
         UNLINKED_ACCOUNT
     }
@@ -70,7 +70,7 @@ public class KakaoAuthService {
         }
 
         return new LoginResult(
-            LoginState.EXISTING_MEMBER,
+            LoginState.EXISTING_USER,
             user.getId()
         );
     }

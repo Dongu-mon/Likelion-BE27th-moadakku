@@ -32,6 +32,6 @@ public class CustomUserDetailsService implements UserDetailsService {
             );
         }
 
-        return new com.moadakku.common.security.MemberPrincipal(user);
+        return new com.moadakku.common.security.UserPrincipal(user);
     }
 }

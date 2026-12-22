@@ -1,6 +1,6 @@
 package com.moadakku.user.service;
 
-import com.moadakku.common.security.RememberMeService;
+import com.moadakku.common.security.PersistentLoginTokenService;
 import com.moadakku.user.dto.AccountRecoveryRequestDto.*;
 import com.moadakku.user.dto.EmailVerificationConfirmRequest;
 import com.moadakku.user.dto.EmailVerificationRequest;
@@ -31,7 +31,7 @@ public class AccountRecoveryService {
     private final EmailVerificationRepository verificationRepository;
     private final EmailVerificationService emailVerificationService;
     private final PasswordEncoder passwordEncoder;
-    private final RememberMeService rememberMeService;
+    private final PersistentLoginTokenService persistentLoginTokenService;
 
     // 서버 세션에만 보관하는 재설정 승인 정보
     public record PasswordResetGrant(
@@ -108,9 +108,9 @@ public class AccountRecoveryService {
 
         User user = userRepository.findByIdForUpdate(grant.userId())
             .filter(this::isPasswordAccount)
-            .filter(member -> Objects.equals(member.getLoginId(), request.loginId()))
-            .filter(member -> Objects.equals(member.getEmail(), grant.email()))
-            .filter(member -> Objects.equals(member.getEmail(), request.email()))
+            .filter(account -> Objects.equals(account.getLoginId(), request.loginId()))
+            .filter(account -> Objects.equals(account.getEmail(), grant.email()))
+            .filter(account -> Objects.equals(account.getEmail(), request.email()))
             .orElseThrow(() -> error(EmailVerificationError.INVALID_VERIFICATION));
 
         EmailVerification verification = findLatestVerified(
@@ -126,7 +126,7 @@ public class AccountRecoveryService {
 
         user.changePassword(newHash);
         verification.markUsed(now);
-        rememberMeService.revokeAll(user.getId());
+        persistentLoginTokenService.revokeAll(user.getId());
     }
 
     private User findRecoverableUser(String email) {

@@ -59,7 +59,7 @@ public class KakaoLinkController {
     }
 
     // 카카오 계정 연결 해제
-    @PostMapping("/members/me/kakao/unlink")
+    @PostMapping("/users/me/kakao/unlink")
     public ResponseEntity<Void> unlink(
             Authentication authentication,
             HttpServletRequest request) {
@@ -85,7 +85,7 @@ public class KakaoLinkController {
 
         return ResponseEntity.status(HttpStatus.SEE_OTHER)
             .location(URI.create(
-                request.getContextPath() + "/members/me"
+                request.getContextPath() + "/users/me"
             ))
             .build();
     }
@@ -102,7 +102,7 @@ public class KakaoLinkController {
         }
 
         if (!(authentication.getPrincipal() instanceof
-                com.moadakku.common.security.MemberPrincipal principal)) {
+                com.moadakku.common.security.UserPrincipal principal)) {
 
             throw new ResponseStatusException(
                 HttpStatus.UNAUTHORIZED
