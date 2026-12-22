@@ -1,0 +1,24 @@
+/* 모아다꾸 - 선호 색상·테마 선택란 (회원가입, 프로필 수정, 마이페이지) */
+.preference { margin: 0 0 20px; padding: 0; border: 0; }
+.preference__list { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.preference__item { position: relative; cursor: pointer; }
+.preference__item input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.preference__chip {
+  display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px;
+  border: 1px solid var(--line); border-radius: var(--radius); font-size: 14px;
+}
+.preference__item input:checked + .preference__chip { border-color: var(--ink); background: var(--light); font-weight: 700; box-shadow: inset 0 0 0 1px var(--ink); }
+.preference__item input:focus-visible + .preference__chip { outline: 2px solid var(--accent); outline-offset: 1px; }
+.preference__dot { width: 16px; height: 16px; border: 1px solid var(--line); border-radius: 50%; }
+.preference__dot[data-color="레드"] { background: #d9534f; }
+.preference__dot[data-color="핑크"] { background: #f0a8b8; }
+.preference__dot[data-color="오렌지"] { background: #f0994d; }
+.preference__dot[data-color="옐로우"] { background: #f2d15c; }
+.preference__dot[data-color="그린"] { background: #8db98a; }
+.preference__dot[data-color="블루"] { background: #7fabd6; }
+.preference__dot[data-color="퍼플"] { background: #a78bc9; }
+.preference__dot[data-color="베이지"] { background: #e6d8bd; }
+.preference__dot[data-color="브라운"] { background: #94694a; }
+.preference__dot[data-color="화이트"] { background: #ffffff; }
+.preference__dot[data-color="그레이"] { background: #a5a9af; }
+.preference__dot[data-color="블랙"] { background: #26282c; }
