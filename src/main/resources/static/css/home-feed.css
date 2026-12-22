@@ -53,3 +53,13 @@
 .post-card__login a { color: #2f3237; text-decoration: underline; }
 .post-card__flash { margin: 0 16px 10px; font-size: 12px; color: #2f7d4f; }
 .post-card__flash.is-error { color: #d93a4a; }
+
+/* ---- 홈 피드: 좋아요 버튼 ---- */
+.post-card__counts .like-btn {
+  padding: 0; border: 0; background: none; font: inherit; font-size: 13px; color: #2f3237; cursor: pointer;
+}
+.post-card__counts .like-btn svg { fill: none; }
+.post-card__counts .like-btn.is-liked { color: #e0475b; }
+.post-card__counts .like-btn.is-liked svg { fill: currentColor; }
+.post-card__counts .like-btn:disabled { opacity: .5; cursor: default; }
+.post-card__counts .like-btn:focus-visible { outline: 2px solid var(--accent, #4a7cff); outline-offset: 2px; border-radius: 4px; }

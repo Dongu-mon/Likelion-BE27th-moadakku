@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ko" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -54,14 +54,16 @@
                 </div>
 
                 <div class="post-card__counts">
-                    <span class="count">
-                        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor"
+                    <!--/* 좋아요: 누르면 home-comment.js 가 POST /posts/{id}/like 를 보내고 숫자를 바꿉니다. */-->
+                    <button type="button" class="count like-btn js-like" th:classappend="${post.liked} ? 'is-liked'"
+                            th:attr="data-like-url=@{/posts/{id}/like(id=${post.id})}, aria-pressed=${post.liked}">
+                        <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor"
                              stroke-width="1.8" stroke-linejoin="round" aria-hidden="true">
                             <path d="M12 20S3.5 15 3.5 9A4.5 4.5 0 0 1 12 7a4.5 4.5 0 0 1 8.5 2c0 6-8.5 11-8.5 11z"/>
                         </svg>
                         <span class="visually-hidden">좋아요</span>
-                        <span th:text="${post.likeCount}">0</span>
-                    </span>
+                        <span class="js-like-count" th:text="${post.likeCount}">0</span>
+                    </button>
                     <span class="count">
                         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor"
                              stroke-width="1.8" stroke-linejoin="round" aria-hidden="true">
@@ -76,15 +78,12 @@
 
                 <a class="post-card__more" th:href="@{/posts/{id}(id=${post.id})} + '#comments'">댓글 모두 보기</a>
 
-                <!--/* 로그인한 사람만 댓글을 쓸 수 있습니다. 등록은 home-comment.js 가 처리합니다. */-->
-                <form class="post-card__comment js-comment-form" sec:authorize="isAuthenticated()" novalidate>
+                <!--/* 댓글 등록은 home-comment.js 가 처리합니다. */-->
+                <form class="post-card__comment js-comment-form" novalidate>
                     <input type="text" name="content" maxlength="300" placeholder="댓글 달기..."
                            autocomplete="off" aria-label="댓글 입력">
                     <button type="submit">게시</button>
                 </form>
-                <p class="post-card__login" sec:authorize="!isAuthenticated()">
-                    <a th:href="@{/auth/login}">로그인</a>하고 댓글을 남겨 보세요.
-                </p>
                 <p class="post-card__flash js-comment-flash" role="status" hidden></p>
             </article>
 

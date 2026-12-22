@@ -204,7 +204,7 @@ public class PostService {
     }
 
     @Transactional(readOnly = true)
-    public Page<PostSummaryDto> getPostSummaries(int page) {
+    public Page<PostSummaryDto> getPostSummaries(int page, Integer userId) {
         int pageNumber = Math.max(page, 0);
         Pageable pageable = PageRequest.of(
             pageNumber,
@@ -213,7 +213,7 @@ public class PostService {
         );
 
         Page<Post> postPage = postRepository.findAllByStatus(PostStatus.ACTIVE, pageable);
-        return toSummaryPage(postPage, pageable);
+        return toSummaryPage(postPage, pageable, userId);
     }
 
     @Transactional(readOnly = true)
@@ -224,10 +224,10 @@ public class PostService {
             Sort.by(Sort.Order.desc("createdAt"), Sort.Order.desc("id"))
         );
         Page<Post> postPage = postRepository.findAllByUserIdAndStatus(userId, PostStatus.ACTIVE, pageable);
-        return toSummaryPage(postPage, pageable);
+        return toSummaryPage(postPage, pageable, userId);
     }
 
-    private Page<PostSummaryDto> toSummaryPage(Page<Post> postPage, Pageable pageable) {
+    private Page<PostSummaryDto> toSummaryPage(Page<Post> postPage, Pageable pageable, Integer userId) {
         List<Post> posts = postPage.getContent();
         if (posts.isEmpty()) {
             return Page.empty(pageable);
@@ -246,6 +246,10 @@ public class PostService {
             likeCountByPostId.put(row.getPostId(), row.getCnt());
         }
 
+        Set<Integer> likedPostIds = userId == null
+            ? Set.of()
+            : new HashSet<>(postLikeRepository.findLikedPostIds(userId, postIds));
+
         Map<Integer, Long> commentCountByPostId = new HashMap<>();
         for (CommentRepository.CommentCount row :
             commentRepository.countByPostIds(postIds, CommentStatus.ACTIVE)) {
@@ -259,7 +263,8 @@ public class PostService {
                 post,
                 thumb != null ? thumb.getImageUrl() : null,
                 likeCountByPostId.getOrDefault(post.getId(), 0L),
-                commentCountByPostId.getOrDefault(post.getId(), 0L)
+                commentCountByPostId.getOrDefault(post.getId(), 0L),
+                likedPostIds.contains(post.getId())
             );
         });
     }

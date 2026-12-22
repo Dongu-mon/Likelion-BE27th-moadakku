@@ -34,10 +34,7 @@ public class PostController {
     }
 
     @GetMapping("/posts")
-    public String getPosts(@RequestParam(name = "page", defaultValue = "0") int page,
-                           Model model) {
-        Page<PostSummaryDto> posts = postService.getPostSummaries(page);
-        model.addAttribute("posts", posts);
+    public String getPosts(){
         return "redirect:/";
     }
 

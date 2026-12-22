@@ -1,4 +1,4 @@
-/* 홈 피드: 작품 카드에서 바로 댓글 등록 */
+/* 홈 피드: 작품 카드에서 바로 좋아요, 댓글 등록 */
 (() => {
   'use strict';
 
@@ -18,6 +18,34 @@
     clearTimeout(el._timer);
     el._timer = setTimeout(() => { el.hidden = true; }, 3000);
   };
+
+  /* ---------- 좋아요 ---------- */
+  feed.addEventListener('click', async (ev) => {
+    const btn = ev.target.closest('.js-like');
+    if (!btn || btn.disabled) return;
+
+    btn.disabled = true;
+    try {
+      const headers = { Accept: 'application/json' };
+      if (csrfToken && csrfHeader) headers[csrfHeader] = csrfToken;
+
+      const res = await fetch(btn.dataset.likeUrl, { method: 'POST', headers });
+
+      // 로그인하지 않았으면 서버가 로그인 화면으로 보냅니다 → 그대로 이동
+      if (res.redirected || res.status === 401 || res.status === 403) { window.location.href = loginUrl; return; }
+      if (!res.ok) throw new Error(res.status);
+
+      const data = await res.json();
+      btn.classList.toggle('is-liked', data.liked);
+      btn.setAttribute('aria-pressed', String(data.liked));
+      btn.querySelector('.js-like-count').textContent = data.likeCount;
+    } catch (e) {
+      const card = btn.closest('.post-card');
+      flash(card, '좋아요를 처리하지 못했어요. 잠시 후 다시 시도해 주세요.', true);
+    } finally {
+      btn.disabled = false;
+    }
+  });
 
   feed.addEventListener('submit', async (ev) => {
     const form = ev.target.closest('.js-comment-form');
