@@ -410,4 +410,9 @@ public class PostService {
         int sortOrder
     ) {
     }
+
+    // 관리자 대시보드용: 게시글 수 반환
+    public long countPosts() {
+        return postRepository.countByStatusNot(PostStatus.DELETED);
+    }
 }

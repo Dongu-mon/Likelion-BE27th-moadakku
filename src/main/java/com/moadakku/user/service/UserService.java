@@ -3,15 +3,20 @@ package com.moadakku.user.service;
 import com.moadakku.user.dto.SignupRequestDto;
 import com.moadakku.user.entity.EmailVerification;
 import com.moadakku.user.entity.User;
+import com.moadakku.user.enums.UserStatus;
 import com.moadakku.user.exception.SignupException;
 import com.moadakku.user.enums.SignupType;
 import com.moadakku.user.repository.EmailVerificationRepository;
 import com.moadakku.user.repository.UserRepository;
 import com.moadakku.user.enums.VerificationPurpose;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDateTime;
 import java.util.Objects;
@@ -130,5 +135,42 @@ public class UserService {
             );
         }
     }
+
+    // 관리자 대시보드: 탈퇴 제외 전체 회원 수
+    @Transactional(readOnly = true)
+    public long countUsersExcludingWithdrawn() {
+        return userRepository.countByStatusNot(UserStatus.WITHDRAWN);
+    }
+
+    // 관리자 대시보드: 특정 시각 이후 가입 회원 수
+    @Transactional(readOnly = true)
+    public long countSignupsSince(LocalDateTime from) {
+        return userRepository.countByCreatedAtGreaterThanEqual(from);
+    }
+
+    // 관리자 회원 목록 조회
+    @Transactional(readOnly = true)
+    public Page<User> searchUsers(String keyword, UserStatus status, Pageable pageable) {
+        return userRepository.searchUsers(keyword, status, pageable);
+    }
+
+    // 관리자: 회원 상태 변경 (정상 <-> 정지)
+    @Transactional
+    public User changeStatusByAdmin(Integer userId, UserStatus newStatus) {
+        User user = userRepository.findById(userId)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "회원을 찾을 수 없습니다."));
+
+        if (user.getStatus() == UserStatus.WITHDRAWN || user.isAdmin()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "탈퇴 회원이나 관리자 계정은 상태를 변경할 수 없습니다.");
+        }
+
+        switch (newStatus) {
+            case ACTIVE -> user.activate();
+            case SUSPENDED -> user.suspend();
+            default -> throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "변경할 수 없는 상태입니다.");
+        }
+        return user;
+    }
+
 
 }

@@ -80,4 +80,14 @@ public class User extends BaseEntity { // 생성일·수정일 자동 관리 기
         this.status = UserStatus.WITHDRAWN;
     }
 
+    // 관리자: 회원 정지
+    public void suspend() {
+        this.status = UserStatus.SUSPENDED;
+    }
+
+    // 관리자: 정지 해제
+    public void activate() {
+        this.status = UserStatus.ACTIVE;
+    }
+
 }

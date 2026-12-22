@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>회원 관리 | 모아다꾸 관리자</title>
+  <!--/* 상태 변경 PATCH 요청에 CSRF 토큰을 실어 보내기 위해 사용 (admin-users.js) */-->
+  <meta name="_csrf" th:if="${_csrf}" th:content="${_csrf.token}">
+  <meta name="_csrf_header" th:if="${_csrf}" th:content="${_csrf.headerName}">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+  <link rel="stylesheet" th:href="@{/css/admin.css}">
+</head>
+<body>
+<header th:replace="~{fragments/admin-header :: header('users')}"></header>
+
+<main class="admin-main">
+  <h1 class="page-title">회원 관리</h1>
+  <p class="breadcrumb">관리자 / 회원</p>
+
+  <section class="card">
+    <form class="search-bar" th:action="@{/admin/users}" method="get">
+      <input class="input" type="text" name="keyword" th:value="${keyword}" maxlength="50"
+             placeholder="회원 아이디 또는 닉네임" aria-label="검색어">
+      <select class="select" name="status" aria-label="회원 상태">
+        <option value="">전체 상태</option>
+        <option value="ACTIVE" th:selected="${status == 'ACTIVE'}">정상</option>
+        <option value="SUSPENDED" th:selected="${status == 'SUSPENDED'}">정지</option>
+        <option value="WITHDRAWN" th:selected="${status == 'WITHDRAWN'}">탈퇴</option>
+      </select>
+      <button class="btn btn--light" type="submit">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"
+             stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>
+        </svg>
+        검색
+      </button>
+    </form>
+
+    <table class="table">
+      <thead>
+      <tr>
+        <th>회원 번호</th><th>닉네임</th><th>아이디</th><th>가입일</th><th>현재 상태</th><th>관리</th>
+      </tr>
+      </thead>
+      <tbody>
+      <tr th:each="u : ${users.content}">
+        <td th:text="|M${#numbers.formatInteger(u.userId, 4)}|">M0051</td>
+        <td th:text="${u.nickname}">소담</td>
+        <td th:text="${u.loginId != null ? u.loginId : '카카오 가입'}">paper00</td>
+        <td th:text="${#temporals.format(u.createdAt, 'yyyy. MM. dd.')}">2026. 12. 17.</td>
+        <td th:switch="${u.status}">
+          <span th:case="'ACTIVE'" class="status-chip">정상</span>
+          <span th:case="'SUSPENDED'" class="status-chip status-chip--suspended">정지</span>
+          <span th:case="'WITHDRAWN'" class="status-chip status-chip--withdrawn">탈퇴</span>
+        </td>
+        <td>
+          <!--/* 탈퇴 회원·관리자 계정은 상태 변경 불가 */-->
+          <button class="btn btn--outline btn--sm js-status-open" type="button"
+                  th:unless="${u.status == 'WITHDRAWN' or u.role == 'ADMIN'}"
+                  th:data-user-id="${u.userId}"
+                  th:data-label="|${u.nickname} (${u.loginId != null ? u.loginId : '카카오 가입'})|"
+                  th:data-status="${u.status}">상태 변경</button>
+        </td>
+      </tr>
+      <tr th:if="${users.empty}">
+        <td class="table__empty" colspan="6">검색 결과가 없습니다.</td>
+      </tr>
+      </tbody>
+    </table>
+
+    <nav class="pagination" th:if="${users.totalPages > 1}" aria-label="페이지 이동">
+      <a th:if="${users.hasPrevious()}"
+         th:href="@{/admin/users(page=${users.number - 1}, keyword=${keyword}, status=${status})}">이전</a>
+      <span><span th:text="${users.number + 1}">1</span> / <span th:text="${users.totalPages}">1</span></span>
+      <a th:if="${users.hasNext()}"
+         th:href="@{/admin/users(page=${users.number + 1}, keyword=${keyword}, status=${status})}">다음</a>
+    </nav>
+  </section>
+</main>
+
+<!--/* 회원 상태 변경 모달 (FUNC-ADMIN-003) */-->
+<dialog class="modal" id="status-dialog" aria-labelledby="status-dialog-title">
+  <form class="modal__body" id="status-form" method="dialog">
+    <h2 class="modal__title" id="status-dialog-title">회원 상태 변경</h2>
+    <p class="modal__desc" id="status-target">닉네임 (아이디)</p>
+
+    <label class="field__label" for="status-select">변경할 상태</label>
+    <select class="select modal__select" id="status-select" name="status">
+      <option value="ACTIVE">정상</option>
+      <option value="SUSPENDED">정지</option>
+    </select>
+    <p class="modal__hint">정지된 회원은 로그인할 수 없고, 로그인 중이면 바로 로그아웃됩니다.</p>
+    <p class="modal__error" id="status-error" role="alert" hidden></p>
+
+    <div class="modal__actions">
+      <button class="btn btn--outline" type="button" id="status-cancel">취소</button>
+      <button class="btn btn--dark" type="submit" id="status-save">저장</button>
+    </div>
+  </form>
+</dialog>
+
+<script th:src="@{/js/admin-users.js}"></script>
+</body>
+</html>
