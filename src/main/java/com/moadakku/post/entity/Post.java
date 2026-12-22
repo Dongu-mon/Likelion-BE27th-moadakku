@@ -35,6 +35,10 @@ public class Post extends BaseEntity {
         this.content = content;
     }
 
+    public void delete() {
+        this.status = PostStatus.DELETED;
+    }
+
     public Post(User user, String content, PostStatus status) {
         this.user = user;
         this.content = content;

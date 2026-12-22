@@ -134,14 +134,7 @@ public class PostService {
         Post findPost = postRepository.findById(postId)
             .orElseThrow(() -> new IllegalArgumentException("게시글이 없습니다"));
         assertCanModify(findPost, userId);
-
-        List<PostImage> images = postImageRepository.findAllByPostIdOrderBySortOrderAscIdAsc(postId);
-        postImageRepository.deleteAllByPostId(postId);
-        postRepository.delete(findPost);
-
-        for (PostImage image : images) {
-            deleteImageFileQuietly(extractFileNameFromUrl(image.getImageUrl()));
-        }
+        findPost.delete();
     }
 
     @Transactional
