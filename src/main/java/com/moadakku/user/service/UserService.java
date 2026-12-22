@@ -134,6 +134,18 @@ public class UserService {
         }
     }
 
+    // 관리자 대시보드: 탈퇴 제외 전체 회원 수
+    @Transactional(readOnly = true)
+    public long countUsersExcludingWithdrawn() {
+        return userRepository.countByStatusNot(UserStatus.WITHDRAWN);
+    }
+
+    // 관리자 대시보드: 특정 시각 이후 가입 회원 수
+    @Transactional(readOnly = true)
+    public long countSignupsSince(LocalDateTime from) {
+        return userRepository.countByCreatedAtGreaterThanEqual(from);
+    }
+
     // 관리자 회원 목록 조회
     @Transactional(readOnly = true)
     public Page<User> searchUsers(String keyword, UserStatus status, Pageable pageable) {

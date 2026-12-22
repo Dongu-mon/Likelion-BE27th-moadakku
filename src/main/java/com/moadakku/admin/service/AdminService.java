@@ -4,29 +4,33 @@ package com.moadakku.admin.service;
 
 import com.moadakku.admin.dto.AdminDashboardResponse;
 import com.moadakku.admin.dto.AdminUserResponse;
+import com.moadakku.post.service.PostService;
 import com.moadakku.user.service.UserService;
 import com.moadakku.user.enums.UserStatus;
+import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.*;
 import org.springframework.stereotype.Service;
 
 import org.springframework.util.StringUtils;
 
+import java.time.LocalDate;
+
 
 @Service
+@RequiredArgsConstructor
 public class AdminService{
 
     private final UserService userService;
+    private final PostService postService;
 
-    public AdminService(UserService userService) {
-        this.userService = userService;
+    public AdminDashboardResponse getDashboard() {
+        long totalUsers = userService.countUsersExcludingWithdrawn();
+        long todaySignups = userService.countSignupsSince(LocalDate.now().atStartOfDay());
+        long totalPosts = postService.countPosts();
+        long activeSubscribers = 0; // TODO: 구독 기능 구현 후 연결 (2차)
+
+        return new AdminDashboardResponse(totalUsers, todaySignups, totalPosts, activeSubscribers);
     }
-
-    //TODO: 나중에 실제 값으로 교체, 구현
-    public AdminDashboardResponse getDashboard(){
-        return new AdminDashboardResponse(0,0,0,0);
-    }
-
-
     public Page<AdminUserResponse> getUsers(String keyword, String status, int page, int size) {
         Pageable pageable = PageRequest.of(
             Math.max(page, 0),

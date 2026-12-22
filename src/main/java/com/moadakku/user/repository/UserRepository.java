@@ -11,6 +11,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import jakarta.persistence.LockModeType;
 
+import java.time.LocalDateTime;
 import java.util.Optional;
 
 public interface UserRepository extends JpaRepository<User, Integer> {
@@ -27,6 +28,12 @@ public interface UserRepository extends JpaRepository<User, Integer> {
 
     boolean existsByEmail(String email);
     boolean existsByNickname(String nickname);
+
+    // 관리자 대시보드: 특정 상태(탈퇴 등)가 아닌 회원 수
+    long countByStatusNot(UserStatus status);
+
+    // 관리자 대시보드: 특정 시각 이후 가입한 회원 수
+    long countByCreatedAtGreaterThanEqual(LocalDateTime from);
 
     // 관리자 회원 목록: 키워드(아이디·닉네임) + 상태 검색, 페이징
     @Query("""
