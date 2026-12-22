@@ -31,13 +31,17 @@
   });
 })();
 
-// 버튼 하나로 프로필과 취향을 차례로 저장한다
+// 닉네임 중복 확인과 저장
 (() => {
   const profileForm = document.getElementById('profile-form');
   const preferenceForm = document.getElementById('preference-form');
   const nickname = document.getElementById('nickname');
+  const checkButton = document.getElementById('btnCheckNickname');
   const saveButton = document.getElementById('btnSave');
   const saveError = document.getElementById('save-error');
+
+  // 지금 쓰는 내 닉네임은 다시 확인하지 않아도 된다
+  let checkedNickname = nickname.dataset.current;
 
   const showNickname = (text, type) => {
     const message = document.getElementById('nickname-error');
@@ -48,6 +52,32 @@
   };
 
   nickname.addEventListener('input', () => showNickname('', ''));
+
+  checkButton.addEventListener('click', async () => {
+    const value = nickname.value.trim();
+    if (value.length < 2 || value.length > 20) {
+      showNickname('닉네임은 2~20자로 입력해 주세요.', 'error');
+      return;
+    }
+
+    checkButton.disabled = true;
+    try {
+      const response = await fetch(`${checkButton.dataset.url}?nickname=${encodeURIComponent(value)}`,
+        { headers: { Accept: 'application/json' } });
+      if (!response.ok) throw new Error(response.status);
+      const { available } = await response.json();
+
+      // 확인하는 동안 닉네임을 바꿨으면 결과를 버린다
+      if (nickname.value.trim() !== value) return;
+      if (available) checkedNickname = value;
+      else if (checkedNickname === value) checkedNickname = null;
+      showNickname(available ? '사용할 수 있는 닉네임이에요.' : '이미 사용 중인 닉네임입니다.', available ? 'ok' : 'error');
+    } catch (e) {
+      showNickname('확인에 실패했어요. 잠시 후 다시 시도해 주세요.', 'error');
+    } finally {
+      checkButton.disabled = false;
+    }
+  });
 
   // 폼 하나를 저장한다. 성공하면 서버가 다른 화면으로 보내고, 입력값이 잘못되면 오류가 담긴 화면을 돌려준다
   const submit = async (form, errorIds) => {
@@ -74,6 +104,12 @@
     if (saveButton.disabled) return;
     saveError.textContent = '';
     if (!profileForm.reportValidity() || !preferenceForm.reportValidity()) return;
+
+    if (nickname.value.trim() !== checkedNickname) {
+      showNickname('닉네임 중복 확인을 해주세요.', 'error');
+      nickname.focus();
+      return;
+    }
 
     saveButton.disabled = true;
     let profileSaved = false;

@@ -42,8 +42,13 @@
 
       <div class="field">
         <label class="field__label" for="nickname">닉네임 (2~20자)</label>
-        <input class="input" type="text" th:field="*{nickname}" th:errorclass="is-error"
-          required minlength="2" maxlength="20" autocomplete="off" aria-describedby="nickname-error">
+        <div class="field__row">
+          <input class="input" type="text" th:field="*{nickname}" th:errorclass="is-error"
+            required minlength="2" maxlength="20" autocomplete="off" aria-describedby="nickname-error"
+            th:attr="data-current=${profile?.nickname}">
+          <button type="button" class="btn btn--light" id="btnCheckNickname"
+            th:attr="data-url=@{/api/auth/nicknames/availability}">중복 확인</button>
+        </div>
         <p class="msg is-error" id="nickname-error" role="alert"
           th:text="${#fields.hasErrors('nickname')} ? ${#fields.errors('nickname')[0]}"></p>
       </div>
