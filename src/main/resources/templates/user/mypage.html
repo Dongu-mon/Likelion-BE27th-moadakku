@@ -49,13 +49,16 @@
     <!--/* 카카오로 가입한 회원은 연결을 해제할 수 없어서 버튼을 보여주지 않습니다. */-->
     <div class="account-row account-row--kakao" th:with="kakaoUser=${profile?.signupType?.name() == 'KAKAO'}">
       <span>카카오 계정</span>
-      <span class="account-row__state" th:if="${kakaoUser}">카카오로 가입한 계정</span>
+      <span class="account-row__state" th:if="${kakaoUser}">가입 계정은 해제할 수 없어요.</span>
       <th:block th:unless="${kakaoUser}">
         <form th:if="${profile?.kakaoLinked == true}" th:action="@{/users/me/kakao/unlink}" method="post">
           <span class="account-row__state">연결됨</span>
           <button type="submit" class="btn btn--light btn--sm">연결 해제</button>
         </form>
-        <a th:unless="${profile?.kakaoLinked == true}" class="btn btn--light btn--sm" th:href="@{/auth/kakao/link}">연결</a>
+        <span class="account-row__link" th:unless="${profile?.kakaoLinked == true}">
+          <span class="account-row__state">카카오 미연결</span>
+          <a class="btn btn--light btn--sm" th:href="@{/auth/kakao/link}">연결</a>
+        </span>
       </th:block>
     </div>
 

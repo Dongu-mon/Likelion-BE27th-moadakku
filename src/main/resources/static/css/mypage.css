@@ -14,7 +14,8 @@
 
 .account-row { display: flex; align-items: center; justify-content: space-between; min-height: 60px; }
 .account-row--kakao { margin-top: 20px; border-bottom: 1px solid var(--line); }
-.account-row form { display: flex; align-items: center; gap: 10px; }
+.account-row form, .account-row__link { display: flex; align-items: center; gap: 10px; }
+.account-row > span:first-child { flex: none; }
 .account-row .btn { min-width: 0; }
 .account-row__state { font-size: 13px; color: var(--ink-soft); }
 
