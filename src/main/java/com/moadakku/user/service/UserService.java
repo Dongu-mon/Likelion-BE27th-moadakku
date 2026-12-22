@@ -1,5 +1,6 @@
 package com.moadakku.user.service;
 
+import com.moadakku.common.security.PersistentLoginTokenService;
 import com.moadakku.user.dto.SignupRequestDto;
 import com.moadakku.user.entity.EmailVerification;
 import com.moadakku.user.entity.User;
@@ -28,6 +29,7 @@ public class UserService {
     private final EmailVerificationRepository emailVerificationRepository;
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
+    private final PersistentLoginTokenService persistentLoginTokenService;
 
 
     // 일반 회원가입
@@ -157,7 +159,7 @@ public class UserService {
     // 관리자: 회원 상태 변경 (정상 <-> 정지)
     @Transactional
     public User changeStatusByAdmin(Integer userId, UserStatus newStatus) {
-        User user = userRepository.findById(userId)
+        User user = userRepository.findByIdForUpdate(userId)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "회원을 찾을 수 없습니다."));
 
         if (user.getStatus() == UserStatus.WITHDRAWN || user.isAdmin()) {
@@ -166,7 +168,11 @@ public class UserService {
 
         switch (newStatus) {
             case ACTIVE -> user.activate();
-            case SUSPENDED -> user.suspend();
+            case SUSPENDED -> {
+                user.suspend();
+                // 정지 해제 후 이전 자동 로그인이 되살아나지 않도록 토큰 폐기
+                persistentLoginTokenService.revokeAll(userId);
+            }
             default -> throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "변경할 수 없는 상태입니다.");
         }
         return user;

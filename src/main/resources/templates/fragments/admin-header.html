@@ -16,7 +16,9 @@
     <nav class="admin-nav" aria-label="관리자 메뉴">
       <a th:href="@{/admin}" th:classappend="${active == 'dashboard'} ? 'is-active'">대시보드</a>
       <a th:href="@{/admin/users}" th:classappend="${active == 'users'} ? 'is-active'">회원 관리</a>
+      <!--/* 상품·태그 관리 화면이 생기면 주석 해제
       <a th:href="@{/admin/products}" th:classappend="${active == 'products'} ? 'is-active'">상품·태그</a>
+      */-->
     </nav>
 
     <div class="site-header__right">

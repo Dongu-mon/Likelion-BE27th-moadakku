@@ -1,5 +1,6 @@
 package com.moadakku.user.service;
 
+import com.moadakku.common.security.PersistentLoginTokenService;
 import com.moadakku.user.dto.SignupRequestDto;
 import com.moadakku.user.entity.EmailVerification;
 import com.moadakku.user.entity.User;
@@ -45,7 +46,8 @@ class UserServiceTest {
         userService = new UserService(
             emailVerificationRepository,
             userRepository,
-            passwordEncoder
+            passwordEncoder,
+            mock(PersistentLoginTokenService.class)
         );
     }
 
