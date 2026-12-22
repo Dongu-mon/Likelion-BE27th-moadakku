@@ -36,7 +36,9 @@
   likeBtn.addEventListener('click', async () => {
     likeBtn.disabled = true;
     try {
-      const res = await request(card.dataset.likeUrl, { method: 'POST' });
+      // 이미 눌렀으면 취소(DELETE), 아니면 등록(PUT)
+      const method = likeBtn.getAttribute('aria-pressed') === 'true' ? 'DELETE' : 'PUT';
+      const res = await request(card.dataset.likeUrl, { method });
       if (needLogin(res) || res.status === 403) { window.location.href = loginUrl; return; }
       if (!res.ok) throw new Error(res.status);
 
