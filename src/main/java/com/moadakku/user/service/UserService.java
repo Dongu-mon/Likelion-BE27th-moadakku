@@ -3,12 +3,15 @@ package com.moadakku.user.service;
 import com.moadakku.user.dto.SignupRequestDto;
 import com.moadakku.user.entity.EmailVerification;
 import com.moadakku.user.entity.User;
+import com.moadakku.user.enums.UserStatus;
 import com.moadakku.user.exception.SignupException;
 import com.moadakku.user.enums.SignupType;
 import com.moadakku.user.repository.EmailVerificationRepository;
 import com.moadakku.user.repository.UserRepository;
 import com.moadakku.user.enums.VerificationPurpose;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.transaction.annotation.Transactional;
@@ -129,6 +132,12 @@ public class UserService {
                 "이미 등록된 이메일입니다."
             );
         }
+    }
+
+    // 관리자 회원 목록 조회
+    @Transactional(readOnly = true)
+    public Page<User> searchUsers(String keyword, UserStatus status, Pageable pageable) {
+        return userRepository.searchUsers(keyword, status, pageable);
     }
 
 }

@@ -2,61 +2,73 @@
 <html lang="ko" xmlns:th="http://www.thymeleaf.org">
 <head>
   <meta charset="UTF-8">
-  <title>회원 관리</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>회원 관리 | 모아다꾸 관리자</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+  <link rel="stylesheet" th:href="@{/css/admin.css}">
 </head>
 <body>
 <header th:replace="~{fragments/admin-header :: header('users')}"></header>
 
-<main>
-  <h1>회원 관리</h1>
-  <p>관리자 / 회원</p>
+<main class="admin-main">
+  <h1 class="page-title">회원 관리</h1>
+  <p class="breadcrumb">관리자 / 회원</p>
 
-  <form th:action="@{/admin/users}" method="get">
-    <input type="text" name="keyword" th:value="${keyword}" maxlength="50"
-           placeholder="회원 아이디 또는 닉네임">
-    <select name="status">
-      <option value="">전체 상태</option>
-      <option value="ACTIVE" th:selected="${status == 'ACTIVE'}">정상</option>
-      <option value="SUSPENDED" th:selected="${status == 'SUSPENDED'}">정지</option>
-      <option value="WITHDRAWN" th:selected="${status == 'WITHDRAWN'}">탈퇴</option>
-    </select>
-    <button type="submit">검색</button>
-  </form>
+  <section class="card">
+    <form class="search-bar" th:action="@{/admin/users}" method="get">
+      <input class="input" type="text" name="keyword" th:value="${keyword}" maxlength="50"
+             placeholder="회원 아이디 또는 닉네임" aria-label="검색어">
+      <select class="select" name="status" aria-label="회원 상태">
+        <option value="">전체 상태</option>
+        <option value="ACTIVE" th:selected="${status == 'ACTIVE'}">정상</option>
+        <option value="SUSPENDED" th:selected="${status == 'SUSPENDED'}">정지</option>
+        <option value="WITHDRAWN" th:selected="${status == 'WITHDRAWN'}">탈퇴</option>
+      </select>
+      <button class="btn btn--light" type="submit">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"
+             stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>
+        </svg>
+        검색
+      </button>
+    </form>
 
-  <table>
-    <thead>
-    <tr>
-      <th>회원 번호</th><th>닉네임</th><th>아이디</th><th>가입일</th><th>현재 상태</th><th>관리</th>
-    </tr>
-    </thead>
-    <tbody>
-    <tr th:each="u : ${users.content}">
-      <td th:text="|M${#numbers.formatInteger(u.userId, 4)}|">M0051</td>
-      <td th:text="${u.nickname}">소담</td>
-      <td th:text="${u.loginId}">paper00</td>
-      <td th:text="${#temporals.format(u.createdAt, 'yyyy. MM. dd.')}">2026. 12. 17.</td>
-      <td th:switch="${u.status}">
-        <span th:case="'ACTIVE'">정상</span>
-        <span th:case="'SUSPENDED'">정지</span>
-        <span th:case="'WITHDRAWN'">탈퇴</span>
-      </td>
-      <td>
-        <button type="button" th:unless="${u.status == 'WITHDRAWN'}">상태 변경</button>
-      </td>
-    </tr>
-    <tr th:if="${users.empty}">
-      <td colspan="6">검색 결과가 없습니다.</td>
-    </tr>
-    </tbody>
-  </table>
+    <table class="table">
+      <thead>
+      <tr>
+        <th>회원 번호</th><th>닉네임</th><th>아이디</th><th>가입일</th><th>현재 상태</th><th>관리</th>
+      </tr>
+      </thead>
+      <tbody>
+      <tr th:each="u : ${users.content}">
+        <td th:text="|M${#numbers.formatInteger(u.userId, 4)}|">M0051</td>
+        <td th:text="${u.nickname}">소담</td>
+        <td th:text="${u.loginId}">paper00</td>
+        <td th:text="${#temporals.format(u.createdAt, 'yyyy. MM. dd.')}">2026. 12. 17.</td>
+        <td th:switch="${u.status}">
+          <span th:case="'ACTIVE'" class="status-chip">정상</span>
+          <span th:case="'SUSPENDED'" class="status-chip status-chip--suspended">정지</span>
+          <span th:case="'WITHDRAWN'" class="status-chip status-chip--withdrawn">탈퇴</span>
+        </td>
+        <td>
+          <button class="btn btn--outline btn--sm" type="button"
+                  th:unless="${u.status == 'WITHDRAWN'}">상태 변경</button>
+        </td>
+      </tr>
+      <tr th:if="${users.empty}">
+        <td class="table__empty" colspan="6">검색 결과가 없습니다.</td>
+      </tr>
+      </tbody>
+    </table>
 
-  <div>
-    <a th:if="${users.hasPrevious()}"
-       th:href="@{/admin/users(page=${users.number - 1}, keyword=${keyword}, status=${status})}">이전</a>
-    <span th:text="${users.number + 1}">1</span> / <span th:text="${users.totalPages}">1</span>
-    <a th:if="${users.hasNext()}"
-       th:href="@{/admin/users(page=${users.number + 1}, keyword=${keyword}, status=${status})}">다음</a>
-  </div>
+    <nav class="pagination" th:if="${users.totalPages > 1}" aria-label="페이지 이동">
+      <a th:if="${users.hasPrevious()}"
+         th:href="@{/admin/users(page=${users.number - 1}, keyword=${keyword}, status=${status})}">이전</a>
+      <span><span th:text="${users.number + 1}">1</span> / <span th:text="${users.totalPages}">1</span></span>
+      <a th:if="${users.hasNext()}"
+         th:href="@{/admin/users(page=${users.number + 1}, keyword=${keyword}, status=${status})}">다음</a>
+    </nav>
+  </section>
 </main>
 </body>
 </html>
