@@ -131,8 +131,8 @@
   // 큰 미리보기 영역을 눌러도 사진을 추가할 수 있게
   el.preview.addEventListener('click', () => { if (!items.length) el.btnAdd.click(); });
 
-  // 태그 기능은 서버 연동 전: 안내만 표시
-  [el.btnAiTag, el.btnEditTag].forEach((b) => b.addEventListener('click', () => {
+  // 태그 기능은 서버 연동 전: 안내만 표시 (지금은 화면에서 태그 칸을 숨겨 버튼이 없다)
+  [el.btnAiTag, el.btnEditTag].filter(Boolean).forEach((b) => b.addEventListener('click', () => {
     el.tagMsg.textContent = '태그 기능은 준비 중이에요.';
   }));
 
