@@ -1,7 +1,10 @@
 package com.moadakku.user.controller;
 
 import com.moadakku.common.security.EmailVerificationSecurityConfig;
+import com.moadakku.common.security.KakaoAuthenticationFailureHandler;
+import com.moadakku.common.security.KakaoAuthenticationSuccessHandler;
 import com.moadakku.user.dto.SignupRequestDto;
+import com.moadakku.user.service.PreferenceService;
 import com.moadakku.user.service.UserService;
 
 import org.junit.jupiter.api.DisplayName;
@@ -36,6 +39,15 @@ class SignupSecurityTest {
 
     @MockitoBean
     private UserService userService;
+
+    @MockitoBean
+    private PreferenceService preferenceService;
+
+    @MockitoBean
+    private KakaoAuthenticationSuccessHandler kakaoAuthenticationSuccessHandler;
+
+    @MockitoBean
+    private KakaoAuthenticationFailureHandler kakaoAuthenticationFailureHandler;
 
     @Test
     @DisplayName("비로그인 사용자는 유효한 CSRF 토큰으로 회원가입할 수 있다")

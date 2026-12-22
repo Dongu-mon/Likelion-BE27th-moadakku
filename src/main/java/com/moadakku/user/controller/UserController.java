@@ -1,6 +1,7 @@
 package com.moadakku.user.controller;
 
 import com.moadakku.user.dto.SignupRequestDto;
+import com.moadakku.user.service.PreferenceService;
 import com.moadakku.user.service.UserService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -8,6 +9,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -19,9 +21,11 @@ import java.net.URI;
 public class UserController {
 
     private final UserService userService;
+    private final PreferenceService preferenceService;
 
     @GetMapping("/auth/signup")
-    public String signupPage() {
+    public String signupPage(Model model) {
+        model.addAttribute("preferenceOptions", preferenceService.getOptions());
         return "user/signup";
     }
 
