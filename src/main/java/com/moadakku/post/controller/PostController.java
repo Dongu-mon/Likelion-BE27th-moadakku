@@ -37,7 +37,7 @@ public class PostController {
                            Model model) {
         Page<PostSummaryDto> posts = postService.getPostSummaries(page);
         model.addAttribute("posts", posts);
-        return "post/list";
+        return "redirect:/";
     }
 
     @GetMapping("/posts/me")
@@ -70,7 +70,7 @@ public class PostController {
     @PostMapping("/posts")
     public String createPost(@ModelAttribute PostRequestDto dto, Authentication authentication) {
         postService.createPost(requireUserId(authentication), dto);
-        return "redirect:/posts";
+        return "redirect:/";
     }
 
     @PostMapping("/posts/{postId}/edit")
@@ -78,13 +78,13 @@ public class PostController {
                              @ModelAttribute PostRequestDto dto,
                              Authentication authentication) {
         postService.updatePost(postId, requireUserId(authentication), dto);
-        return "post/update";
+        return "redirect:/posts/" + postId;
     }
 
     @PostMapping("/posts/{postId}/delete")
     public String deletePost(@PathVariable Integer postId, Authentication authentication) {
         postService.deletePost(postId, requireUserId(authentication));
-        return "post/delete";
+        return "redirect:/";
     }
 
     @PostMapping("/posts/{postId}/like")

@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <!--/* 좋아요 요청(fetch)에 CSRF 토큰을 실어 보냅니다. */-->
+    <meta name="_csrf" th:if="${_csrf}" th:content="${_csrf.token}">
+    <meta name="_csrf_header" th:if="${_csrf}" th:content="${_csrf.headerName}">
+    <title>작품 상세 | 모아다꾸</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+    <link rel="stylesheet" th:href="@{/css/auth.css}">
+    <link rel="stylesheet" th:href="@{/css/post-detail.css}">
+</head>
+<body>
+<div th:replace="~{fragments/header :: header('user')}"></div>
+
+<main class="detail">
+    <a class="detail__back" th:href="@{/}">← 전체 작품</a>
+
+    <article class="detail-card" th:attr="data-post-id=${post.id}, data-like-url=@{/posts/{id}/like(id=${post.id})}, data-login-url=@{/auth/login}">
+        <header class="detail-card__head">
+            <span class="avatar" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor"
+                     stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="8" r="4"/><path d="M5 20c0-3.9 3.1-6 7-6s7 2.1 7 6"/>
+                </svg>
+            </span>
+            <strong class="detail-card__author" th:text="${post.authorNickname}">작성자 닉네임</strong>
+            <span class="detail-card__time" th:text="${post.timeAgo}">3분 전</span>
+        </header>
+
+        <!--/* 사진: 큰 사진 하나 + 아래 썸네일(여러 장일 때). 썸네일을 누르면 큰 사진이 바뀝니다. */-->
+        <div class="gallery">
+            <div class="gallery__main">
+                <img id="galleryMain" th:if="${!post.images.isEmpty()}"
+                     th:src="@{${post.images[0].imageUrl}}" alt="작품 사진">
+                <span class="gallery__empty" th:if="${post.images.isEmpty()}">사진이 없어요</span>
+                <span class="gallery__badge" id="galleryBadge" th:if="${post.images.size() > 1}"
+                      th:text="|1 / ${post.images.size()}|">1 / 3</span>
+            </div>
+            <ul class="gallery__thumbs" th:if="${post.images.size() > 1}">
+                <li th:each="img, stat : ${post.images}">
+                    <button type="button" class="gallery__thumb" th:classappend="${stat.first} ? 'is-selected'"
+                            th:attr="data-src=@{${img.imageUrl}}, data-index=${stat.index}"
+                            th:aria-label="|${stat.count}번째 사진 보기|">
+                        <img th:src="@{${img.imageUrl}}" alt="" loading="lazy">
+                    </button>
+                </li>
+            </ul>
+        </div>
+
+        <div class="detail-card__actions">
+            <button type="button" id="btnLike" class="like-btn" th:classappend="${post.liked} ? 'is-liked'"
+                    th:attr="aria-pressed=${post.liked}">
+                <svg viewBox="0 0 24 24" width="22" height="22" stroke="currentColor"
+                     stroke-width="1.8" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M12 20S3.5 15 3.5 9A4.5 4.5 0 0 1 12 7a4.5 4.5 0 0 1 8.5 2c0 6-8.5 11-8.5 11z"/>
+                </svg>
+                <span class="visually-hidden">좋아요</span>
+                <span id="likeCount" th:text="${post.likeCount}">0</span>
+            </button>
+
+            <!--/* 작성자 본인에게만 삭제 버튼이 보입니다. */-->
+            <form th:if="${post.owner}" th:action="@{/posts/{id}/delete(id=${post.id})}" method="post"
+                  id="deleteForm" class="detail-card__delete">
+                <button type="submit" class="btn btn--light btn--sm">삭제</button>
+            </form>
+        </div>
+
+        <p class="detail-card__content" th:text="${post.content}">작품 내용</p>
+    </article>
+</main>
+
+<script th:src="@{/js/post-detail.js}"></script>
+</body>
+</html>

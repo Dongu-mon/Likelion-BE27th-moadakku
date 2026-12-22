@@ -2,27 +2,69 @@ package com.moadakku.post.dto;
 
 import com.moadakku.post.entity.Post;
 
+import java.time.Duration;
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 
 public class PostSummaryDto {
-    private Integer id;
-    private String content;
-    private String thumbnailUrl;
-    private LocalDateTime createdAt;
 
-    public PostSummaryDto(Integer id, String content, String thumbnailUrl, LocalDateTime createdAt) {
+    private static final DateTimeFormatter DATE_FORMAT = DateTimeFormatter.ofPattern("yyyy. M. d.");
+
+    private final Integer id;
+    private final String content;
+    private final String thumbnailUrl;     // 대표 이미지(sortOrder 가 가장 작은 사진), 없으면 null
+    private final String authorNickname;
+    private final LocalDateTime createdAt;
+    private final String timeAgo;          // "방금 전", "3분 전", "2시간 전", "3일 전", "2026. 12. 22."
+    private final long likeCount;
+    private final long commentCount;
+
+    public PostSummaryDto(Integer id, String content, String thumbnailUrl, String authorNickname,
+                          LocalDateTime createdAt, long likeCount, long commentCount) {
         this.id = id;
         this.content = content;
         this.thumbnailUrl = thumbnailUrl;
+        this.authorNickname = authorNickname;
         this.createdAt = createdAt;
+        this.timeAgo = toTimeAgo(createdAt);
+        this.likeCount = likeCount;
+        this.commentCount = commentCount;
     }
 
-    public static PostSummaryDto from(Post post, String thumbnailUrl) {
+    public static PostSummaryDto from(Post post, String thumbnailUrl, long likeCount, long commentCount) {
+        String nickname = post.getUser() != null ? post.getUser().getNickname() : "알 수 없음";
         return new PostSummaryDto(
             post.getId(),
             post.getContent(),
             thumbnailUrl,
-            post.getCreatedAt()
+            nickname,
+            post.getCreatedAt(),
+            likeCount,
+            commentCount
         );
     }
+
+    private static String toTimeAgo(LocalDateTime createdAt) {
+        if (createdAt == null) {
+            return "";
+        }
+        Duration d = Duration.between(createdAt, LocalDateTime.now());
+        long minutes = d.toMinutes();
+        if (minutes < 1) return "방금 전";
+        if (minutes < 60) return minutes + "분 전";
+        long hours = d.toHours();
+        if (hours < 24) return hours + "시간 전";
+        long days = d.toDays();
+        if (days < 7) return days + "일 전";
+        return createdAt.format(DATE_FORMAT);
+    }
+
+    public Integer getId() { return id; }
+    public String getContent() { return content; }
+    public String getThumbnailUrl() { return thumbnailUrl; }
+    public String getAuthorNickname() { return authorNickname; }
+    public LocalDateTime getCreatedAt() { return createdAt; }
+    public String getTimeAgo() { return timeAgo; }
+    public long getLikeCount() { return likeCount; }
+    public long getCommentCount() { return commentCount; }
 }
