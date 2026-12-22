@@ -30,7 +30,7 @@ public class CommentController {
     }
 
     @PostMapping("/posts/{postId}/comments")
-    public ResponseEntity<Void> createComment(
+    public ResponseEntity<CommentCreateResponseDto> createComment(
         @PathVariable
         Integer postId,
         @Valid
@@ -42,14 +42,13 @@ public class CommentController {
 
         Integer userId = user.getUserId();
 
-        commentService.createComment(postId, dto, userId);
-
-        return ResponseEntity.status(HttpStatus.CREATED).build();
-
+        Comment savedComment = commentService.createComment(postId, dto, userId);
+        return ResponseEntity.status(HttpStatus.CREATED)
+            .body(CommentCreateResponseDto.from(savedComment));
     }
 
     @PostMapping("/comments/{parentId}/replies")
-    public ResponseEntity<Void> createReply(
+    public ResponseEntity<ReplyResponseDto> createReply(
         @PathVariable
         Integer parentId,
         @Valid
@@ -59,9 +58,9 @@ public class CommentController {
         UserPrincipal user
     ) {
         Integer userId = user.getUserId();
-        commentService.createReply(parentId, dto, userId);
-
-        return ResponseEntity.status(HttpStatus.CREATED).build();
+        Comment savedReply = commentService.createReply(parentId, dto, userId);
+        return ResponseEntity.status(HttpStatus.CREATED)
+            .body(ReplyResponseDto.from(savedReply));
     }
 
     @DeleteMapping("/comments/{commentId}")
@@ -92,7 +91,7 @@ public class CommentController {
     }
 
     @PatchMapping("/comments/{commentId}")
-    public ResponseEntity<Void> updateComment(
+    public ResponseEntity<CommentUpdateResponseDto> updateComment(
         @PathVariable
         Integer commentId,
         @Valid
@@ -102,12 +101,12 @@ public class CommentController {
         UserPrincipal user
     ) {
         Integer userId = user.getUserId();
-        commentService.updateComment(commentId, dto, userId);
-        return ResponseEntity.ok().build();
+        Comment comment = commentService.updateComment(commentId, dto, userId);
+        return ResponseEntity.ok(CommentUpdateResponseDto.from(comment));
     }
 
     @PatchMapping("/replies/{replyId}")
-    public ResponseEntity<Void> updateReply(
+    public ResponseEntity<ReplyUpdateResponseDto> updateReply(
         @PathVariable
         Integer replyId,
         @Valid
@@ -117,12 +116,12 @@ public class CommentController {
         UserPrincipal user
     ) {
         Integer userId = user.getUserId();
-        commentService.updateComment(replyId, dto, userId);
-        return ResponseEntity.ok().build();
+        Comment reply = commentService.updateComment(replyId, dto, userId);
+        return ResponseEntity.ok(ReplyUpdateResponseDto.from(reply));
     }
 
     @GetMapping("/posts/{postId}/comments")
-    public ResponseEntity<Page<CommentResponseDto>> getComments(
+    public ResponseEntity<PageResponseDto<CommentResponseDto>> getComments(
         @PathVariable
         Integer postId,
         @RequestParam(defaultValue = "0")
@@ -146,12 +145,12 @@ public class CommentController {
                 .from(comment, CommentAuthorResponseDto
                     .from(comment.getUser()), replyCountMap.getOrDefault(comment.getId(), 0L)));
 
-        return ResponseEntity.ok(response);
+        return ResponseEntity.ok(PageResponseDto.from(response));
 
     }
 
     @GetMapping("/comments/{parentId}/replies")
-    public ResponseEntity<Page<ReplyResponseDto>> getReplies(
+    public ResponseEntity<PageResponseDto<ReplyResponseDto>> getReplies(
         @PathVariable
         Integer parentId,
         @RequestParam(defaultValue = "0")
@@ -162,11 +161,8 @@ public class CommentController {
         Pageable pageable = PageRequest.of(page, size);
         Page<Comment> replyPage = commentService.getReplies(parentId, pageable);
 
-        Page<ReplyResponseDto> response = replyPage
-            .map(reply -> ReplyResponseDto
-                .from(reply, CommentAuthorResponseDto.from((reply.getUser()))));
-
-        return ResponseEntity.ok(response);
+        Page<ReplyResponseDto> response = replyPage.map(ReplyResponseDto::from);
+        return ResponseEntity.ok(PageResponseDto.from(response));
 
     }
 

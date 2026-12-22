@@ -78,13 +78,13 @@ public class CommentService {
     }
 
     @Transactional
-    public void updateComment(Integer commentId, CommentUpdateRequestDto dto, Integer userId) {
+    public Comment updateComment(Integer commentId, CommentUpdateRequestDto dto, Integer userId) {
         Comment comment = getActiveComment(commentId);
 
         validateLoginUser(comment, userId);
 
-
         comment.edit(dto.getContent());
+        return comment;
     }
 
     @Transactional
