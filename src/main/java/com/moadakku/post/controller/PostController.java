@@ -22,8 +22,6 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.nio.charset.StandardCharsets;
 
-import java.nio.charset.StandardCharsets;
-
 @Controller
 public class PostController {
 
@@ -34,7 +32,7 @@ public class PostController {
     }
 
     @GetMapping("/posts")
-    public String getPosts(){
+    public String getPosts() {
         return "redirect:/";
     }
 
@@ -133,8 +131,8 @@ public class PostController {
     // 로그인 선택: 비로그인이면 null
     private Integer findUserId(Authentication authentication) {
         if (authentication != null
-                && authentication.isAuthenticated()
-                && authentication.getPrincipal() instanceof UserPrincipal principal) {
+            && authentication.isAuthenticated()
+            && authentication.getPrincipal() instanceof UserPrincipal principal) {
             return principal.getUserId();
         }
         return null;
