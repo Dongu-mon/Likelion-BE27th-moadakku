@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${profile.nickname} + ' | 모아다꾸'">프로필 | 모아다꾸</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+    <link rel="stylesheet" th:href="@{/css/auth.css}">
+    <link rel="stylesheet" th:href="@{/css/home.css}">
+    <link rel="stylesheet" th:href="@{/css/profile.css}">
+</head>
+<body>
+<div th:replace="~{fragments/header :: header('user')}"></div>
+
+<main class="profile">
+    <!--/* 왼쪽: 프로필 정보 + 팔로우 버튼 */-->
+    <aside class="profile__side" aria-label="회원 정보">
+        <div class="profile__avatar">
+            <img th:if="${profile.profileImageUrl != null and !profile.profileImageUrl.isBlank()}"
+                 th:src="@{${profile.profileImageUrl}}" th:alt="|${profile.nickname}님의 프로필 사진|">
+            <svg th:unless="${profile.profileImageUrl != null and !profile.profileImageUrl.isBlank()}"
+                 viewBox="0 0 24 24" width="44" height="44" fill="none" stroke="currentColor"
+                 stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="8" r="4"/><path d="M5 20c0-3.9 3.1-6 7-6s7 2.1 7 6"/>
+            </svg>
+        </div>
+
+        <h1 class="profile__nickname" th:text="${profile.nickname}">닉네임</h1>
+        <p class="profile__bio" th:if="${profile.bio != null and !profile.bio.isBlank()}" th:text="${profile.bio}">소개글</p>
+
+        <!--/* 팔로워/팔로잉 숫자는 팔로우 기능을 만들 때 실제 값으로 바꿉니다. (지금은 자리 표시) */-->
+        <dl class="profile__stats">
+            <div><dt>팔로워</dt><dd>0</dd></div>
+            <div><dt>팔로잉</dt><dd>0</dd></div>
+        </dl>
+
+        <!--/* 다른 회원이면 팔로우 버튼, 내 프로필이면 내 작품 보기 */-->
+        <!--/* 모양만 있는 버튼입니다. 팔로우 기능은 화면이 완성된 뒤에 연결합니다. */-->
+        <button type="button" class="profile__follow" th:unless="${profile.me}">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"
+                 stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="10" cy="8" r="3.5"/><path d="M3.5 20c0-3.3 2.9-5.5 6.5-5.5S16.5 16.7 16.5 20"/><path d="M19 8v6M16 11h6"/>
+            </svg>
+            <span>팔로우</span>
+        </button>
+
+        <a class="profile__follow profile__follow--ghost" th:if="${profile.me}" th:href="@{/posts/me}">내 작품 관리</a>
+
+        <!--/* 채팅 · 회원 차단 · 선호 색상/테마 영역은 해당 기능이 완성되면 여기에 추가합니다. */-->
+    </aside>
+
+    <!--/* 오른쪽: 이 회원의 작품 */-->
+    <section class="profile__main" aria-label="작품 목록">
+        <h2 class="profile__title" th:text="|${profile.nickname}의 작품|">작품</h2>
+        <p class="profile__count" th:text="|작품 ${posts.totalElements}개|">작품 0개</p>
+
+        <ul class="grid" th:unless="${posts.isEmpty()}">
+            <li class="grid__item" th:each="post : ${posts}">
+                <a class="grid__photo" th:href="@{/posts/{id}(id=${post.id})}" th:aria-label="|${post.authorNickname}님의 작품 보기|">
+                    <img th:if="${post.thumbnailUrl != null}" th:src="@{${post.thumbnailUrl}}"
+                         th:alt="|${post.authorNickname}님의 작품 사진|" loading="lazy">
+                    <svg th:unless="${post.thumbnailUrl != null}" viewBox="0 0 24 24" width="30" height="30" fill="none"
+                         stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" aria-hidden="true">
+                        <rect x="3.5" y="4.5" width="17" height="15" rx="2"/><circle cx="9" cy="10" r="1.5"/><path d="M4 17l5-4 4 3 3-2 4 3"/>
+                    </svg>
+                </a>
+                <div class="grid__meta">
+                    <span class="grid__content" th:text="${post.content}">작품 내용</span>
+                    <span class="grid__like">
+                        <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor"
+                             stroke-width="1.8" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M12 20S3.5 15 3.5 9A4.5 4.5 0 0 1 12 7a4.5 4.5 0 0 1 8.5 2c0 6-8.5 11-8.5 11z"/>
+                        </svg>
+                        <span class="visually-hidden">좋아요</span>
+                        <span th:text="${post.likeCount}">0</span>
+                    </span>
+                </div>
+            </li>
+        </ul>
+
+        <p class="profile__empty" th:if="${posts.isEmpty()}">아직 등록한 작품이 없어요.</p>
+
+        <nav class="profile__pager" th:if="${posts.totalPages > 1}" aria-label="페이지 이동">
+            <a th:if="${posts.hasPrevious()}" th:href="@{/profile/{id}(id=${profile.id}, page=${posts.number - 1})}">이전</a>
+            <span th:text="|${posts.number + 1} / ${posts.totalPages}|">1 / 1</span>
+            <a th:if="${posts.hasNext()}" th:href="@{/profile/{id}(id=${profile.id}, page=${posts.number + 1})}">다음</a>
+        </nav>
+    </section>
+</main>
+
+</body>
+</html>

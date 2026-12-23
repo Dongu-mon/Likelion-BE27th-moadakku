@@ -12,6 +12,7 @@ public class PostSummaryDto {
 
     private final Integer id;
     private final String content;
+    private final Integer authorId;         // 작성자 회원 id (프로필 화면 이동용)
     private final String thumbnailUrl;     // 대표 이미지(sortOrder 가 가장 작은 사진), 없으면 null
     private final String authorNickname;
     private final LocalDateTime createdAt;
@@ -20,10 +21,11 @@ public class PostSummaryDto {
     private final long commentCount;
     private final boolean liked;          // 로그인한 사람이 좋아요를 눌렀는지(비로그인이면 false)
 
-    public PostSummaryDto(Integer id, String content, String thumbnailUrl, String authorNickname,
+    public PostSummaryDto(Integer id, String content, Integer authorId, String thumbnailUrl, String authorNickname,
                           LocalDateTime createdAt, long likeCount, long commentCount, boolean liked) {
         this.id = id;
         this.content = content;
+        this.authorId = authorId;
         this.thumbnailUrl = thumbnailUrl;
         this.authorNickname = authorNickname;
         this.createdAt = createdAt;
@@ -35,9 +37,11 @@ public class PostSummaryDto {
 
     public static PostSummaryDto from(Post post, String thumbnailUrl, long likeCount, long commentCount, boolean liked) {
         String nickname = post.getUser() != null ? post.getUser().getNickname() : "알 수 없음";
+        Integer authorId = post.getUser() != null ? post.getUser().getId() : null;
         return new PostSummaryDto(
             post.getId(),
             post.getContent(),
+            authorId,
             thumbnailUrl,
             nickname,
             post.getCreatedAt(),
@@ -64,6 +68,7 @@ public class PostSummaryDto {
 
     public Integer getId() { return id; }
     public String getContent() { return content; }
+    public Integer getAuthorId() {return authorId;}
     public String getThumbnailUrl() { return thumbnailUrl; }
     public String getAuthorNickname() { return authorNickname; }
     public LocalDateTime getCreatedAt() { return createdAt; }
