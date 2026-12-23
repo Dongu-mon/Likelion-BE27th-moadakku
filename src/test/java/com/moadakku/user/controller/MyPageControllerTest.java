@@ -114,7 +114,7 @@ class MyPageControllerTest {
         when(myPageService.getMyPage(1))
             .thenReturn(new MyPageResponse("sodam", null, null, SignupType.NORMAL, false, null, null));
         PostSummaryDto post = new PostSummaryDto(
-            7, "봄 다이어리", "/uploads/posts/a.png", "sodam", LocalDateTime.now(), 3, 0, false);
+            7, "봄 다이어리", null,"/uploads/posts/a.png", "sodam", LocalDateTime.now(), 3, 0, false);
         when(postService.getMyPostSummaries(1, 1))
             .thenReturn(new PageImpl<>(List.of(post), PageRequest.of(1, 20), 21));
 
