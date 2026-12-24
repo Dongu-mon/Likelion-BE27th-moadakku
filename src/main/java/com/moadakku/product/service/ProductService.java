@@ -1,0 +1,130 @@
+package com.moadakku.product.service;
+
+import com.moadakku.color.entity.Color;
+import com.moadakku.color.repository.ColorRepository;
+import com.moadakku.product.dto.ProductColorResponseDto;
+import com.moadakku.product.dto.ProductDetailResponseDto;
+import com.moadakku.product.dto.ProductResponseDto;
+import com.moadakku.product.dto.UsageHistoryResponseDto;
+import com.moadakku.product.entity.Product;
+import com.moadakku.product.entity.ProductColor;
+import com.moadakku.product.entity.UserProduct;
+import com.moadakku.product.enums.ProductCategory;
+import com.moadakku.product.enums.ProductSource;
+import com.moadakku.product.enums.ProductStatus;
+import com.moadakku.product.enums.UserProductStatus;
+import com.moadakku.product.repository.ProductColorRepository;
+import com.moadakku.product.repository.ProductRepository;
+import com.moadakku.product.repository.ProductThemeRepository;
+import com.moadakku.product.repository.UsageRecordProductRepository;
+import com.moadakku.product.repository.UserProductRepository;
+import com.moadakku.theme.entity.Theme;
+import com.moadakku.theme.repository.ThemeRepository;
+import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Limit;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
+
+import java.util.Comparator;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
+
+@Service
+@RequiredArgsConstructor
+@Transactional(readOnly = true)
+public class ProductService {
+
+    private static final int PAGE_SIZE = 20;
+    private static final int USAGE_HISTORY_SIZE = 5;
+
+    private final ProductRepository productRepository;
+    private final UserProductRepository userProductRepository;
+    private final ProductColorRepository productColorRepository;
+    private final ProductThemeRepository productThemeRepository;
+    private final ColorRepository colorRepository;
+    private final ThemeRepository themeRepository;
+    private final UsageRecordProductRepository usageRecordProductRepository;
+
+    // 내 문구함 조회
+    public Page<ProductResponseDto> getUserProducts(Integer userId, UserProductStatus status, String keyword,
+                                                    ProductCategory category, Integer colorId, Integer themeId, int page) {
+        return userProductRepository.searchUserProduct(
+            userId, status, keyword.trim(), category, colorId, themeId, pageable(page));
+    }
+
+    // 내 문구함의 상태별 개수
+    public long countUserProducts(Integer userId, UserProductStatus status) {
+        return userProductRepository.countByUserIdAndStatus(userId, status);
+    }
+
+    // 전체 문구 검색. 숨긴 문구와 회원이 직접 등록한 문구는 나오지 않는다
+    // available이 true면 등록 가능한 문구만, userProductStatus가 있으면 내 문구함에서 그 상태인 문구만 찾는다
+    public Page<ProductResponseDto> searchProducts(Integer userId, boolean available, UserProductStatus userProductStatus,
+                                                   String keyword, ProductCategory category,
+                                                   Integer colorId, Integer themeId, int page) {
+        return productRepository.searchProduct(
+            userId, ProductStatus.ACTIVE, ProductSource.USER, available, userProductStatus,
+            keyword.trim(), category, colorId, themeId, pageable(page));
+    }
+
+    // 문구 상세 조회
+    public ProductDetailResponseDto getProduct(Integer productId, Integer userId) {
+        Product product = productRepository.findById(productId).orElseThrow(this::productNotFound);
+
+        // 문구함에서 삭제한 문구는 없는 것으로 본다
+        UserProduct userProduct = userProductRepository.findByUserIdAndProductId(userId, productId)
+            .filter(found -> found.getStatus() != UserProductStatus.DELETED)
+            .orElse(null);
+
+        // 숨긴 문구와 회원이 직접 등록한 문구는 내 문구함에 있을 때만 볼 수 있다
+        if (!product.isSearchable() && userProduct == null) {
+            throw productNotFound();
+        }
+
+        List<UsageHistoryResponseDto> usages = userProduct == null ? List.of()
+            : usageRecordProductRepository.findHistory(userProduct.getId(), Limit.of(USAGE_HISTORY_SIZE));
+
+        return ProductDetailResponseDto.of(
+            product, userProduct, getColors(productId), getThemeName(productId), usages);
+    }
+
+    // 문구의 색상 ID로 색상 이름을 찾아 합친다. 대표 색상이 먼저 나온다
+    private List<ProductColorResponseDto> getColors(Integer productId) {
+        List<ProductColor> productColors = productColorRepository.findAllByProductId(productId);
+        List<Integer> colorIds = productColors.stream().map(ProductColor::getColorId).toList();
+        Map<Integer, String> colorNames = colorRepository.findAllById(colorIds).stream()
+            .collect(Collectors.toMap(Color::getId, Color::getName));
+
+        return productColors.stream()
+            .sorted(Comparator.comparing(ProductColor::getProductColorType)
+                .thenComparing(ProductColor::getColorRatio, Comparator.reverseOrder()))
+            .map(productColor -> new ProductColorResponseDto(
+                colorNames.get(productColor.getColorId()), productColor.getColorRatio()))
+            .toList();
+    }
+
+    // 문구의 테마 이름. 테마가 없으면 null
+    private String getThemeName(Integer productId) {
+        return productThemeRepository.findAllByProductId(productId).stream()
+            .findFirst()
+            .flatMap(productTheme -> themeRepository.findById(productTheme.getThemeId()))
+            .map(Theme::getName)
+            .orElse(null);
+    }
+
+    // 최근에 등록된 순서로 한 페이지씩 조회
+    private Pageable pageable(int page) {
+        return PageRequest.of(Math.max(page, 0), PAGE_SIZE, Sort.by(Sort.Direction.DESC, "id"));
+    }
+
+    private ResponseStatusException productNotFound() {
+        return new ResponseStatusException(HttpStatus.NOT_FOUND, "문구를 찾을 수 없습니다.");
+    }
+}
