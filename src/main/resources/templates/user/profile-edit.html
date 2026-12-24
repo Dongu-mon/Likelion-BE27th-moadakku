@@ -74,8 +74,9 @@
       <p class="msg is-error" id="save-error" role="alert"></p>
       <div class="profile-edit__actions">
         <a class="btn btn--light" th:href="@{/users/me}" th:unless="${preferenceRequired}">취소</a>
+        <!--/* 가입하고 처음 취향을 고른 회원은 홈으로, 나머지는 마이페이지로 이동합니다. */-->
         <button type="submit" class="btn btn--dark" id="btnSave" form="profile-form"
-          th:attr="data-next=@{/users/me}">변경 사항 저장</button>
+          th:attr="data-next=${preferenceRequired} ? @{/} : @{/users/me}">변경 사항 저장</button>
       </div>
     </form>
   </div>
