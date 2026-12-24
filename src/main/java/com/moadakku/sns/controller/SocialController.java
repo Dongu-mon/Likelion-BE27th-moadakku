@@ -2,26 +2,27 @@ package com.moadakku.sns.controller;
 
 import com.moadakku.common.security.UserPrincipal;
 import com.moadakku.sns.dto.FollowResponseDto;
+import com.moadakku.sns.dto.FollowUserDto;
 import com.moadakku.sns.repository.FollowRepository;
 import com.moadakku.sns.service.SocialService;
 import com.moadakku.user.entity.User;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
-import org.springframework.web.bind.annotation.DeleteMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
 
 @Controller
 @RequiredArgsConstructor
-@RestController
 public class SocialController {
 
     private final SocialService socialService;
     private final FollowRepository followRepository;
 
     @PutMapping("/users/{userId}/followers/me")
+    @ResponseBody
     public FollowResponseDto follow(@PathVariable Integer userId, Authentication authentication) {
         Integer meId = findUserId(authentication);
         socialService.follow(meId, userId);
@@ -29,11 +30,24 @@ public class SocialController {
     }
 
     @DeleteMapping("/users/{userId}/followers/me")
+    @ResponseBody
     public FollowResponseDto unFollow(@PathVariable Integer userId, Authentication authentication) {
         Integer meId = findUserId(authentication);
         socialService.unFollow(meId, userId);
         return new FollowResponseDto(userId, false, followRepository.countByFollowingId(userId));
     }
+
+    @GetMapping("/users/{userId}/follows")
+    public String followingList(@PathVariable Integer userId,
+                                @RequestParam(name = "tab", defaultValue = "followers") String tab,
+                                Authentication authentication, Model model) {
+        Integer viewerId = findUserId(authentication);
+        model.addAttribute("tab","followings".equals(tab) ? "followings" : "followers");
+        model.addAttribute("followers", socialService.getFollowers(userId, viewerId));
+        model.addAttribute("followings", socialService.getFollowings(userId, viewerId));
+        return "sns/follow/list";
+    }
+
 
     private Integer findUserId(Authentication authentication) {
         if (authentication != null

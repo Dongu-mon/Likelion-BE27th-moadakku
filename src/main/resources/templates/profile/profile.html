@@ -32,12 +32,21 @@
         <p class="profile__bio" th:if="${profile.bio != null and !profile.bio.isBlank()}" th:text="${profile.bio}">소개글</p>
 
         <dl class="profile__stats">
-            <div><dt>팔로워</dt><dd class="js-follower-count" th:text="${profile.followerCount}">0</dd></div>
-            <div><dt>팔로잉</dt><dd th:text="${profile.followingCount}">0</dd></div>
+            <!--/* 숫자를 누르면 팔로워/팔로잉 목록 화면으로 이동합니다. */-->
+            <div>
+                <dt>팔로워</dt>
+                <dd><a th:href="@{/users/{id}/follows(id=${profile.id}, tab='followers')}"
+                       class="js-follower-count" th:text="${profile.followerCount}">0</a></dd>
+            </div>
+            <div>
+                <dt>팔로잉</dt>
+                <dd><a th:href="@{/users/{id}/follows(id=${profile.id}, tab='followings')}"
+                       th:text="${profile.followingCount}">0</a></dd>
+            </div>
         </dl>
 
         <!--/* 다른 회원이면 팔로우 버튼, 내 프로필이면 내 작품 보기 */-->
-        <!--/* 팔로우 버튼: profile-follow.js 가 팔로우면 PUT, 팔로잉이면 DELETE /api/users/{id}/follow 를 보냅니다. */-->
+        <!--/* 팔로우 버튼: profile-follow.js 가 팔로우면 PUT, 팔로잉이면 DELETE /users/{id}/followers/me 를 보냅니다. */-->
         <button type="button" class="profile__follow js-follow" th:unless="${profile.me}"
                 th:classappend="${profile.following} ? 'is-following'"
                 th:attr="data-follow-url=@{/users/{id}/followers/me(id=${profile.id})}, aria-pressed=${profile.following}">

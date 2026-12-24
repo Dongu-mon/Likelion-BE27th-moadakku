@@ -2,6 +2,7 @@ package com.moadakku.user.controller;
 
 import com.moadakku.common.security.UserPrincipal;
 import com.moadakku.post.service.PostService;
+import com.moadakku.sns.service.SocialService;
 import com.moadakku.user.dto.PreferenceOptions;
 import com.moadakku.user.dto.PreferenceUpdateRequest;
 import com.moadakku.user.dto.ProfileUpdateRequest;
@@ -34,6 +35,7 @@ public class MyPageController {
     private final MyPageService myPageService;
     private final PreferenceService preferenceService;
     private final PostService postService;
+    private final SocialService socialService;
 
     // 마이페이지 화면
     @GetMapping
@@ -46,6 +48,10 @@ public class MyPageController {
         Integer userId = principal.getUserId();
         model.addAttribute("profile", myPageService.getMyPage(userId));
         model.addAttribute("posts", postService.getMyPostSummaries(userId, page));
+        model.addAttribute("userId", userId);
+        SocialService.FollowCounts counts = socialService.getFollowCounts(userId);
+        model.addAttribute("followerCount", counts.followerCount());
+        model.addAttribute("followingCount", counts.followingCount());
         return "user/mypage";
     }
 

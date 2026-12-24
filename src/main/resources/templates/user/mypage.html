@@ -32,7 +32,8 @@
       </span>
       <h1 class="profile__name" th:text="${profile?.nickname} ?: '닉네임'">닉네임</h1>
       <p class="profile__bio" th:text="${#strings.isEmpty(profile?.bio)} ? '아직 소개가 없어요.' : ${profile.bio}">소개</p>
-      <ul class="profile__preference" aria-label="선호 색상과 테마" th:if="${profile?.colorName != null}">
+      <a th:href="@{/users/{id}/follows(id=${userId}, tab='followers')}">팔로워 <span th:text="${followerCount}">0</span></a>
+      <a th:href="@{/users/{id}/follows(id=${userId}, tab='followings')}">팔로잉 <span th:text="${followingCount}">0</span></a>      <ul class="profile__preference" aria-label="선호 색상과 테마" th:if="${profile?.colorName != null}">
         <li class="preference__chip"><i class="preference__dot" th:attr="data-color=${profile.colorName}"></i><th:block th:text="${profile.colorName}">색상</th:block></li>
         <li class="preference__chip" th:text="${profile.themeName}">테마</li>
       </ul>

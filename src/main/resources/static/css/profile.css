@@ -16,6 +16,8 @@
 .profile__stats div { display: flex; gap: 6px; }
 .profile__stats dt { color: #2f3237; font-weight: 700; }
 .profile__stats dd { margin: 0; color: #2f3237; }
+.profile__stats dd a { color: inherit; text-decoration: none; }
+.profile__stats dd a:hover { text-decoration: underline; }
 
 .profile__follow {
   display: inline-flex; align-items: center; justify-content: center; gap: 6px;

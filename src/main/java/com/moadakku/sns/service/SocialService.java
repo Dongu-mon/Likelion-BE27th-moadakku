@@ -1,5 +1,7 @@
 package com.moadakku.sns.service;
 
+import com.moadakku.sns.dto.FollowResponseDto;
+import com.moadakku.sns.dto.FollowUserDto;
 import com.moadakku.sns.entity.Follow;
 import com.moadakku.sns.repository.FollowRepository;
 import com.moadakku.user.entity.User;
@@ -11,7 +13,11 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
 import java.util.function.Consumer;
+import java.util.function.Function;
 
 @Service
 @RequiredArgsConstructor
@@ -45,4 +51,47 @@ public class SocialService {
             .ifPresent(follow -> followRepository.delete(follow));
     }
 
+    //팔로잉 목록 조회
+    @Transactional(readOnly = true)
+    public List<FollowUserDto> getFollowings(Integer userId, Integer viewerId) { // 목록 주인의 id, 보는 사람의 id
+        Set<Integer> viewerFollowing = findViewerFollowingIds(viewerId);
+        return followRepository.findAllByFollowerId(userId)
+            .stream()
+            .map(follow -> follow.getFollowing())
+            .filter(user -> user.getStatus() == UserStatus.ACTIVE)
+            .map(user -> toDto(user, viewerId, viewerFollowing ))
+            .toList();
+    }
+
+    //팔로워 목록 조회
+    @Transactional(readOnly = true)
+    public List<FollowUserDto> getFollowers(Integer userId, Integer viewerId) { // 목록 주인의 id, 보는 사람의 id
+        Set<Integer> viewerFollowing = findViewerFollowingIds(viewerId);
+        return followRepository.findAllByFollowingId(userId)
+            .stream()
+            .map(follow -> follow.getFollower())
+            .filter(user -> user.getStatus() == UserStatus.ACTIVE)
+            .map(user -> toDto(user, viewerId, viewerFollowing))
+            .toList();
+    }
+
+    private Set<Integer> findViewerFollowingIds(Integer viewerId) {
+        return viewerId == null ? Set.of() : new HashSet<>(followRepository.findFollowingIds(viewerId));
+    }
+
+    private FollowUserDto toDto(User u, Integer viewerId, Set<Integer> viewerFollowing) {
+        return new FollowUserDto(u.getId(), u.getNickname(), u.getProfileImageUrl(),
+            viewerFollowing.contains(u.getId()), u.getId().equals(viewerId));
+    }
+
+    // 마이페이지에서 내 팔로우 목록을 가져오기 위한 record
+    public record FollowCounts(long followerCount, long followingCount) {}
+
+    @Transactional(readOnly = true)
+    public FollowCounts getFollowCounts(Integer userId) {
+        return new FollowCounts(
+            followRepository.countByFollowingId(userId),   // 팔로워 수
+            followRepository.countByFollowerId(userId)     // 팔로잉 수
+        );
+    }
 }
