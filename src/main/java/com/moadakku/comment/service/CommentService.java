@@ -6,12 +6,14 @@ import com.moadakku.comment.dto.ReplyCountDto;
 import com.moadakku.comment.entity.Comment;
 import com.moadakku.comment.enums.CommentStatus;
 import com.moadakku.comment.repository.CommentRepository;
+import com.moadakku.notification.event.NotificationEvent;
 import com.moadakku.post.entity.Post;
 import com.moadakku.post.enums.PostStatus;
 import com.moadakku.post.repository.PostRepository;
 import com.moadakku.user.entity.User;
 import com.moadakku.user.enums.UserStatus;
 import com.moadakku.user.repository.UserRepository;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
@@ -30,21 +32,25 @@ public class CommentService {
     private final CommentRepository commentRepository;
     private final PostRepository postRepository;
     private final UserRepository userRepository;
+    private final ApplicationEventPublisher eventPublisher;
 
-    public CommentService(CommentRepository commentRepository, PostRepository postRepository, UserRepository userRepository) {
+    public CommentService(CommentRepository commentRepository, PostRepository postRepository, UserRepository userRepository,
+                          ApplicationEventPublisher eventPublisher) {
         this.commentRepository = commentRepository;
         this.postRepository = postRepository;
         this.userRepository = userRepository;
-
+        this.eventPublisher = eventPublisher;
     }
 
     @Transactional
     public Comment createComment(Integer postId, CommentCreateRequestDto dto, Integer userId) {
         Post post = getActivePost(postId);
         User user = getUser(userId);
-        Comment comment = new Comment(post, dto.getContent(), user);
+        Comment comment = commentRepository.save(new Comment(post, dto.getContent(), user));
 
-        return commentRepository.save(comment);
+        // 작품 작성자에게 댓글 알림. 실제 저장은 커밋된 뒤 NotificationEventListener가 한다
+        eventPublisher.publishEvent(NotificationEvent.comment(comment));
+        return comment;
     }
 
     @Transactional
@@ -57,9 +63,11 @@ public class CommentService {
 
         User user = getUser(userId);
 
-        Comment reply = parent.reply(dto.getContent(), user);
+        Comment reply = commentRepository.save(parent.reply(dto.getContent(), user));
 
-        return commentRepository.save(reply);
+        // 원댓글 작성자에게 답글 알림
+        eventPublisher.publishEvent(NotificationEvent.reply(reply));
+        return reply;
     }
 
     public Page<Comment> getComments(Integer postId, Pageable pageable) {

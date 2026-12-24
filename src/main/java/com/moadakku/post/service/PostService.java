@@ -2,6 +2,7 @@ package com.moadakku.post.service;
 
 import com.moadakku.comment.enums.CommentStatus;
 import com.moadakku.comment.repository.CommentRepository;
+import com.moadakku.notification.event.NotificationEvent;
 import com.moadakku.post.dto.PostRequestDto;
 import com.moadakku.post.dto.PostResponseDetailDto;
 import com.moadakku.post.dto.PostSummaryDto;
@@ -17,6 +18,7 @@ import com.moadakku.user.entity.User;
 import com.moadakku.user.enums.UserStatus;
 import com.moadakku.user.repository.UserRepository;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.UrlResource;
 import org.springframework.data.domain.Page;
@@ -57,6 +59,7 @@ public class PostService {
     private final PostLikeRepository postLikeRepository;
     private final UserRepository userRepository;
     private final CommentRepository commentRepository;
+    private final ApplicationEventPublisher eventPublisher;
     private final Path uploadDir;
     private final int maxFiles;
 
@@ -66,6 +69,7 @@ public class PostService {
         PostLikeRepository postLikeRepository,
         UserRepository userRepository,
         CommentRepository commentRepository,
+        ApplicationEventPublisher eventPublisher,
         @Value("${app.upload.dir:uploads/posts}") String uploadDir,
         @Value("${app.upload.max-files:10}") int maxFiles
     ) {
@@ -74,6 +78,7 @@ public class PostService {
         this.postLikeRepository = postLikeRepository;
         this.userRepository = userRepository;
         this.commentRepository = commentRepository;
+        this.eventPublisher = eventPublisher;
         this.uploadDir = Paths.get(uploadDir).toAbsolutePath().normalize();
         this.maxFiles = maxFiles;
     }
@@ -146,7 +151,9 @@ public class PostService {
         Post post = findLikeTarget(postId);
 
         if (!postLikeRepository.existsByPostIdAndUserId(postId, userId)) {
-            postLikeRepository.save(new PostLike(post, user));
+            PostLike postLike = postLikeRepository.save(new PostLike(post, user));
+            // 작품 작성자에게 좋아요 알림. 이미 누른 상태면 다시 알리지 않는다
+            eventPublisher.publishEvent(NotificationEvent.like(postLike));
         }
         return new PostLikeResponseDto(postId, true, postLikeRepository.countByPostId(postId));
     }
