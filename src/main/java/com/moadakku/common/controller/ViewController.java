@@ -20,6 +20,7 @@ public class ViewController {
 
     @GetMapping("/")
     public String home(@RequestParam(name = "page", defaultValue = "0") int page,
+                       @RequestParam(name = "tab", defaultValue = "all") String tab,
                        Authentication authentication,
                        Model model) {
         Integer userId = null;
@@ -27,8 +28,12 @@ public class ViewController {
             && authentication.getPrincipal() instanceof UserPrincipal principal) {
             userId = principal.getUserId();
         }
-        Page<PostSummaryDto> posts = postService.getPostSummaries(page, userId);
+        boolean following = "following".equals(tab);
+        Page<PostSummaryDto> posts = following
+            ? postService.getFollowingPostSummaries(userId, page)
+            : postService.getPostSummaries(page, userId);
         model.addAttribute("posts", posts);
+        model.addAttribute("tab", following ? "following" : "all");
         return "home";
     }
 

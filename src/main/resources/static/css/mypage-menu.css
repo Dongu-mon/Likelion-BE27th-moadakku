@@ -1,0 +1,9 @@
+/* 마이페이지 왼쪽 메뉴 줄 (테두리 없음). mypage.css 뒤에 불러옵니다. */
+.mypage-menu { margin-top: 14px; font-size: 12px; }
+.mypage-menu__row {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 10px 0; border-top: 1px solid #ececef;
+}
+.mypage-menu__item { color: #1f2328; font-weight: 700; }
+.mypage-menu__link { text-decoration: none; }
+.mypage-menu__link:hover { text-decoration: underline; }

@@ -67,3 +67,5 @@
 /* ---- 홈 피드: 회원 아이콘/닉네임 → 프로필 링크 ---- */
 .post-card__profile { display: inline-flex; align-items: center; gap: 8px; color: inherit; text-decoration: none; }
 a.post-card__profile:hover .post-card__author { text-decoration: underline; }
+
+.home__actions { display: flex; align-items: center; gap: 8px; margin-left: auto; }

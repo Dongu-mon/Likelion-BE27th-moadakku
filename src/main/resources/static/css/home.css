@@ -9,6 +9,10 @@
 .home__body { display: grid; grid-template-columns: minmax(0, 1fr) 270px; gap: 32px; align-items: start; }
 .home__body--feed { grid-template-columns: minmax(0, 646px); justify-content: center; }
 
+/** ------- 탭 스타일 -----*/
+.feed-tabs { display: flex; gap: 20px; border-bottom: 1px solid #ececef; }
+.feed-tabs__tab { padding: 12px 2px; font-size: 13px; color: #80858b; text-decoration: none; border-bottom: 2px solid transparent; }
+.feed-tabs__tab.is-active { color: #1f2328; font-weight: 800; border-bottom-color: #1f2328; }
 /* ---------- 작품 피드 ---------- */
 .post-card { padding-bottom: 32px; margin-bottom: 32px; border-bottom: 1px solid var(--line-soft); }
 .post-card__head { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }

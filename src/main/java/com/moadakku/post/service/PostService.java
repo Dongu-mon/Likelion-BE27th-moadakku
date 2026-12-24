@@ -14,6 +14,8 @@ import com.moadakku.post.enums.PostStatus;
 import com.moadakku.post.repository.PostImageRepository;
 import com.moadakku.post.repository.PostLikeRepository;
 import com.moadakku.post.repository.PostRepository;
+import com.moadakku.sns.entity.PostScrap;
+import com.moadakku.sns.repository.PostScrapRepository;
 import com.moadakku.user.entity.User;
 import com.moadakku.user.enums.UserStatus;
 import com.moadakku.user.repository.UserRepository;
@@ -59,6 +61,7 @@ public class PostService {
     private final PostLikeRepository postLikeRepository;
     private final UserRepository userRepository;
     private final CommentRepository commentRepository;
+    private final PostScrapRepository scrapRepository;
     private final ApplicationEventPublisher eventPublisher;
     private final Path uploadDir;
     private final int maxFiles;
@@ -69,6 +72,7 @@ public class PostService {
         PostLikeRepository postLikeRepository,
         UserRepository userRepository,
         CommentRepository commentRepository,
+        PostScrapRepository scrapRepository,
         ApplicationEventPublisher eventPublisher,
         @Value("${app.upload.dir:uploads/posts}") String uploadDir,
         @Value("${app.upload.max-files:10}") int maxFiles
@@ -78,6 +82,7 @@ public class PostService {
         this.postLikeRepository = postLikeRepository;
         this.userRepository = userRepository;
         this.commentRepository = commentRepository;
+        this.scrapRepository = scrapRepository;
         this.eventPublisher = eventPublisher;
         this.uploadDir = Paths.get(uploadDir).toAbsolutePath().normalize();
         this.maxFiles = maxFiles;
@@ -203,6 +208,7 @@ public class PostService {
 
         int likeCount = postLikeRepository.countByPostId(postId);
         boolean liked = userId != null && postLikeRepository.existsByPostIdAndUserId(postId, userId);
+        boolean scrapped = userId != null && scrapRepository.existsByPostIdAndUserId(postId, userId);   // ← 추가
 
         // 작성자 본인 또는 관리자만 수정/삭제 (assertCanModify 와 같은 기준)
         boolean editable = userId != null && (post.isOwnedBy(userId)
@@ -214,7 +220,7 @@ public class PostService {
         String nickname = post.getUser() != null ? post.getUser().getNickname() : "알 수 없음";
         return new PostResponseDetailDto(
             post.getId(), post.getContent(), nickname, post.getCreatedAt(),
-            images, likeCount, liked, editable, commentCount
+            images, likeCount, liked,scrapped, editable, commentCount
         );
     }
 
@@ -227,7 +233,7 @@ public class PostService {
             Sort.by(Sort.Order.desc("createdAt"), Sort.Order.desc("id"))
         );
 
-        Page<Post> postPage = postRepository.findAllByStatusAndUser_Status(PostStatus.ACTIVE, UserStatus.ACTIVE, pageable);
+        Page<Post> postPage = postRepository.findFeed(PostStatus.ACTIVE, UserStatus.ACTIVE, userId, pageable);
         return toSummaryPage(postPage, pageable, userId);
     }
 
@@ -250,6 +256,28 @@ public class PostService {
             Sort.by(Sort.Order.desc("createdAt"), Sort.Order.desc("id"))
         );
         Page<Post> postPage = postRepository.findAllByUserIdAndStatus(userId, PostStatus.ACTIVE, pageable);
+        return toSummaryPage(postPage, pageable, userId);
+    }
+
+    @Transactional(readOnly = true)
+    public Page<PostSummaryDto> getFollowingPostSummaries(Integer userId, int page) {
+        Pageable pageable = PageRequest.of(
+            Math.max(page, 0),
+            PAGE_SIZE,
+            Sort.by(Sort.Order.desc("createdAt"), Sort.Order.desc("id"))
+        );
+        Page<Post> postPage = postRepository.findFollowingFeed(
+            PostStatus.ACTIVE, UserStatus.ACTIVE, userId, pageable);
+        return toSummaryPage(postPage, pageable, userId);
+    }
+
+    // PostService
+    @Transactional(readOnly = true)
+    public Page<PostSummaryDto> getScrappedPostSummaries(Integer userId, int page) {
+        Pageable pageable = PageRequest.of(Math.max(page, 0), PAGE_SIZE);
+        Page<Post> postPage = scrapRepository
+            .findMyScraps(userId, PostStatus.ACTIVE, UserStatus.ACTIVE, pageable)
+            .map(PostScrap::getPost);
         return toSummaryPage(postPage, pageable, userId);
     }
 
@@ -276,6 +304,10 @@ public class PostService {
             ? Set.of()
             : new HashSet<>(postLikeRepository.findLikedPostIds(userId, postIds));
 
+        Set<Integer> scrappedPostIds = userId == null
+            ? Set.of()
+            : new HashSet<>(scrapRepository.findScrappedPostIds(userId, postIds));
+
         Map<Integer, Long> commentCountByPostId = new HashMap<>();
         for (CommentRepository.CommentCount row :
             commentRepository.countByPostIds(postIds, CommentStatus.ACTIVE)) {
@@ -290,7 +322,8 @@ public class PostService {
                 thumb != null ? thumb.getImageUrl() : null,
                 likeCountByPostId.getOrDefault(post.getId(), 0L),
                 commentCountByPostId.getOrDefault(post.getId(), 0L),
-                likedPostIds.contains(post.getId())
+                likedPostIds.contains(post.getId()),
+                scrappedPostIds.contains(post.getId())
             );
         });
     }

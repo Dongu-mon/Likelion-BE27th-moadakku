@@ -26,7 +26,7 @@ public interface ChatRepository extends JpaRepository<Chat, Integer> {
         where (c.user1.id = :userId or c.user2.id = :userId)
           and c.lastMsg is not null
           and not exists (
-              select b.id from Block b
+              select b.id from block b
               where (b.blocker.id = c.user1.id and b.blocked.id = c.user2.id)
                  or (b.blocker.id = c.user2.id and b.blocked.id = c.user1.id)
           )

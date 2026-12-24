@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <!--/* 차단 해제 요청(fetch)에 CSRF 토큰을 실어 보냅니다. */-->
+    <meta name="_csrf" th:if="${_csrf}" th:content="${_csrf.token}">
+    <meta name="_csrf_header" th:if="${_csrf}" th:content="${_csrf.headerName}">
+    <title>차단 관리 | 모아다꾸</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+    <link rel="stylesheet" th:href="@{/css/auth.css}">
+    <link rel="stylesheet" th:href="@{/css/home.css}">
+    <link rel="stylesheet" th:href="@{/css/block-list.css}">
+</head>
+<body>
+<div th:replace="~{fragments/header :: header('user')}"></div>
+
+<!--/*
+    컨트롤러가 model 에 담아 주는 값
+    - blocked : 내가 차단한 회원들 (List<BlockUserDto>)  → id, nickname, profileImageUrl
+*/-->
+<main class="blocks">
+    <h1 class="blocks__title">차단 관리</h1>
+
+    <section class="blocks__card">
+        <p class="blocks__notice">차단하면 서로의 팔로우가 해제되고 작품과 댓글이 보이지 않아요.</p>
+
+        <ul class="blocks__list js-block-list" th:unless="${blocked.isEmpty()}">
+            <li class="blocks__row" th:each="u : ${blocked}">
+                <a class="blocks__user" th:href="@{/profile/{id}(id=${u.userId})}">
+                    <span class="blocks__avatar">
+                        <img th:if="${u.imageUrl != null and !u.imageUrl.isBlank()}"
+                             th:src="@{${u.imageUrl}}" th:alt="|${u.nickname}님의 프로필 사진|">
+                        <svg th:unless="${u.imageUrl != null and !u.imageUrl.isBlank()}"
+                             viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor"
+                             stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <circle cx="12" cy="8" r="4"/><path d="M5 20c0-3.9 3.1-6 7-6s7 2.1 7 6"/>
+                        </svg>
+                    </span>
+                    <span class="blocks__name" th:text="${u.nickname}">닉네임</span>
+                </a>
+                <!--/* 누르면 DELETE /users/blocked-users/{id} 로 차단을 풀고 이 줄을 지웁니다. */-->
+                <button type="button" class="blocks__btn js-unblock"
+                        th:attr="data-block-url=@{/users/blocked-users/{id}(id=${u.userId})}, data-nickname=${u.nickname}">차단 해제</button>
+            </li>
+        </ul>
+
+        <!--/* 비어 있을 때(처음부터, 또는 모두 해제했을 때) 보입니다. */-->
+        <p class="blocks__empty js-block-empty" th:hidden="${!blocked.isEmpty()}">차단한 회원이 없어요.</p>
+
+        <p class="blocks__flash js-block-flash" role="status" hidden></p>
+    </section>
+</main>
+
+<script th:src="@{/js/block-list.js}"></script>
+</body>
+</html>

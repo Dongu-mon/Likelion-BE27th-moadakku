@@ -110,7 +110,7 @@ class ChatServiceTest {
         chatService.sendMessage(chatId, me.getId(), "안녕");
         assertThat(chatService.getRooms(me.getId(), 0, 20)).hasSize(1);
 
-        entityManager.persist(new com.moadakku.social.entity.Block(me, other));   // import com.moadakku.social.entity.Block;
+        entityManager.persist(new com.moadakku.sns.entity.Block(me, other));
         entityManager.flush();
 
         assertThat(chatService.getRooms(me.getId(), 0, 20)).isEmpty();

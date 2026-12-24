@@ -1,78 +1,95 @@
 <!DOCTYPE html>
 <html lang="ko" xmlns:th="http://www.thymeleaf.org">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <!--/* 댓글 등록 요청(fetch)에 CSRF 토큰을 실어 보냅니다. */-->
-    <meta name="_csrf" th:if="${_csrf}" th:content="${_csrf.token}">
-    <meta name="_csrf_header" th:if="${_csrf}" th:content="${_csrf.headerName}">
-    <title>홈 | 모아다꾸</title>
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
-    <link rel="stylesheet" th:href="@{/css/auth.css}">
-    <link rel="stylesheet" th:href="@{/css/home.css}">
-    <link rel="stylesheet" th:href="@{/css/home-feed.css}">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!--/* 댓글 등록 요청(fetch)에 CSRF 토큰을 실어 보냅니다. */-->
+  <meta name="_csrf" th:if="${_csrf}" th:content="${_csrf.token}">
+  <meta name="_csrf_header" th:if="${_csrf}" th:content="${_csrf.headerName}">
+  <title>홈 | 모아다꾸</title>
+  <link rel="stylesheet"
+        href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+  <link rel="stylesheet" th:href="@{/css/auth.css}">
+  <link rel="stylesheet" th:href="@{/css/home.css}">
+  <link rel="stylesheet" th:href="@{/css/home-feed.css}">
+  <link rel="stylesheet" th:href="@{/css/scrap.css}">
+
 </head>
 <body>
 <!--/* 화면 설계서 SCR-COM-001 홈·작품 피드 */-->
 <div th:replace="~{fragments/header :: header('user')}"></div>
 
 <main class="home">
-    <div class="home__top">
-        <h1 class="home__title">전체 작품</h1>
-        <a class="btn btn--dark" th:href="@{/posts/new}">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor"
-                 stroke-width="2" stroke-linecap="round" aria-hidden="true">
-                <path d="M12 5v14M5 12h14"/>
-            </svg>
-            작품 등록
-        </a>
-    </div>
+  <div class="home__top">
+    <nav class="feed-tabs" aria-label="피드 구분">
+      <a class="feed-tabs__tab" th:classappend="${tab == 'all'} ? 'is-active'" th:href="@{/}">전체 작품</a>
+      <a class="feed-tabs__tab" th:classappend="${tab == 'following'} ? 'is-active'"
+         th:href="@{/(tab='following')}">팔로잉</a>
+    </nav>
 
-    <div class="home__body">
-        <section class="feed" aria-label="작품 피드">
-            <!--/* HomeController 가 model 에 담아준 posts(PostSummaryDto 페이지)를 작품 하나당 article 하나로 그립니다. */-->
-            <article class="post-card" th:each="post : ${posts}"
-                     th:attr="data-post-id=${post.id}, data-comments-url=@{/api/posts/{id}/comments(id=${post.id})}">
-                <header class="post-card__head">
-                    <!--/* 회원 아이콘/닉네임을 누르면 그 회원의 프로필로 이동합니다. */-->
-                    <a class="post-card__profile" th:href="@{/profile/{id}(id=${post.authorId})}"
-                       th:if="${post.authorId != null}" th:aria-label="|${post.authorNickname}님의 프로필 보기|">
+    <div class="home__actions">
+      <a class="btn btn--light" th:href="@{/me/scraps}">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"
+             stroke-width="1.8" stroke-linejoin="round" aria-hidden="true">
+          <path d="M6 4h12v16l-6-4-6 4z"/>
+        </svg>
+        스크랩
+      </a>
+      <a class="btn btn--dark" th:href="@{/posts/new}">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor"
+             stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <path d="M12 5v14M5 12h14"/>
+        </svg>
+        작품 등록
+      </a>
+    </div>
+  </div>
+
+  <div class="home__body">
+    <section class="feed" aria-label="작품 피드">
+      <!--/* HomeController 가 model 에 담아준 posts(PostSummaryDto 페이지)를 작품 하나당 article 하나로 그립니다. */-->
+      <article class="post-card" th:each="post : ${posts}"
+               th:attr="data-post-id=${post.id}, data-comments-url=@{/api/posts/{id}/comments(id=${post.id})}">
+        <header class="post-card__head">
+          <!--/* 회원 아이콘/닉네임을 누르면 그 회원의 프로필로 이동합니다. */-->
+          <a class="post-card__profile" th:href="@{/profile/{id}(id=${post.authorId})}"
+             th:if="${post.authorId != null}" th:aria-label="|${post.authorNickname}님의 프로필 보기|">
                         <span class="avatar" aria-hidden="true">
                             <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor"
                                  stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
                                 <circle cx="12" cy="8" r="4"/><path d="M5 20c0-3.9 3.1-6 7-6s7 2.1 7 6"/>
                             </svg>
                         </span>
-                        <strong class="post-card__author" th:text="${post.authorNickname}">작성자 닉네임</strong>
-                    </a>
-                    <span class="post-card__profile" th:if="${post.authorId == null}">
+            <strong class="post-card__author" th:text="${post.authorNickname}">작성자 닉네임</strong>
+          </a>
+          <span class="post-card__profile" th:if="${post.authorId == null}">
                         <span class="avatar" aria-hidden="true"></span>
                         <strong class="post-card__author" th:text="${post.authorNickname}">작성자 닉네임</strong>
                     </span>
-                    <span class="post-card__time" th:text="${post.timeAgo}">작성 시각</span>
-                </header>
+          <span class="post-card__time" th:text="${post.timeAgo}">작성 시각</span>
+        </header>
 
-                <!--/* 대표 이미지: 사진이 없는 작품이면 회색 자리 표시만 보입니다. 누르면 작품 상세로 이동합니다. */-->
-                <div class="post-card__photo">
-                    <a th:href="@{/posts/{id}(id=${post.id})}" th:if="${post.thumbnailUrl != null}"
-                       aria-label="작품 상세 보기">
-                        <img th:src="@{${post.thumbnailUrl}}" th:alt="|${post.authorNickname}님의 작품 사진|" loading="lazy">
-                    </a>
-                    <span class="post-card__nophoto" th:if="${post.thumbnailUrl == null}">사진 없음</span>
-                </div>
+        <!--/* 대표 이미지: 사진이 없는 작품이면 회색 자리 표시만 보입니다. 누르면 작품 상세로 이동합니다. */-->
+        <div class="post-card__photo">
+          <a th:href="@{/posts/{id}(id=${post.id})}" th:if="${post.thumbnailUrl != null}"
+             aria-label="작품 상세 보기">
+            <img th:src="@{${post.thumbnailUrl}}" th:alt="|${post.authorNickname}님의 작품 사진|" loading="lazy">
+          </a>
+          <span class="post-card__nophoto" th:if="${post.thumbnailUrl == null}">사진 없음</span>
+        </div>
 
-                <div class="post-card__counts">
-                    <!--/* 좋아요: 누르면 home-comment.js 가 좋아요면 PUT, 취소면 DELETE /api/posts/{id}/likes/me 를 보내고 숫자를 바꿉니다. */-->
-                    <button type="button" class="count like-btn js-like" th:classappend="${post.liked} ? 'is-liked'"
-                            th:attr="data-like-url=@{/api/posts/{id}/likes/me(id=${post.id})}, aria-pressed=${post.liked}">
-                        <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor"
-                             stroke-width="1.8" stroke-linejoin="round" aria-hidden="true">
-                            <path d="M12 20S3.5 15 3.5 9A4.5 4.5 0 0 1 12 7a4.5 4.5 0 0 1 8.5 2c0 6-8.5 11-8.5 11z"/>
-                        </svg>
-                        <span class="visually-hidden">좋아요</span>
-                        <span class="js-like-count" th:text="${post.likeCount}">0</span>
-                    </button>
-                    <span class="count">
+        <div class="post-card__counts">
+          <!--/* 좋아요: 누르면 home-comment.js 가 좋아요면 PUT, 취소면 DELETE /api/posts/{id}/likes/me 를 보내고 숫자를 바꿉니다. */-->
+          <button type="button" class="count like-btn js-like" th:classappend="${post.liked} ? 'is-liked'"
+                  th:attr="data-like-url=@{/api/posts/{id}/likes/me(id=${post.id})}, aria-pressed=${post.liked}">
+            <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor"
+                 stroke-width="1.8" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 20S3.5 15 3.5 9A4.5 4.5 0 0 1 12 7a4.5 4.5 0 0 1 8.5 2c0 6-8.5 11-8.5 11z"/>
+            </svg>
+            <span class="visually-hidden">좋아요</span>
+            <span class="js-like-count" th:text="${post.likeCount}">0</span>
+          </button>
+          <span class="count">
                         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor"
                              stroke-width="1.8" stroke-linejoin="round" aria-hidden="true">
                             <path d="M4 20l1.3-4A8 8 0 1 1 8.5 19z"/>
@@ -80,63 +97,82 @@
                         <span class="visually-hidden">댓글</span>
                         <span class="js-comment-count" th:text="${post.commentCount}">0</span>
                     </span>
-                </div>
+          <button type="button" class="scrap-btn js-scrap" th:classappend="${post.scrapped} ? 'is-scrapped'"
+                  th:attr="data-scrap-url=@{/me/scraps/{id}(id=${post.id})}, aria-pressed=${post.scrapped}"
+                  th:aria-label="${post.scrapped} ? '스크랩 해제' : '스크랩'">
+            <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="1.8"
+                 stroke-linejoin="round" aria-hidden="true">
+              <path d="M6 4h12v16l-6-4-6 4z"/>
+            </svg>
+          </button>
+        </div>
 
-                <p class="post-card__content" th:text="${post.content}">작품 내용</p>
+        <p class="post-card__content" th:text="${post.content}">작품 내용</p>
 
-                <a class="post-card__more" th:href="@{|/posts/${post.id}#comments|}">댓글 모두 보기</a>
+        <a class="post-card__more" th:href="@{|/posts/${post.id}#comments|}">댓글 모두 보기</a>
 
-                <!--/* 댓글 등록은 home-comment.js 가 처리합니다. */-->
-                <form class="post-card__comment js-comment-form" novalidate>
-                    <input type="text" name="content" maxlength="300" placeholder="댓글 달기..."
-                           autocomplete="off" aria-label="댓글 입력">
-                    <button type="submit">게시</button>
-                </form>
-                <p class="post-card__flash js-comment-flash" role="status" hidden></p>
-            </article>
+        <!--/* 댓글 등록은 home-comment.js 가 처리합니다. */-->
+        <form class="post-card__comment js-comment-form" novalidate>
+          <input type="text" name="content" maxlength="300" placeholder="댓글 달기..."
+                 autocomplete="off" aria-label="댓글 입력">
+          <button type="submit">게시</button>
+        </form>
+        <p class="post-card__flash js-comment-flash" role="status" hidden></p>
+      </article>
 
-            <!--/* 작품이 하나도 없을 때만 보입니다. */-->
-            <p class="feed__empty" th:if="${posts.isEmpty()}">아직 등록된 작품이 없어요.</p>
+      <!--/* 작품이 하나도 없을 때만 보입니다. */-->
+      <p class="feed__empty" th:if="${posts.isEmpty()}"
+         th:text="${tab == 'following'} ? '아직 팔로우한 회원의 작품이 없어요.' : '아직 등록된 작품이 없어요.'">
+        아직 등록된 작품이 없어요.
+      </p>
+      <!--/* 다음 페이지가 있으면 "더 보기"로 이어서 불러옵니다. */-->
+      <div class="feed__more" th:if="${posts.hasNext()}">
+        <a class="btn btn--light" th:href="@{/(page=${posts.number + 1}, tab=${tab})}">더 보기</a>
+      </div>
+    </section>
 
-            <!--/* 다음 페이지가 있으면 "더 보기"로 이어서 불러옵니다. */-->
-            <div class="feed__more" th:if="${posts.hasNext()}">
-                <a class="btn btn--light" th:href="@{/(page=${posts.number + 1})}">더 보기</a>
-            </div>
-        </section>
+    <aside class="side" aria-label="작품 검색과 태그 필터">
+      <form class="side__search" th:action="@{/}" method="get" role="search">
+        <input type="hidden" name="tab" th:value="${tab}">
+        <h2 class="side__title"><label for="keyword">작품 검색</label></h2>
+        <div class="side__row">
+          <input class="input" type="search" id="keyword" name="keyword" placeholder="내용 또는 태그">
+          <button type="submit" class="btn btn--light">검색</button>
+        </div>
+      </form>
 
-        <aside class="side" aria-label="작품 검색과 태그 필터">
-            <form class="side__search" th:action="@{/}" method="get" role="search">
-                <h2 class="side__title"><label for="keyword">작품 검색</label></h2>
-                <div class="side__row">
-                    <input class="input" type="search" id="keyword" name="keyword" placeholder="내용 또는 태그">
-                    <button type="submit" class="btn btn--light">검색</button>
-                </div>
-            </form>
-
-            <!--/* 태그 선택지는 "전체" 아래에 th:each 로 option 을 추가해 주세요. */-->
-            <form th:action="@{/}" method="get">
-                <div class="side__head">
-                    <h2 class="side__title">태그 필터</h2>
-                    <button type="reset" class="btn btn--light btn--sm">초기화</button>
-                </div>
-                <div class="field">
-                    <label class="field__label" for="color">색상</label>
-                    <select class="input" id="color" name="color"><option value="">전체</option></select>
-                </div>
-                <div class="field">
-                    <label class="field__label" for="theme">테마</label>
-                    <select class="input" id="theme" name="theme"><option value="">전체</option></select>
-                </div>
-                <div class="field">
-                    <label class="field__label" for="mood">분위기</label>
-                    <select class="input" id="mood" name="mood"><option value="">전체</option></select>
-                </div>
-                <button type="submit" class="btn btn--light btn--block">필터 적용</button>
-            </form>
-        </aside>
-    </div>
+      <!--/* 태그 선택지는 "전체" 아래에 th:each 로 option 을 추가해 주세요. */-->
+      <form th:action="@{/}" method="get">
+        <input type="hidden" name="tab" th:value="${tab}">
+        <div class="side__head">
+          <h2 class="side__title">태그 필터</h2>
+          <button type="reset" class="btn btn--light btn--sm">초기화</button>
+        </div>
+        <div class="field">
+          <label class="field__label" for="color">색상</label>
+          <select class="input" id="color" name="color">
+            <option value="">전체</option>
+          </select>
+        </div>
+        <div class="field">
+          <label class="field__label" for="theme">테마</label>
+          <select class="input" id="theme" name="theme">
+            <option value="">전체</option>
+          </select>
+        </div>
+        <div class="field">
+          <label class="field__label" for="mood">분위기</label>
+          <select class="input" id="mood" name="mood">
+            <option value="">전체</option>
+          </select>
+        </div>
+        <button type="submit" class="btn btn--light btn--block">필터 적용</button>
+      </form>
+    </aside>
+  </div>
 </main>
 
 <script th:src="@{/js/home-comment.js}"></script>
+<script th:src="@{/js/scrap.js}"></script>
 </body>
 </html>

@@ -1,0 +1,37 @@
+/* 차단한 회원 목록 화면 */
+.blocks { max-width: 720px; margin: 0 auto; padding: 32px 20px 60px; }
+.blocks__title { margin: 0 0 20px; font-size: 20px; font-weight: 800; }
+
+.blocks__card { border: 1px solid #e3e5e8; border-radius: 8px; padding: 0 20px 12px; background: #fff; }
+.blocks__card { padding-top: 20px; }
+.blocks__notice {
+  margin: 0 0 8px; padding: 14px 16px; border-left: 3px solid #8d9298; background: #f6f7f8;
+  font-size: 12px; color: #4a4f55;
+}
+
+.blocks__list { list-style: none; margin: 0; padding: 0; }
+.blocks__row {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 12px 0; border-bottom: 1px solid #f0f1f3;
+}
+.blocks__row:last-child { border-bottom: 0; }
+
+.blocks__user { display: flex; align-items: center; gap: 12px; min-width: 0; color: inherit; text-decoration: none; }
+.blocks__avatar {
+  flex-shrink: 0; width: 36px; height: 36px; border-radius: 50%; overflow: hidden;
+  background: #efeff1; color: #8d9298; display: flex; align-items: center; justify-content: center;
+}
+.blocks__avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.blocks__name { font-size: 13px; font-weight: 700; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.blocks__user:hover .blocks__name { text-decoration: underline; }
+
+.blocks__btn {
+  flex-shrink: 0; min-width: 64px; height: 26px; padding: 0 10px;
+  border: 1px solid #cfd3d8; border-radius: 4px; background: #f3f4f6; color: #1f2328;
+  font: inherit; font-size: 11px; cursor: pointer;
+}
+.blocks__btn:hover { background: #e9ebee; }
+.blocks__btn:disabled { opacity: .5; cursor: default; }
+
+.blocks__empty { padding: 48px 0; text-align: center; font-size: 13px; color: #80858b; }
+.blocks__flash { margin: 8px 0 0; font-size: 12px; color: #d93a4a; }
