@@ -9,5 +9,5 @@ import lombok.Setter;
 @Setter
 public class ScrapResponseDto {
     private Integer postId;
-    private boolean scraped;
+    private boolean scrapped;
 }
