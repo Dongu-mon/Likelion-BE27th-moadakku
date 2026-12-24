@@ -1,6 +1,7 @@
 package com.moadakku.user.controller;
 
 import com.moadakku.color.dto.ColorResponseDto;
+import com.moadakku.sns.service.SocialService;
 import com.moadakku.theme.dto.ThemeResponseDto;
 import com.moadakku.common.security.EmailVerificationSecurityConfig;
 import com.moadakku.common.security.KakaoAuthenticationFailureHandler;
@@ -21,6 +22,7 @@ import com.moadakku.user.exception.InvalidProfileImageException;
 import com.moadakku.user.repository.UserRepository;
 import com.moadakku.user.service.MyPageService;
 import com.moadakku.user.service.PreferenceService;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -81,6 +83,9 @@ class MyPageControllerTest {
     private PostService postService;
 
     @MockitoBean
+    private SocialService socialService;
+
+    @MockitoBean
     private PersistentLoginTokenService persistentLoginTokenService;
 
     @MockitoBean
@@ -91,6 +96,12 @@ class MyPageControllerTest {
 
     @MockitoBean
     private KakaoAuthenticationFailureHandler kakaoAuthenticationFailureHandler;
+
+    @BeforeEach
+    void stubFollowCounts() {
+        when(socialService.getFollowCounts(any()))
+            .thenReturn(new SocialService.FollowCounts(0, 0));
+    }
 
     @Test
     @DisplayName("로그인한 회원은 자신의 닉네임과 소개를 볼 수 있다")
