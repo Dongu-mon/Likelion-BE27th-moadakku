@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="_csrf" th:if="${_csrf}" th:content="${_csrf.token}">
+  <meta name="_csrf_header" th:if="${_csrf}" th:content="${_csrf.headerName}">
+  <title>문구 상세 | 모아다꾸</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+  <link rel="stylesheet" th:href="@{/css/auth.css}">
+  <link rel="stylesheet" th:href="@{/css/preference.css}">
+  <link rel="stylesheet" th:href="@{/css/product.css}">
+</head>
+<body>
+<!--/* 화면 설계서 SCR-BOX-004 문구 상세·상태 및 사용 이력
+   product: 문구 정보(colors, themeName 포함)와 내 문구함 정보(userProductStatus, usageCount, lastUsedDate, usages: 최근 사용 이력 5개)
+   담기와 상태 저장은 product.js가 data-url 주소의 API로 보냅니다. */-->
+<div th:replace="~{fragments/header :: header('user')}"></div>
+
+<main class="product">
+  <div class="product__top">
+    <h1 class="product__title">문구 상세</h1>
+    <a th:href="@{/me/product}">내 문구함으로</a>
+  </div>
+
+  <div class="product-panels">
+    <section class="product-panel" aria-label="문구 정보">
+      <div class="product-photo product-photo--detail">
+        <img th:if="${product.imageUrl != null}" th:src="@{${product.imageUrl}}" th:alt="|${product.name} 사진|">
+        <span th:unless="${product.imageUrl != null}"><svg th:replace="~{fragments/product :: icon('image')}"></svg>사진 없음</span>
+      </div>
+      <div class="product-info__name">
+        <h2 class="product-panel__title" th:text="${product.name}">문구명</h2>
+        <span class="product-badge" th:text="${product.category.displayName}">종류</span>
+        <span class="product-info__artist" th:text="${product.artistName}">작가명</span>
+      </div>
+      <dl class="product-info">
+        <div>
+          <dt>색상</dt>
+          <dd th:each="color : ${product.colors}">
+            <i class="preference__dot" th:attr="data-color=${color.name}"></i>
+            <th:block th:text="|${color.name} ${#numbers.formatPercent(color.colorRatio, 1, 0)}|">색상 70%</th:block>
+          </dd>
+        </div>
+        <div><dt>테마</dt><dd th:text="${product.themeName ?: '없음'}">테마</dd></div>
+      </dl>
+    </section>
+
+    <!--/* 내 문구함에 없는 문구 */-->
+    <section class="product-panel" aria-labelledby="add-title" th:if="${product.userProductStatus == null}">
+      <h2 class="product-panel__title" id="add-title">내 문구함에 없는 문구예요</h2>
+      <form data-method="POST" th:attr="data-url=@{/api/me/product/from-catalog},data-product-id=${product.productId}">
+        <div class="product-panel__buttons">
+          <button type="submit" class="btn btn--dark" name="status" value="ACTIVE">보유 중으로 등록</button>
+          <button type="submit" class="btn btn--light" name="status" value="WISH">갖고 싶음</button>
+        </div>
+        <p class="msg" role="status" data-message></p>
+      </form>
+    </section>
+
+    <!--/* 내 문구함에 있는 문구 */-->
+    <section class="product-panel" aria-label="문구 상태와 사용 이력" th:unless="${product.userProductStatus == null}">
+      <form data-method="PATCH" th:attr="data-url=@{/api/me/product/{id}/status(id=${product.userProductId})},data-list-url=@{/me/product}">
+        <fieldset class="preference">
+          <legend class="product-panel__title">문구 상태</legend>
+          <div class="preference__list">
+            <label class="preference__item" th:each="tab : ${T(com.moadakku.product.enums.UserProductStatus).values()}"
+                   th:unless="${tab.name() == 'DELETED'}">
+              <input type="radio" name="status" th:value="${tab.name()}" th:checked="${tab == product.userProductStatus}">
+              <span class="preference__chip" th:text="${tab.displayName}">보유 중</span>
+            </label>
+          </div>
+          <p class="msg">소진해도 사용 기록은 남고, 추천에서는 제외돼요.</p>
+        </fieldset>
+        <button type="submit" class="btn btn--light btn--block"><svg th:replace="~{fragments/product :: icon('check')}"></svg>상태 저장</button>
+        <button type="submit" class="product-panel__delete" value="DELETED" data-confirm="내 문구함에서 삭제할까요?">문구함에서 삭제</button>
+        <p class="msg" role="status" data-message></p>
+      </form>
+
+      <div class="product-usage">
+        <div class="product-usage__head">
+          <h2 class="product-panel__title">사용 이력</h2>
+          <span class="product-badge" th:text="|총 ${product.usageCount}회|">총 0회</span>
+        </div>
+        <p th:if="${product.lastUsedDate == null}">사용 기록 없음</p>
+        <p th:unless="${product.lastUsedDate == null}" th:text="|마지막 사용일 ${#temporals.format(product.lastUsedDate, 'yyyy. MM. dd.')}|">마지막 사용일</p>
+        <ul th:unless="${product.usages.empty}">
+          <li th:each="usage : ${product.usages}">
+            <span th:text="${#temporals.format(usage.usedDate, 'yyyy. MM. dd.')}">사용일</span>
+            <span class="product-usage__type" th:text="${usage.recoCombinationId == null ? '직접 선택' : '추천 조합 · ' + usage.productCount + '개 사용'}">직접 선택</span>
+          </li>
+        </ul>
+        <!--/* 보유 중일 때만 기록할 수 있습니다. 상태를 저장하면 product.js가 둘을 바꿔 보여줍니다. */-->
+        <a class="btn btn--dark btn--block" data-usage-link th:hidden="${product.userProductStatus.name() != 'ACTIVE'}"
+           th:href="@{/me/product-uses/new(productId=${product.productId})}"><svg th:replace="~{fragments/product :: icon('pencil')}"></svg>사용 기록 작성</a>
+        <p class="msg" data-usage-guide th:hidden="${product.userProductStatus.name() == 'ACTIVE'}">보유 중인 문구만 사용 기록을 쓸 수 있어요.</p>
+      </div>
+    </section>
+  </div>
+</main>
+<script th:src="@{/js/product.js}"></script>
+</body>
+</html>

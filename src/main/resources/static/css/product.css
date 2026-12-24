@@ -1,0 +1,141 @@
+/* 모아다꾸 - 내 문구함, 문구 검색, 직접 등록, 상세 (공통 색상과 버튼은 auth.css) */
+.product { max-width: 1200px; margin: 0 auto; padding: 40px 32px 96px; }
+.product__top { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 24px; }
+.product__title { margin: 0; font-size: 26px; font-weight: 700; letter-spacing: -0.02em; }
+.product__desc { margin: 4px 0 0; color: var(--ink-soft); }
+.product__actions { display: flex; gap: 10px; }
+.product__empty { margin: 0; padding: 100px 0; text-align: center; color: var(--ink-soft); }
+
+.product .btn--outline { border-color: var(--line); background: #fff; color: #2f3237; }
+.product .btn--outline:hover:not(:disabled) { background: var(--light); }
+.product-icon { flex: none; }
+/* 헤더에서 지금 메뉴에 밑줄. 문구 화면은 "내 문구함", 추천 설정(body.recommend)은 "조합 추천" */
+body:not(.recommend) .gnb a[href^="/me/product"], .recommend .gnb a[href^="/recommend"] { position: relative; }
+body:not(.recommend) .gnb a[href^="/me/product"]::after, .recommend .gnb a[href^="/recommend"]::after { content: ""; position: absolute; right: 0; bottom: -18px; left: 0; height: 2px; background: var(--ink); }
+
+/* ---------- 상태 탭 ---------- */
+.product-tabs { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; border-bottom: 1px solid var(--line); }
+.product-tabs nav { display: flex; gap: 8px; }
+.product-tabs nav a { margin-bottom: -1px; padding: 10px 8px; border-bottom: 2px solid transparent; color: var(--ink-soft); }
+.product-tabs nav a[aria-current="page"] { border-color: var(--ink); color: var(--ink); font-weight: 700; }
+
+/* ---------- 검색·필터 ---------- */
+.product-filter { display: flex; gap: 10px; margin-bottom: 24px; }
+.product-filter .input { width: auto; }
+.product-filter .product-filter__keyword { flex: 1; min-width: 160px; }
+.product-filter .btn { min-width: 0; }
+
+/* ---------- 문구 카드 ---------- */
+.product__grid {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 28px 20px;
+  margin: 0; padding: 0; list-style: none;
+}
+.product-photo {
+  position: relative; display: flex; align-items: center; justify-content: center; overflow: hidden;
+  aspect-ratio: 15 / 8; border: 1px solid var(--line); border-radius: var(--radius);
+  background: var(--light); color: var(--ink-soft); font-size: 13px;
+}
+.product-photo--write { aspect-ratio: 8 / 5; }
+.product-photo--detail { aspect-ratio: 13 / 10; }
+.product-photo > span:not(.product-card__status) { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.product-photo .product-icon { width: 32px; height: 32px; stroke-width: 1.4; }
+.product-photo img { width: 100%; height: 100%; object-fit: cover; }
+.product-card, .product-card__meta, .product-card__name { display: block; }
+.product-card__meta { margin-top: 10px; font-size: 13px; color: var(--ink-soft); }
+.product-card__name { font-size: 15px; font-weight: 700; overflow-wrap: anywhere; }
+.product-card:hover .product-card__name { text-decoration: underline; }
+.product-card__status {
+  position: absolute; top: 10px; left: 10px; padding: 3px 8px; border: 1px solid var(--line);
+  border-radius: var(--radius); background: #fff; color: var(--ink); font-size: 12px; font-weight: 600;
+}
+
+/* ---------- 직접 등록·상세 ---------- */
+.product-panels { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+.product-panel { padding: 24px; border: 1px solid var(--line); border-radius: var(--radius); }
+.product-panel__title { margin: 0 0 14px; padding: 0; font-size: 18px; font-weight: 700; overflow-wrap: anywhere; }
+.product-panels--write { grid-template-columns: minmax(0, 43fr) minmax(0, 59fr); align-items: stretch; }
+.product-panel__file { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 14px; }
+.product-panel__file .btn { position: relative; }
+.product-panel__file input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
+.product-panel__file .btn:focus-within { outline: 2px solid var(--accent); outline-offset: 1px; }
+.product-panel__status { margin: 8px 0 0; }
+.product-panel__actions { display: flex; justify-content: space-between; margin-top: 20px; }
+.product-panel__buttons { display: flex; gap: 10px; }
+
+.product-tag { padding: 14px 0; border-top: 1px solid var(--line); }
+.product-tag__head { display: flex; align-items: center; gap: 10px; }
+.product-tag__head h2 { margin: 0; font-size: 16px; font-weight: 700; }
+.product-tag__head .msg { margin: 0; }
+.product-tag__head .btn { margin-left: auto; }
+.product-tag__selected { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; color: var(--ink-soft); }
+.product-tag__item {
+  display: inline-flex; align-items: center; gap: 8px; padding: 7px 12px; border: 0;
+  border-radius: var(--radius); background: var(--light); color: var(--ink); font-size: 14px; cursor: pointer;
+}
+.product-tag__item:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+.product-badge { flex: none; padding: 3px 8px; border-radius: var(--radius); background: var(--light); color: #2f3237; font-size: 13px; }
+.product-info__name { display: flex; align-items: center; gap: 12px; margin: 18px 0 14px; }
+.product-info__name .product-panel__title, .product-usage__head .product-panel__title { margin: 0; }
+.product-info__artist { margin-left: auto; color: var(--ink-soft); font-size: 13px; }
+.product-info { display: flex; flex-wrap: wrap; gap: 8px 0; margin: 0; }
+.product-info div { display: flex; flex-wrap: wrap; gap: 6px 14px; }
+.product-info div + div { margin-left: 18px; padding-left: 18px; border-left: 1px solid var(--line); }
+.product-info dt { color: var(--ink-soft); font-weight: 600; }
+.product-info dd { display: inline-flex; align-items: center; gap: 6px; margin: 0; }
+
+.product-panel__delete {
+  display: block;
+  margin: 12px auto 0;
+  padding: 4px;
+  border: 0;
+  background: none;
+  color: var(--ink-soft);
+  font: inherit;
+  font-size: 13px;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.product-usage { margin-top: 28px; }
+.product-usage__head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+.product-usage ul { margin: 0 0 20px; padding: 0; list-style: none; }
+.product-usage li { display: flex; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid var(--line-soft); }
+.product-usage__type { color: var(--ink-soft); }
+
+/* ---------- 사용 기록 작성 ---------- */
+.usage__actions { align-items: center; }
+.usage__actions label { flex: none; }
+.usage__actions .input { width: 180px; }
+.usage__head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+.usage__head .product-panel__title { margin: 0; }
+.usage__item { position: relative; cursor: pointer; }
+.usage__item input { position: absolute; opacity: 0; }
+.usage__item .product-card__status { display: none; border-color: var(--ink); background: var(--ink); color: #fff; }
+.usage__item input:checked + .product-photo { border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink); }
+.usage__item input:checked + .product-photo .product-card__status { display: block; }
+.usage__item input:focus-visible + .product-photo { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* ---------- 잠자는 문구 추천 설정 ---------- */
+.sleep { max-width: 784px; }
+.sleep .product__title { margin-bottom: 20px; }
+.sleep__guide {
+  display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; padding: 24px;
+  border: 1px solid var(--line); border-radius: var(--radius); background: var(--light);
+}
+.sleep__guide p { margin: 0; color: var(--ink-soft); }
+.sleep__guide .product-icon { width: 32px; height: 32px; }
+.sleep__notification { display: flex; align-items: center; gap: 10px; margin-top: 24px; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
+.sleep__notification legend { float: left; padding: 0; }
+.sleep__notification .msg { margin: 0; }
+.sleep__notification .preference__list { margin-left: auto; opacity: 0.5; }
+
+.product-pages { display: flex; align-items: center; justify-content: center; gap: 16px; margin-top: 32px; }
+
+@media (max-width: 860px) {
+  .product { padding: 24px 16px 64px; }
+  .product-panels, .product-panels--write { grid-template-columns: minmax(0, 1fr); }
+  .product__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 12px; }
+  .product-filter, .usage__actions { flex-wrap: wrap; }
+  .product-filter .product-filter__keyword { flex-basis: 60%; }
+}

@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>내 문구함 | 모아다꾸</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+  <link rel="stylesheet" th:href="@{/css/auth.css}">
+  <link rel="stylesheet" th:href="@{/css/product.css}">
+</head>
+<body>
+<!--/* 화면 설계서 SCR-BOX-001 내 문구함
+   products: 지금 고른 상태의 문구 목록, status: 고른 상태, activeCount·wishCount·exhaustedCount: 상태별 개수 */-->
+<div th:replace="~{fragments/header :: header('user')}"></div>
+
+<main class="product">
+  <div class="product__top">
+    <div>
+      <h1 class="product__title">내 문구함</h1>
+      <p class="product__desc" th:text="|보유 중 ${activeCount}개 · 갖고 싶음 ${wishCount}개 · 소진 ${exhaustedCount}개|">상태별 개수</p>
+    </div>
+    <div class="product__actions">
+      <a class="btn btn--outline" th:href="@{/me/product-uses/new}"><svg th:replace="~{fragments/product :: icon('pencil')}"></svg>사용 기록 작성</a>
+      <a class="btn btn--dark" th:href="@{/products}"><svg th:replace="~{fragments/product :: icon('plus')}"></svg>문구 등록</a>
+    </div>
+  </div>
+
+  <div class="product-tabs">
+    <nav aria-label="문구 상태">
+      <a th:each="tab : ${T(com.moadakku.product.enums.UserProductStatus).values()}" th:unless="${tab.name() == 'DELETED'}"
+         th:href="@{/me/product(status=${tab.name()})}" th:text="${tab.displayName}"
+         th:attr="aria-current=${tab == status ? 'page' : null}">보유 중</a>
+    </nav>
+    <a th:href="@{/me/product/custom}">+ 직접 등록</a>
+  </div>
+
+  <form th:replace="~{fragments/product :: filters('/me/product', '문구 검색', ${status.name()})}"></form>
+
+  <ul class="product__grid" th:unless="${products.empty}">
+    <li th:each="product : ${products.content}"><a th:replace="~{fragments/product :: card(${product}, false)}"></a></li>
+  </ul>
+  <p class="product__empty" th:if="${products.empty}">조건에 맞는 문구가 없어요.</p>
+  <nav th:replace="~{fragments/product :: pages(${products}, '/me/product', ${status})}"></nav>
+</main>
+</body>
+</html>

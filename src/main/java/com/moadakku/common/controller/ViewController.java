@@ -33,11 +33,6 @@ public class ViewController {
     }
 
     // 준비 중 화면. 기능을 만들면 해당 도메인으로 옮긴다
-    @GetMapping("/me/product")
-    public String product(Model model) {
-        return comingSoon(model, "내 문구함");
-    }
-
     @GetMapping("/recommend")
     public String recommend(Model model) {
         return comingSoon(model, "조합 추천");

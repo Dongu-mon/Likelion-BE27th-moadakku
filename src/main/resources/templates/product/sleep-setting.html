@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="_csrf" th:if="${_csrf}" th:content="${_csrf.token}">
+  <meta name="_csrf_header" th:if="${_csrf}" th:content="${_csrf.headerName}">
+  <title>잠자는 문구 추천 설정 | 모아다꾸</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+  <link rel="stylesheet" th:href="@{/css/auth.css}">
+  <link rel="stylesheet" th:href="@{/css/preference.css}">
+  <link rel="stylesheet" th:href="@{/css/product.css}">
+</head>
+<body class="recommend">
+<!--/* 화면 설계서 SCR-SLEEP-002 잠자는 문구 추천 설정
+   setting: 저장된 설정(없으면 30일, 일요일), weekdays: 월요일부터 일요일
+   알림 받기·끄기는 알림 기능(notification_setting)이 만들어지면 연결합니다. */-->
+<div th:replace="~{fragments/header :: header('user')}"></div>
+
+<main class="product sleep">
+  <h1 class="product__title">잠자는 문구 추천 설정</h1>
+  <form class="product-panel" data-sleep th:attr="data-url=@{/api/me/idle-recommendation-settings}">
+    <div class="sleep__guide">
+      <div>
+        <h2 class="product-panel__title">주간 추천 기준</h2>
+        <p>설정은 다음 주 추천부터 적용돼요.</p>
+      </div>
+      <svg th:replace="~{fragments/product :: icon('calendar')}"></svg>
+    </div>
+
+    <div class="field">
+      <label class="field__label" for="inactiveDays">미사용 기간 (7~180일)</label>
+      <input class="input" type="number" id="inactiveDays" name="inactiveDays" min="7" max="180" step="1" required
+             th:value="${setting.inactiveDays}">
+    </div>
+
+    <fieldset class="preference">
+      <legend class="field__label">추천 요일</legend>
+      <div class="preference__list">
+        <label class="preference__item" th:each="weekday : ${weekdays}">
+          <input type="radio" name="weekday" th:value="${weekday.name()}" th:checked="${weekday == setting.weekday}">
+          <span class="preference__chip" th:text="${weekday.getDisplayName(T(java.time.format.TextStyle).SHORT, T(java.util.Locale).KOREAN)}">월</span>
+        </label>
+      </div>
+    </fieldset>
+
+    <fieldset class="preference sleep__notification" disabled title="알림 기능은 준비 중이에요.">
+      <legend>주간 추천 알림</legend>
+      <span class="msg">알림 기능은 준비 중이에요.</span>
+      <div class="preference__list">
+        <label class="preference__item"><input type="radio" name="notificationEnabled" checked><span class="preference__chip">받기</span></label>
+        <label class="preference__item"><input type="radio" name="notificationEnabled"><span class="preference__chip">끄기</span></label>
+      </div>
+    </fieldset>
+
+    <p class="msg" role="status" data-message></p>
+    <div class="product-panel__actions">
+      <a class="btn btn--outline" th:href="@{/recommend}">취소</a>
+      <button type="submit" class="btn btn--dark"><svg th:replace="~{fragments/product :: icon('check')}"></svg>설정 저장</button>
+    </div>
+  </form>
+</main>
+<script th:src="@{/js/product.js}"></script>
+</body>
+</html>
