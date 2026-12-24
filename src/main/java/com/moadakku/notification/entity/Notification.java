@@ -7,9 +7,8 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
-/**
- * 회원이 받은 알림. 이동할 주소는 저장하지 않고 유형의 sourceType과 sourceId로 만든다.
- */
+
+//회원이 받은 알림.
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 @Entity

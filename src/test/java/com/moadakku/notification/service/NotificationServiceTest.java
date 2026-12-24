@@ -16,11 +16,18 @@ import org.springframework.http.HttpStatus;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.web.server.ResponseStatusException;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+
+import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -111,6 +118,35 @@ class NotificationServiceTest {
         assertThatThrownBy(() -> service.markAsRead(5, 2))
             .isInstanceOfSatisfying(ResponseStatusException.class,
                 exception -> assertThat(exception.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND));
+    }
+
+    @Test
+    @DisplayName("읽지 않은 알림만 최신순으로 조회한다")
+    void getUnreadNotifications() {
+        Page<Notification> unread = new PageImpl<>(List.of(new Notification(receiver, sender, type, 8, "새 댓글")));
+        when(notificationRepository.findAllByReceiverIdAndReadFalse(eq(1), any(Pageable.class))).thenReturn(unread);
+
+        Page<Notification> result = service.getUnreadNotifications(1, 2, 10);
+
+        assertThat(result).isSameAs(unread);
+        ArgumentCaptor<Pageable> captor = ArgumentCaptor.forClass(Pageable.class);
+        verify(notificationRepository).findAllByReceiverIdAndReadFalse(eq(1), captor.capture());
+        Pageable pageable = captor.getValue();
+        assertThat(pageable.getPageNumber()).isEqualTo(2);
+        assertThat(pageable.getPageSize()).isEqualTo(10);
+        assertThat(pageable.getSort()).containsExactly(Sort.Order.desc("createdAt"), Sort.Order.desc("id"));
+        verify(notificationRepository, never()).findAllByReceiverId(any(), any());
+    }
+
+    @Test
+    @DisplayName("unreadOnly가 false면 읽은 알림까지 모두 조회한다")
+    void getAllNotifications() {
+        when(notificationRepository.findAllByReceiverId(eq(1), any(Pageable.class))).thenReturn(Page.empty());
+
+        service.getNotifications(1, false, 0, 20);
+
+        verify(notificationRepository).findAllByReceiverId(eq(1), any(Pageable.class));
+        verify(notificationRepository, never()).findAllByReceiverIdAndReadFalse(any(), any());
     }
 
     private static User user(Integer id) {

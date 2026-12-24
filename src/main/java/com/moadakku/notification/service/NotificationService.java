@@ -23,8 +23,6 @@ import org.springframework.web.server.ResponseStatusException;
 @Transactional(readOnly = true)
 public class NotificationService {
 
-    private static final int PAGE_SIZE = 20;
-
     private final NotificationRepository notificationRepository;
     private final NotificationTypeRepository notificationTypeRepository;
     private final NotificationSettingRepository notificationSettingRepository;
@@ -45,14 +43,18 @@ public class NotificationService {
         notificationRepository.save(new Notification(receiver, sender, type, sourceId, content));
     }
 
-    // 내 알림 목록. 최신순
-    public Page<Notification> getNotifications(Integer userId, int page) {
-        Pageable pageable = PageRequest.of(
-            Math.max(page, 0),
-            PAGE_SIZE,
-            Sort.by(Sort.Order.desc("createdAt"), Sort.Order.desc("id"))
-        );
-        return notificationRepository.findAllByReceiverId(userId, pageable);
+    // 내 알림 목록. 최신순. unreadOnly가 true면 읽지 않은 알림만 보여 준다
+    // page·size 범위는 컨트롤러에서 검증한다
+    public Page<Notification> getNotifications(Integer userId, boolean unreadOnly, int page, int size) {
+        if (unreadOnly) {
+            return getUnreadNotifications(userId, page, size);
+        }
+        return notificationRepository.findAllByReceiverId(userId, latestFirst(page, size));
+    }
+
+    // 읽지 않은 내 알림만 최신순으로 조회한다
+    public Page<Notification> getUnreadNotifications(Integer userId, int page, int size) {
+        return notificationRepository.findAllByReceiverIdAndReadFalse(userId, latestFirst(page, size));
     }
 
     public long countUnread(Integer userId) {
@@ -67,10 +69,15 @@ public class NotificationService {
         notification.markAsRead();
     }
 
-    // 모두 읽음 처리. 새로 읽음 처리한 개수를 돌려준다
+    // 모두 읽음 처리. 처리 후 내 읽지 않은 알림 수는 0이 된다
     @Transactional
-    public int markAllAsRead(Integer userId) {
-        return notificationRepository.markAllAsReadByReceiverId(userId);
+    public void markAllAsRead(Integer userId) {
+        notificationRepository.markAllAsReadByReceiverId(userId);
+    }
+
+    // 최신순 페이지 요청. 같은 시각에 만들어진 알림은 id가 큰 것(나중 것)을 먼저 보여 준다
+    private Pageable latestFirst(int page, int size) {
+        return PageRequest.of(page, size, Sort.by(Sort.Order.desc("createdAt"), Sort.Order.desc("id")));
     }
 
     // 설정이 없으면 받는 것으로 본다

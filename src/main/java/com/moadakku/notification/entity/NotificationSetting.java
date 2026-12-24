@@ -7,9 +7,7 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
-/**
- * 회원별·유형별 알림 수신 설정. 행이 없으면 받는 것으로 본다.
- */
+// 회원별·유형별 알림 수신 설정. 행이 없으면 받는 것으로 본다.
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 @Entity

@@ -8,9 +8,7 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
-/**
- * 알림 유형. 초기 데이터(data.sql)로만 등록하고 화면에서 추가·수정하지 않는다.
- */
+// 알림 유형
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 @Entity
