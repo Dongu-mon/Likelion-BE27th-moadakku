@@ -61,6 +61,8 @@ public class PostService {
     private final PostLikeRepository postLikeRepository;
     private final UserRepository userRepository;
     private final CommentRepository commentRepository;
+    private final PostScrapRepository scrapRepository;
+    private final ApplicationEventPublisher eventPublisher;
     private final Path uploadDir;
     private final int maxFiles;
 
@@ -70,6 +72,8 @@ public class PostService {
         PostLikeRepository postLikeRepository,
         UserRepository userRepository,
         CommentRepository commentRepository,
+        PostScrapRepository scrapRepository,
+        ApplicationEventPublisher eventPublisher,
         @Value("${app.upload.dir:uploads/posts}") String uploadDir,
         @Value("${app.upload.max-files:10}") int maxFiles
     ) {
@@ -78,6 +82,8 @@ public class PostService {
         this.postLikeRepository = postLikeRepository;
         this.userRepository = userRepository;
         this.commentRepository = commentRepository;
+        this.scrapRepository = scrapRepository;
+        this.eventPublisher = eventPublisher;
         this.uploadDir = Paths.get(uploadDir).toAbsolutePath().normalize();
         this.maxFiles = maxFiles;
     }
