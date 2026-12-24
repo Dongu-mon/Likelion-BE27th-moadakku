@@ -18,6 +18,11 @@ public class ChatPageController {
 
     private final ChatService chatService;
 
+    @GetMapping
+    public String list() {
+        return "chat/list";
+    }
+
     @GetMapping("/{chatId}")
     public String room(@AuthenticationPrincipal UserPrincipal principal,
                        @PathVariable Integer chatId,

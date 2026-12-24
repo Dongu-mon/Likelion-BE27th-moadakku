@@ -22,6 +22,7 @@
                data-login-url=@{/auth/login},
                data-chat-id=${room.chatId},
                data-user-id=${loginUserId}">
+  <a class="chat__back" th:href="@{/chats}">← 채팅 목록</a>
 
   <section class="room" aria-label="대화">
     <header class="room__head">
@@ -47,6 +48,7 @@
     <p class="room__closed" th:unless="${room.sendable}">메시지를 보낼 수 없는 대화예요.</p>
   </section>
 </main>
+
 <script src="https://cdn.jsdelivr.net/npm/@stomp/stompjs@7.0.0/bundles/stomp.umd.min.js"></script>
 <script th:src="@{/js/chat-socket.js}"></script>
 <script th:src="@{/js/chat-room.js}"></script>
