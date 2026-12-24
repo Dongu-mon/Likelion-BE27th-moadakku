@@ -4,11 +4,13 @@ import com.moadakku.notification.entity.Notification;
 import com.moadakku.notification.entity.NotificationSetting;
 import com.moadakku.notification.entity.NotificationType;
 import com.moadakku.notification.enums.NotificationTypeCode;
+import com.moadakku.notification.event.NotificationSavedEvent;
 import com.moadakku.notification.repository.NotificationRepository;
 import com.moadakku.notification.repository.NotificationSettingRepository;
 import com.moadakku.notification.repository.NotificationTypeRepository;
 import com.moadakku.user.entity.User;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -26,6 +28,7 @@ public class NotificationService {
     private final NotificationRepository notificationRepository;
     private final NotificationTypeRepository notificationTypeRepository;
     private final NotificationSettingRepository notificationSettingRepository;
+    private final ApplicationEventPublisher eventPublisher;
 
     // 알림 저장. 시스템 알림은 sender를 null로 넘긴다
     @Transactional
@@ -40,7 +43,10 @@ public class NotificationService {
 
         NotificationType type = notificationTypeRepository.findByCode(code)
             .orElseThrow(() -> new IllegalStateException("등록되지 않은 알림 유형입니다: " + code));
-        notificationRepository.save(new Notification(receiver, sender, type, sourceId, content));
+        Notification notification = new Notification(receiver, sender, type, sourceId, content);
+        notificationRepository.save(notification);
+        // 커밋된 뒤 접속 중인 회원에게 실시간으로 보낸다
+        eventPublisher.publishEvent(new NotificationSavedEvent(notification));
     }
 
     // 내 알림 목록. 최신순. unreadOnly가 true면 읽지 않은 알림만 보여 준다

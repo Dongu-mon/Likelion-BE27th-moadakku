@@ -68,6 +68,8 @@ class NotificationControllerTest {
     void 로그인하지_않으면_401() throws Exception {
         mvc.perform(get("/api/me/notifications"))
             .andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/me/notifications/stream"))
+            .andExpect(status().isUnauthorized());
     }
 
     @Test

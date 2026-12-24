@@ -4,6 +4,7 @@ import com.moadakku.notification.entity.Notification;
 import com.moadakku.notification.entity.NotificationSetting;
 import com.moadakku.notification.entity.NotificationType;
 import com.moadakku.notification.enums.NotificationTypeCode;
+import com.moadakku.notification.event.NotificationSavedEvent;
 import com.moadakku.notification.repository.NotificationRepository;
 import com.moadakku.notification.repository.NotificationSettingRepository;
 import com.moadakku.notification.repository.NotificationTypeRepository;
@@ -12,6 +13,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.web.server.ResponseStatusException;
@@ -38,6 +40,7 @@ class NotificationServiceTest {
     private NotificationRepository notificationRepository;
     private NotificationTypeRepository typeRepository;
     private NotificationSettingRepository settingRepository;
+    private ApplicationEventPublisher eventPublisher;
     private NotificationService service;
 
     private final User receiver = user(1);
@@ -49,7 +52,8 @@ class NotificationServiceTest {
         notificationRepository = mock(NotificationRepository.class);
         typeRepository = mock(NotificationTypeRepository.class);
         settingRepository = mock(NotificationSettingRepository.class);
-        service = new NotificationService(notificationRepository, typeRepository, settingRepository);
+        eventPublisher = mock(ApplicationEventPublisher.class);
+        service = new NotificationService(notificationRepository, typeRepository, settingRepository, eventPublisher);
 
         when(typeRepository.findByCode(NotificationTypeCode.COMMENT)).thenReturn(Optional.of(type));
         when(settingRepository.findByUserIdAndNotificationTypeCode(1, NotificationTypeCode.COMMENT))
@@ -70,6 +74,7 @@ class NotificationServiceTest {
         assertThat(saved.getSourceId()).isEqualTo(8);
         assertThat(saved.getContent()).isEqualTo("새 댓글");
         assertThat(saved.isUnread()).isTrue();
+        verify(eventPublisher).publishEvent(new NotificationSavedEvent(saved));
     }
 
     @Test

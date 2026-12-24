@@ -5,12 +5,15 @@ import com.moadakku.notification.dto.NotificationPageResponseDto;
 import com.moadakku.notification.dto.NotificationReadResponseDto;
 import com.moadakku.notification.entity.Notification;
 import com.moadakku.notification.service.NotificationService;
+import com.moadakku.notification.support.SsePublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 
 @RestController
@@ -21,9 +24,11 @@ public class NotificationController {
     private static final int MAX_PAGE_SIZE = 100;
 
     private final NotificationService notificationService;
+    private final SsePublisher ssePublisher;
 
-    public NotificationController(NotificationService notificationService) {
+    public NotificationController(NotificationService notificationService, SsePublisher ssePublisher) {
         this.notificationService = notificationService;
+        this.ssePublisher = ssePublisher;
     }
 
     // 내 알림 목록. 최신순, size를 안 보내면 20개
@@ -43,6 +48,12 @@ public class NotificationController {
         Page<Notification> notifications = notificationService.getNotifications(userId, unreadOnly, page, size);
         long unreadCount = notificationService.countUnread(userId);
         return ResponseEntity.ok(NotificationPageResponseDto.from(notifications, unreadCount));
+    }
+
+    // 실시간 알림 연결. 응답을 끝내지 않고 열어 둔 채 새 알림이 생길 때마다 보낸다
+    @GetMapping(value = "/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
+    public SseEmitter stream(@AuthenticationPrincipal UserPrincipal user) {
+        return ssePublisher.connect(user.getUserId());
     }
 
     // 알림 한 건 읽음 처리, 남의 알림이면 서비스에서 404
