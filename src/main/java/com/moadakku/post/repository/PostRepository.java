@@ -63,6 +63,9 @@ public interface PostRepository extends JpaRepository<Post, Integer> {
               select 1 from block b
               where b.blocker.id = :viewerId
                 and b.blocked.id = p.user.id)
+          and not exists (
+             select 1 from block b2
+             where b2.blocker.id = p.user.id and b2.blocked.id = :viewerId)
         """,
         countQuery = """
         select count(p) from Post p
