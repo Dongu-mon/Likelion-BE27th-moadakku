@@ -246,6 +246,18 @@ public class PostService {
         return toSummaryPage(postPage, pageable, userId);
     }
 
+    @Transactional(readOnly = true)
+    public Page<PostSummaryDto> getFollowingPostSummaries(Integer userId, int page) {
+        Pageable pageable = PageRequest.of(
+            Math.max(page, 0),
+            PAGE_SIZE,
+            Sort.by(Sort.Order.desc("createdAt"), Sort.Order.desc("id"))
+        );
+        Page<Post> postPage = postRepository.findFollowingFeed(
+            PostStatus.ACTIVE, UserStatus.ACTIVE, userId, pageable);
+        return toSummaryPage(postPage, pageable, userId);
+    }
+
     private Page<PostSummaryDto> toSummaryPage(Page<Post> postPage, Pageable pageable, Integer userId) {
         List<Post> posts = postPage.getContent();
         if (posts.isEmpty()) {
