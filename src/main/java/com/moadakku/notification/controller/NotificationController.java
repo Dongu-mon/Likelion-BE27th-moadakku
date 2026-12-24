@@ -4,6 +4,7 @@ import com.moadakku.common.security.UserPrincipal;
 import com.moadakku.notification.dto.NotificationPageResponseDto;
 import com.moadakku.notification.dto.NotificationReadResponseDto;
 import com.moadakku.notification.entity.Notification;
+import com.moadakku.notification.enums.NotificationCategory;
 import com.moadakku.notification.service.NotificationService;
 import com.moadakku.notification.support.SsePublisher;
 import org.springframework.data.domain.Page;
@@ -31,9 +32,10 @@ public class NotificationController {
         this.ssePublisher = ssePublisher;
     }
 
-    // 내 알림 목록. 최신순, size를 안 보내면 20개
+    // 내 알림 목록. 최신순, size를 안 보내면 20개. category는 알림함 탭(ACTIVITY, SUBSCRIPTION, WEEKLY)
     @GetMapping
     public ResponseEntity<NotificationPageResponseDto> getNotifications(
+        @RequestParam(value = "category", required = false) NotificationCategory category,
         @RequestParam(value = "unreadOnly", defaultValue = "false") boolean unreadOnly,
         @RequestParam(value = "page", defaultValue = "0") int page,
         @RequestParam(value = "size", defaultValue = "20") int size,
@@ -45,7 +47,7 @@ public class NotificationController {
                 "page는 0 이상, size는 1~" + MAX_PAGE_SIZE + " 사이로 입력하세요.");
         }
         Integer userId = user.getUserId();
-        Page<Notification> notifications = notificationService.getNotifications(userId, unreadOnly, page, size);
+        Page<Notification> notifications = notificationService.getNotifications(userId, category, unreadOnly, page, size);
         long unreadCount = notificationService.countUnread(userId);
         return ResponseEntity.ok(NotificationPageResponseDto.from(notifications, unreadCount));
     }

@@ -1,6 +1,7 @@
 package com.moadakku.notification.repository;
 
 import com.moadakku.notification.entity.Notification;
+import com.moadakku.notification.enums.NotificationTypeCode;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
@@ -9,6 +10,7 @@ import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.util.List;
 import java.util.Optional;
 
 public interface NotificationRepository extends JpaRepository<Notification, Integer> {
@@ -22,6 +24,15 @@ public interface NotificationRepository extends JpaRepository<Notification, Inte
 
     @EntityGraph(attributePaths = "notificationType")
     Page<Notification> findAllByReceiverIdAndReadFalse(Integer receiverId, Pageable pageable);
+
+    // 알림함 탭별 목록. 탭에 속한 유형만 조회한다
+    @EntityGraph(attributePaths = "notificationType")
+    @Query("select n from Notification n where n.receiver.id = :receiverId "
+        + "and n.notificationType.code in :codes and (:unreadOnly = false or n.read = false)")
+    Page<Notification> findAllByTypeCodes(@Param("receiverId") Integer receiverId,
+                                          @Param("codes") List<NotificationTypeCode> codes,
+                                          @Param("unreadOnly") boolean unreadOnly,
+                                          Pageable pageable);
 
     long countByReceiverIdAndReadFalse(Integer receiverId);
 

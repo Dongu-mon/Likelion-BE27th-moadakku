@@ -3,6 +3,7 @@ package com.moadakku.notification.service;
 import com.moadakku.notification.entity.Notification;
 import com.moadakku.notification.entity.NotificationSetting;
 import com.moadakku.notification.entity.NotificationType;
+import com.moadakku.notification.enums.NotificationCategory;
 import com.moadakku.notification.enums.NotificationTypeCode;
 import com.moadakku.notification.event.NotificationSavedEvent;
 import com.moadakku.notification.repository.NotificationRepository;
@@ -56,6 +57,15 @@ public class NotificationService {
             return getUnreadNotifications(userId, page, size);
         }
         return notificationRepository.findAllByReceiverId(userId, latestFirst(page, size));
+    }
+
+    // 알림함 탭별 목록. category가 없으면 전체를 보여 준다
+    public Page<Notification> getNotifications(Integer userId, NotificationCategory category, boolean unreadOnly,
+                                               int page, int size) {
+        if (category == null) {
+            return getNotifications(userId, unreadOnly, page, size);
+        }
+        return notificationRepository.findAllByTypeCodes(userId, category.getCodes(), unreadOnly, latestFirst(page, size));
     }
 
     // 읽지 않은 내 알림만 최신순으로 조회한다
