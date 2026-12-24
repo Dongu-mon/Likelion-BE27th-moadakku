@@ -23,6 +23,11 @@
   background: #1f2328; color: #fff; font: inherit; font-size: 13px; font-weight: 700;
   cursor: pointer; text-decoration: none;
 }
+.profile__follow:disabled { opacity: .5; cursor: default; }
+/* 팔로잉 중이면 흰 바탕으로 바뀌고 + 아이콘은 숨긴다 */
+.profile__follow.is-following { background: #fff; color: #1f2328; border-color: #cfd3d8; }
+.profile__follow.is-following .profile__follow-icon { display: none; }
+.profile__flash { margin: 8px 0 0; font-size: 12px; color: #d93a4a; }
 .profile__follow--ghost { background: #fff; color: #1f2328; border-color: #cfd3d8; }
 
 .profile__title { margin: 0; font-size: 20px; font-weight: 800; }

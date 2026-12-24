@@ -3,6 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <!--/* 팔로우 요청(fetch)에 CSRF 토큰을 실어 보냅니다. */-->
+    <meta name="_csrf" th:if="${_csrf}" th:content="${_csrf.token}">
+    <meta name="_csrf_header" th:if="${_csrf}" th:content="${_csrf.headerName}">
     <title th:text="${profile.nickname} + ' | 모아다꾸'">프로필 | 모아다꾸</title>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
     <link rel="stylesheet" th:href="@{/css/auth.css}">
@@ -28,21 +31,23 @@
         <h1 class="profile__nickname" th:text="${profile.nickname}">닉네임</h1>
         <p class="profile__bio" th:if="${profile.bio != null and !profile.bio.isBlank()}" th:text="${profile.bio}">소개글</p>
 
-        <!--/* 팔로워/팔로잉 숫자는 팔로우 기능을 만들 때 실제 값으로 바꿉니다. (지금은 자리 표시) */-->
         <dl class="profile__stats">
-            <div><dt>팔로워</dt><dd>0</dd></div>
-            <div><dt>팔로잉</dt><dd>0</dd></div>
+            <div><dt>팔로워</dt><dd class="js-follower-count" th:text="${profile.followerCount}">0</dd></div>
+            <div><dt>팔로잉</dt><dd th:text="${profile.followingCount}">0</dd></div>
         </dl>
 
         <!--/* 다른 회원이면 팔로우 버튼, 내 프로필이면 내 작품 보기 */-->
-        <!--/* 모양만 있는 버튼입니다. 팔로우 기능은 화면이 완성된 뒤에 연결합니다. */-->
-        <button type="button" class="profile__follow" th:unless="${profile.me}">
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"
+        <!--/* 팔로우 버튼: profile-follow.js 가 팔로우면 PUT, 팔로잉이면 DELETE /api/users/{id}/follow 를 보냅니다. */-->
+        <button type="button" class="profile__follow js-follow" th:unless="${profile.me}"
+                th:classappend="${profile.following} ? 'is-following'"
+                th:attr="data-follow-url=@{/users/{id}/followers/me(id=${profile.id})}, aria-pressed=${profile.following}">
+            <svg class="profile__follow-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"
                  stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <circle cx="10" cy="8" r="3.5"/><path d="M3.5 20c0-3.3 2.9-5.5 6.5-5.5S16.5 16.7 16.5 20"/><path d="M19 8v6M16 11h6"/>
             </svg>
-            <span>팔로우</span>
+            <span class="js-follow-label" th:text="${profile.following} ? '팔로잉' : '팔로우'">팔로우</span>
         </button>
+        <p class="profile__flash js-follow-flash" role="status" hidden></p>
 
         <a class="profile__follow profile__follow--ghost" th:if="${profile.me}" th:href="@{/posts/me}">내 작품 관리</a>
 
@@ -88,5 +93,6 @@
     </section>
 </main>
 
+<script th:src="@{/js/profile-follow.js}"></script>
 </body>
 </html>
