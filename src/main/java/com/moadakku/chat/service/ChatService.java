@@ -19,6 +19,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
+import com.moadakku.common.security.UserPrincipal;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -123,6 +124,11 @@ public class ChatService {
     public int markAsRead(Integer chatId, Integer userId) {
         getMyChat(chatId, userId);
         return chatMsgRepository.markAsRead(chatId, userId);
+    }
+    // 상대의 로그인 이름. 실시간으로 전달할 때 쓴다
+    public String getOtherUsername(Integer chatId, Integer userId) {
+        Chat chat = getMyChat(chatId, userId);
+        return new UserPrincipal(chat.getOtherMember(userId)).getUsername();
     }
 
     // ---------- 아래는 이 클래스 안에서만 쓰는 메서드 ----------
