@@ -20,6 +20,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 import com.moadakku.common.security.UserPrincipal;
+import com.moadakku.chat.dto.ChatMemberResponseDto;
+import com.moadakku.chat.dto.ChatRoomDetailDto;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -71,6 +73,13 @@ public class ChatService {
         PageRequest pageable = PageRequest.of(Math.max(page, 0), limitSize(size));
         return chatRepository.findMyChats(userId, pageable)
             .map(chat -> ChatRoomResponseDto.of(chat, userId));
+    }
+
+    // 채팅방 화면 정보
+    public ChatRoomDetailDto getRoom(Integer chatId, Integer userId) {
+        User other = getMyChat(chatId, userId).getOtherMember(userId);
+        return new ChatRoomDetailDto(
+            chatId, ChatMemberResponseDto.from(other), other.getStatus() == UserStatus.ACTIVE);
     }
 
     // 3. 메시지 저장
