@@ -11,7 +11,7 @@
       const headers = { 'Content-Type': 'application/json', Accept: 'application/json' };
       if (csrfToken && csrfHeader) headers[csrfHeader] = csrfToken;
       const res = await fetch(btn.dataset.roomsUrl, {
-        method: 'Post',   // 채팅방 열기 API
+        method: 'POST',   // 채팅방 열기 API
         headers,
         body: JSON.stringify({ userId: Number(btn.dataset.chatUserId) }),
       });
