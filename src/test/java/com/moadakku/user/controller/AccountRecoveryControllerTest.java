@@ -17,6 +17,8 @@ import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import com.moadakku.common.security.KakaoAuthenticationFailureHandler;
+import com.moadakku.common.security.KakaoAuthenticationSuccessHandler;
 
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
@@ -32,6 +34,8 @@ class AccountRecoveryControllerTest {
     @MockitoBean private AccountRecoveryService service;
     @MockitoBean private UserRepository userRepository;
     @MockitoBean private PersistentLoginTokenService persistentLoginTokenService;
+    @MockitoBean private KakaoAuthenticationSuccessHandler kakaoAuthenticationSuccessHandler;
+    @MockitoBean private KakaoAuthenticationFailureHandler kakaoAuthenticationFailureHandler;
 
     private static final String VERIFY = "/api/auth/password-resets/verify";
     private static final String CONFIRM = "/api/auth/password-resets/confirm";
