@@ -4,6 +4,9 @@ import com.moadakku.common.security.EmailVerificationSecurityConfig;
 import com.moadakku.user.repository.UserRepository;
 import com.moadakku.user.service.LoginIdAvailabilityService;
 
+import com.moadakku.common.security.KakaoAuthenticationFailureHandler;
+import com.moadakku.common.security.KakaoAuthenticationSuccessHandler;
+
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -26,7 +29,8 @@ class LoginIdAvailabilityControllerTest {
 
     @org.springframework.test.context.bean.override.mockito.MockitoBean
     private com.moadakku.common.security.PersistentLoginTokenService persistentLoginTokenService;
-
+    @MockitoBean private KakaoAuthenticationSuccessHandler kakaoAuthenticationSuccessHandler;
+    @MockitoBean private KakaoAuthenticationFailureHandler kakaoAuthenticationFailureHandler;
 
     private static final String URL =
             "/api/auth/login-ids/availability";

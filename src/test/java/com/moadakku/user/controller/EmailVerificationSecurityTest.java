@@ -2,6 +2,8 @@ package com.moadakku.user.controller;
 
 import com.moadakku.common.security.EmailVerificationSecurityConfig;
 import com.moadakku.user.service.EmailVerificationService;
+import com.moadakku.common.security.KakaoAuthenticationFailureHandler;
+import com.moadakku.common.security.KakaoAuthenticationSuccessHandler;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -23,7 +25,8 @@ class EmailVerificationSecurityTest {
 
     @org.springframework.test.context.bean.override.mockito.MockitoBean
     private com.moadakku.common.security.PersistentLoginTokenService persistentLoginTokenService;
-
+    @MockitoBean private KakaoAuthenticationSuccessHandler kakaoAuthenticationSuccessHandler;
+    @MockitoBean private KakaoAuthenticationFailureHandler kakaoAuthenticationFailureHandler;
 
     @org.springframework.test.context.bean.override.mockito.MockitoBean
     private com.moadakku.user.repository.UserRepository userRepository;
