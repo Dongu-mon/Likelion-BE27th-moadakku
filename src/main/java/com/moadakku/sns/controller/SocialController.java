@@ -1,6 +1,8 @@
 package com.moadakku.sns.controller;
 
 import com.moadakku.common.security.UserPrincipal;
+import com.moadakku.sns.dto.BlockResponseDto;
+import com.moadakku.sns.dto.BlockUserDto;
 import com.moadakku.sns.dto.FollowResponseDto;
 import com.moadakku.sns.dto.FollowUserDto;
 import com.moadakku.sns.repository.FollowRepository;
@@ -47,6 +49,23 @@ public class SocialController {
         model.addAttribute("followings", socialService.getFollowings(userId, viewerId));
         return "sns/follow/list";
     }
+
+    @PutMapping("/users/blocked-users/{userId}")
+    @ResponseBody
+    public BlockResponseDto block(@PathVariable Integer userId, Authentication authentication) {
+        Integer meId = findUserId(authentication);
+        socialService.block(meId, userId);
+        return new BlockResponseDto(userId, true );
+    }
+
+    @DeleteMapping("/users/blocked-users/{userId}")
+    @ResponseBody
+    public BlockResponseDto unblock(@PathVariable Integer userId, Authentication authentication) {
+        Integer meId = findUserId(authentication);
+        socialService.unblock(meId, userId);
+        return new BlockResponseDto(userId, false);
+    }
+
 
 
     private Integer findUserId(Authentication authentication) {

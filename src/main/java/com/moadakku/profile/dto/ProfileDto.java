@@ -9,6 +9,7 @@ public record ProfileDto(
     long followerCount,       // 이 회원을 팔로우하는 사람 수
     long followingCount,      // 이 회원이 팔로우하는 사람 수
     boolean following,        // 내가 이 회원을 팔로우 중인지
+    boolean blocked,          // 내가 이 회원을 차단 했는지
     boolean me                // 내 프로필이면 true → 팔로우 버튼 대신 내 작품 관리 링크
 ) {
 }

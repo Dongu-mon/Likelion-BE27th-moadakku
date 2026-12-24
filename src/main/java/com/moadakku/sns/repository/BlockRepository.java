@@ -12,16 +12,13 @@ import java.util.Optional;
 
 public interface BlockRepository extends JpaRepository<Block, Integer> {
 
-    @EntityGraph(attributePaths = "blocker")
-    List<Block> findAllByBlockerId(Integer userId);
 
     @EntityGraph(attributePaths = "blocked")
-    List<Block> findAllByBlockedId(Integer userId);
+    List<Block> findAllByBlockerIdOrderByCreatedAtDesc(Integer blockerId);
 
     boolean existsByBlockerIdAndBlockedId(Integer meId, Integer targetId);
 
-    long countByBlockedId(Integer blockingId);  // 나를 팔로우하는 사람 수
-
+    long countByBlockedId(Integer blockingId);  // 내가 차단한 회원 수
 
     void deleteByBlockerIdAndBlockedId(Integer meId, Integer targetId);
 }

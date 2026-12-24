@@ -1,6 +1,7 @@
 package com.moadakku.profile.service;
 
 import com.moadakku.profile.dto.ProfileDto;
+import com.moadakku.sns.repository.BlockRepository;
 import com.moadakku.sns.repository.FollowRepository;
 import com.moadakku.user.entity.User;
 import com.moadakku.user.enums.UserStatus;
@@ -18,6 +19,7 @@ public class ProfileService {
 
     private final UserRepository userRepository;
     private final FollowRepository followRepository;
+    private final BlockRepository blockRepository;
 
 
     public ProfileDto getProfile(Integer targetId, Integer viewerId) {
@@ -29,6 +31,9 @@ public class ProfileService {
         boolean me = viewerId != null && viewerId.equals(targetId);
         boolean following = viewerId != null && !me &&
             followRepository.existsByFollowerIdAndFollowingId(viewerId, targetId);
+        boolean blocked = viewerId != null && !me
+            && blockRepository.existsByBlockerIdAndBlockedId(viewerId, targetId);
+
 
         return new ProfileDto(
             user.getId(),
@@ -38,6 +43,7 @@ public class ProfileService {
             followRepository.countByFollowingId(targetId),
             followRepository.countByFollowerId(targetId),
             following,
+            blocked,
             me
         );
     }

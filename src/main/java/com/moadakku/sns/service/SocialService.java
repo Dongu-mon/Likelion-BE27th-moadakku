@@ -1,6 +1,6 @@
 package com.moadakku.sns.service;
 
-import com.moadakku.sns.dto.FollowResponseDto;
+import com.moadakku.sns.dto.BlockUserDto;
 import com.moadakku.sns.dto.FollowUserDto;
 import com.moadakku.sns.entity.Block;
 import com.moadakku.sns.entity.Follow;
@@ -18,8 +18,6 @@ import org.springframework.web.server.ResponseStatusException;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
-import java.util.function.Consumer;
-import java.util.function.Function;
 
 @Service
 @RequiredArgsConstructor
@@ -106,6 +104,17 @@ public class SocialService {
     public void unblock(Integer meId, Integer targetId) {
         blockRepository.deleteByBlockerIdAndBlockedId(meId, targetId);
     }
+
+    @Transactional(readOnly = true)
+    public List<BlockUserDto> getBlocked(Integer userId) {
+        return blockRepository.findAllByBlockerIdOrderByCreatedAtDesc(userId)
+            .stream()
+            .map(block -> block.getBlocked())
+            .filter(user -> user.getStatus() == UserStatus.ACTIVE)
+            .map(user -> new BlockUserDto(user.getId(), user.getNickname(), user.getProfileImageUrl()))
+            .toList();
+    }
+
 
     private Set<Integer> findViewerFollowingIds(Integer viewerId) {
         return viewerId == null ? Set.of() : new HashSet<>(followRepository.findFollowingIds(viewerId));
