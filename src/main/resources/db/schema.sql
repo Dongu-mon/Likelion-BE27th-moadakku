@@ -445,7 +445,8 @@ CREATE TABLE product (
     CONSTRAINT ck_product_name     CHECK (CHAR_LENGTH(TRIM(name)) >= 1),
     CONSTRAINT ck_product_artist   CHECK (CHAR_LENGTH(TRIM(artist_name)) >= 1),
     CONSTRAINT ck_product_source   CHECK (source IN ('TWENTY', 'TENBYTEN', 'ADMIN', 'USER')),
-    CONSTRAINT ck_product_crawled_item CHECK (source NOT IN ('TWENTY', 'TENBYTEN') OR source_item_id IS NOT NULL),
+    # 원본 번호가 없는 경우를 고려하여 해당 제약조건 주석처리
+    # CONSTRAINT ck_product_crawled_item CHECK (source NOT IN ('TWENTY', 'TENBYTEN') OR source_item_id IS NOT NULL),
     CONSTRAINT ck_product_status   CHECK (status IN ('ACTIVE', 'HIDDEN')),
     CONSTRAINT fk_product_register FOREIGN KEY (register_id) REFERENCES user (id),
     INDEX idx_product_category_status (category, status),
