@@ -1,11 +1,17 @@
 package com.moadakku.sns.service;
 
+import com.moadakku.post.entity.Post;
+import com.moadakku.post.enums.PostStatus;
+import com.moadakku.post.repository.PostRepository;
 import com.moadakku.sns.dto.BlockUserDto;
 import com.moadakku.sns.dto.FollowUserDto;
+import com.moadakku.sns.dto.PostScrapDto;
 import com.moadakku.sns.entity.Block;
 import com.moadakku.sns.entity.Follow;
+import com.moadakku.sns.entity.PostScrap;
 import com.moadakku.sns.repository.BlockRepository;
 import com.moadakku.sns.repository.FollowRepository;
+import com.moadakku.sns.repository.PostScrapRepository;
 import com.moadakku.user.entity.User;
 import com.moadakku.user.enums.UserStatus;
 import com.moadakku.user.repository.UserRepository;
@@ -18,6 +24,7 @@ import org.springframework.web.server.ResponseStatusException;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.function.Function;
 
 @Service
 @RequiredArgsConstructor
@@ -26,6 +33,8 @@ public class SocialService {
     private final FollowRepository followRepository;
     private final UserRepository userRepository;
     private final BlockRepository blockRepository;
+    private final PostScrapRepository scrapRepository;
+    private final PostRepository postRepository;
 
     @Transactional
     public void follow(Integer meId, Integer targetId) {
@@ -114,6 +123,28 @@ public class SocialService {
             .map(user -> new BlockUserDto(user.getId(), user.getNickname(), user.getProfileImageUrl()))
             .toList();
     }
+
+    @Transactional
+    public void addScrap(Integer postId, Integer userId) {
+        User user = userRepository.findById(userId)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,"회원 정보를 찾을 수 없습니다"));
+
+        Post post = postRepository.findByIdAndStatusAndUser_Status(postId, PostStatus.ACTIVE, UserStatus.ACTIVE)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "존재하지 않는 작품입니다."));
+        if (user.getStatus() != UserStatus.ACTIVE) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "존재하지 않는 회원입니다.");
+        }
+
+        if (!scrapRepository.existsByPostIdAndUserId(postId, userId)) {
+            scrapRepository.save(new PostScrap(user, post));
+        }
+    }
+
+    @Transactional
+    public void removeScrap(Integer postId, Integer userId) {
+        scrapRepository.deleteByPostIdAndUserId(postId, userId);
+    }
+
 
 
     private Set<Integer> findViewerFollowingIds(Integer viewerId) {

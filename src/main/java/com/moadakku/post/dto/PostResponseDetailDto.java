@@ -16,6 +16,7 @@ public class PostResponseDetailDto {
     private final List<PostImageResponseDto> images;
     private final int likeCount;
     private final boolean liked;
+    private final boolean scrapped;     // 내가 스크랩했는지
     private final boolean editable;     // 작성자 본인(또는 관리자)인지 - 수정/삭제 버튼 표시용
     private final long commentCount;    // 댓글 수(대댓글 제외)
 
@@ -27,6 +28,7 @@ public class PostResponseDetailDto {
         List<PostImageResponseDto> images,
         int likeCount,
         boolean liked,
+        boolean scrapped,
         boolean editable,
         long commentCount
     ) {
@@ -37,6 +39,7 @@ public class PostResponseDetailDto {
         this.images = images;
         this.likeCount = likeCount;
         this.liked = liked;
+        this.scrapped = scrapped;
         this.editable = editable;
         this.commentCount = commentCount;
     }
@@ -63,6 +66,7 @@ public class PostResponseDetailDto {
     public List<PostImageResponseDto> getImages() { return images; }
     public int getLikeCount() { return likeCount; }
     public boolean isLiked() { return liked; }
+    public boolean isScrapped() { return scrapped; }
     public boolean isEditable() { return editable; }
     public long getCommentCount() { return commentCount; }
 

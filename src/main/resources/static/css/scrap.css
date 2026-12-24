@@ -1,0 +1,22 @@
+/* 스크랩(북마크) 버튼: 좋아요·댓글 줄의 맨 오른쪽, 스크랩하면 아이콘이 채워지고 진해진다 */
+.scrap-btn {
+  margin-left: auto; padding: 0; border: 0; background: none; color: #80858b; cursor: pointer;
+  display: inline-flex; align-items: center;
+}
+.scrap-btn:hover { color: #1f2328; }
+.scrap-btn:disabled { opacity: .5; cursor: default; }
+.scrap-btn svg { fill: none; }
+.scrap-btn svg path { fill: none; }
+.scrap-btn.is-scrapped { color: #1f2328; }
+.scrap-btn.is-scrapped svg path { fill: currentColor; }
+
+/* 홈 상단: 왼쪽 탭, 오른쪽 버튼 두 개 */
+.home__top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.home__actions { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+
+.feed-tabs { display: flex; gap: 20px; }
+.feed-tabs__tab {
+  padding: 12px 2px; font-size: 13px; color: #80858b; text-decoration: none;
+  border-bottom: 2px solid transparent;
+}
+.feed-tabs__tab.is-active { color: #1f2328; font-weight: 800; border-bottom-color: #1f2328; }

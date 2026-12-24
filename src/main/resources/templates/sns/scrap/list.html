@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>스크랩 | 모아다꾸</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+    <link rel="stylesheet" th:href="@{/css/auth.css}">
+    <link rel="stylesheet" th:href="@{/css/home.css}">
+    <link rel="stylesheet" th:href="@{/css/scrap-list.css}">
+</head>
+<body>
+<div th:replace="~{fragments/header :: header('user')}"></div>
+
+<!--/* 컨트롤러가 model 에 담아 주는 값: posts (PostSummaryDto 페이지) */-->
+<main class="scraps">
+    <h1 class="scraps__title">스크랩</h1>
+    <p class="scraps__count" th:text="|작품 ${posts.totalElements}개|">작품 0개</p>
+
+    <ul class="grid" th:unless="${posts.isEmpty()}">
+        <li class="grid__item" th:each="post : ${posts}">
+            <a class="grid__photo" th:href="@{/posts/{id}(id=${post.id})}" aria-label="작품 상세 보기">
+                <img th:if="${post.thumbnailUrl != null}" th:src="@{${post.thumbnailUrl}}"
+                     th:alt="|${post.authorNickname}님의 작품 사진|" loading="lazy">
+                <svg th:unless="${post.thumbnailUrl != null}" viewBox="0 0 24 24" width="30" height="30" fill="none"
+                     stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="3.5" y="4.5" width="17" height="15" rx="2"/><circle cx="9" cy="10" r="1.5"/><path d="M4 17l5-4 4 3 3-2 4 3"/>
+                </svg>
+            </a>
+            <div class="grid__meta">
+                <span class="grid__content" th:text="${post.content}">작품 내용</span>
+                <span class="grid__like" th:text="|♡ ${post.likeCount}|">♡ 0</span>
+            </div>
+            <span class="grid__author" th:text="${post.authorNickname}">작성자</span>
+        </li>
+    </ul>
+
+    <p class="scraps__empty" th:if="${posts.isEmpty()}">아직 스크랩한 작품이 없어요.</p>
+
+    <nav class="scraps__pager" th:if="${posts.totalPages > 1}" aria-label="페이지 이동">
+        <a th:if="${posts.hasPrevious()}" th:href="@{/users/me/scraps(page=${posts.number - 1})}">이전</a>
+        <span th:text="|${posts.number + 1} / ${posts.totalPages}|">1 / 1</span>
+        <a th:if="${posts.hasNext()}" th:href="@{/users/me/scraps(page=${posts.number + 1})}">다음</a>
+    </nav>
+</main>
+</body>
+</html>

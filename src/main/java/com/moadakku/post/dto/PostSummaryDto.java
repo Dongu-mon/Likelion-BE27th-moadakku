@@ -20,9 +20,10 @@ public class PostSummaryDto {
     private final long likeCount;
     private final long commentCount;
     private final boolean liked;          // 로그인한 사람이 좋아요를 눌렀는지(비로그인이면 false)
+    private final boolean scrapped;       // 로그인한 사람이 스크랩했는지(비로그인이면 false)
 
     public PostSummaryDto(Integer id, String content, Integer authorId, String thumbnailUrl, String authorNickname,
-                          LocalDateTime createdAt, long likeCount, long commentCount, boolean liked) {
+                          LocalDateTime createdAt, long likeCount, long commentCount, boolean liked, boolean scrapped) {
         this.id = id;
         this.content = content;
         this.authorId = authorId;
@@ -33,9 +34,10 @@ public class PostSummaryDto {
         this.likeCount = likeCount;
         this.commentCount = commentCount;
         this.liked = liked;
+        this.scrapped = scrapped;
     }
 
-    public static PostSummaryDto from(Post post, String thumbnailUrl, long likeCount, long commentCount, boolean liked) {
+    public static PostSummaryDto from(Post post, String thumbnailUrl, long likeCount, long commentCount, boolean liked, boolean scrapped) {
         String nickname = post.getUser() != null ? post.getUser().getNickname() : "알 수 없음";
         Integer authorId = post.getUser() != null ? post.getUser().getId() : null;
         return new PostSummaryDto(
@@ -47,7 +49,8 @@ public class PostSummaryDto {
             post.getCreatedAt(),
             likeCount,
             commentCount,
-            liked
+            liked,
+            scrapped
         );
     }
 
@@ -76,4 +79,5 @@ public class PostSummaryDto {
     public long getLikeCount() { return likeCount; }
     public long getCommentCount() { return commentCount; }
     public boolean isLiked() { return liked; }
+    public boolean isScrapped() {return scrapped;}
 }

@@ -1,10 +1,8 @@
 package com.moadakku.sns.controller;
 
 import com.moadakku.common.security.UserPrincipal;
-import com.moadakku.sns.dto.BlockResponseDto;
-import com.moadakku.sns.dto.BlockUserDto;
-import com.moadakku.sns.dto.FollowResponseDto;
-import com.moadakku.sns.dto.FollowUserDto;
+import com.moadakku.post.service.PostService;
+import com.moadakku.sns.dto.*;
 import com.moadakku.sns.repository.FollowRepository;
 import com.moadakku.sns.service.SocialService;
 import com.moadakku.user.entity.User;
@@ -22,6 +20,7 @@ public class SocialController {
 
     private final SocialService socialService;
     private final FollowRepository followRepository;
+    private final PostService postService;
 
     @PutMapping("/users/{userId}/followers/me")
     @ResponseBody
@@ -66,11 +65,36 @@ public class SocialController {
         return new BlockResponseDto(userId, false);
     }
 
+    @PutMapping("/me/scraps/{postId}")
+    @ResponseBody
+    public ScrapResponseDto addScrap(@PathVariable Integer postId, Authentication authentication) {
+        Integer userId = findUserId(authentication);
+        socialService.addScrap(postId, userId);
+        return new ScrapResponseDto( postId, true);
+    }
+
+    @DeleteMapping("/me/scraps/{postId}")
+    @ResponseBody
+    public ScrapResponseDto removeScrap(@PathVariable Integer postId, Authentication authentication) {
+        Integer userId = findUserId(authentication);
+        socialService.removeScrap(postId, userId);
+        return new ScrapResponseDto( postId, false);
+    }
+
     @GetMapping("/users/me/blocked")
     public String blockList(Authentication authentication, Model model) {
         Integer viewerId = findUserId(authentication);
         model.addAttribute("blocked", socialService.getBlocked(viewerId));
         return "sns/block/list";
+    }
+
+    @GetMapping("/me/scraps")
+    public String scrapList(@RequestParam(name = "page", defaultValue = "0") int page,
+                            Authentication authentication,
+                            Model model) {
+        Integer userId = findUserId(authentication);       // 내 목록이라 id 는 로그인 정보에서만 꺼낸다
+        model.addAttribute("posts", postService.getScrappedPostSummaries(userId, page));
+        return "sns/scrap/list";
     }
 
 
