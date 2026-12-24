@@ -53,4 +53,9 @@ public class Product extends BaseEntity {
         this.sourceItemId = sourceItemId;
         this.registerId = registerId;
     }
+
+    // 다른 회원에게도 보이는 문구인지 확인. 숨긴 문구와 회원이 직접 등록한 문구는 제외한다
+    public boolean isSearchable() {
+        return status == ProductStatus.ACTIVE && source != ProductSource.USER;
+    }
 }

@@ -5,12 +5,14 @@ import com.moadakku.product.enums.UserProductStatus;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import org.hibernate.annotations.DynamicUpdate;
 
 import java.time.LocalDate;
 
 @Getter
 @NoArgsConstructor
 @Entity
+@DynamicUpdate // 바뀐 컬럼만 저장한다. 상태를 바꾸는 동안 늘어난 사용 횟수를 덮어쓰지 않기 위해서다
 @Table(name = "user_product")
 public class UserProduct extends BaseEntity {
     @Id
