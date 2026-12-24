@@ -2,7 +2,9 @@ package com.moadakku.sns.service;
 
 import com.moadakku.sns.dto.FollowResponseDto;
 import com.moadakku.sns.dto.FollowUserDto;
+import com.moadakku.sns.entity.Block;
 import com.moadakku.sns.entity.Follow;
+import com.moadakku.sns.repository.BlockRepository;
 import com.moadakku.sns.repository.FollowRepository;
 import com.moadakku.user.entity.User;
 import com.moadakku.user.enums.UserStatus;
@@ -25,6 +27,7 @@ public class SocialService {
 
     private final FollowRepository followRepository;
     private final UserRepository userRepository;
+    private final BlockRepository blockRepository;
 
     @Transactional
     public void follow(Integer meId, Integer targetId) {
@@ -73,6 +76,35 @@ public class SocialService {
             .filter(user -> user.getStatus() == UserStatus.ACTIVE)
             .map(user -> toDto(user, viewerId, viewerFollowing))
             .toList();
+    }
+
+    @Transactional
+    public void block(Integer meId, Integer targetId) {
+        User me = userRepository.findById(meId)
+            .orElseThrow(() -> new IllegalStateException("회원 정보를 찾을 수 없습니다"));
+
+        User target = userRepository.findById(targetId)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "존재하지 않는 회원입니다."));
+
+        if (target.getStatus() != UserStatus.ACTIVE) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "존재하지 않는 회원입니다.");
+        }
+
+        if (!blockRepository.existsByBlockerIdAndBlockedId(meId, targetId)) {
+            blockRepository.save(new Block(me, target));
+        }
+
+        //회원을 차단하면 양쪽의 팔로우가 끊긴다.
+        followRepository.findByFollowerIdAndFollowingId(meId, targetId)
+                .ifPresent(followRepository::delete);
+        followRepository.findByFollowerIdAndFollowingId(targetId, meId)
+                .ifPresent(followRepository::delete);
+
+    }
+
+    @Transactional
+    public void unblock(Integer meId, Integer targetId) {
+        blockRepository.deleteByBlockerIdAndBlockedId(meId, targetId);
     }
 
     private Set<Integer> findViewerFollowingIds(Integer viewerId) {
