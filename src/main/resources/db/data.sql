@@ -42,6 +42,21 @@ VALUES (1, '귀여운'),
        (12, '시크·다크'),
        (13, '동양·전통');
 
+-- 알림 유형 10개 (ERD 알림 유형 메모)
+-- code는 NotificationTypeCode enum과 같아야 한다. source_type이 NULL이면 누를 때 이동할 화면이 없다.
+-- 이동 주소는 source_type + notification.source_id로 코드에서 만든다.
+INSERT INTO notification_type (id, code, display_name, source_type)
+VALUES (1, 'LIKE', '좋아요', 'POST'),
+       (2, 'COMMENT', '댓글', 'COMMENT'),
+       (3, 'REPLY', '대댓글', 'COMMENT'),
+       (4, 'FOLLOW', '팔로우', 'USER'),
+       (5, 'CHAT', '채팅', 'CHAT_ROOM'),
+       (6, 'SUBSCRIBE', '구독 시작', NULL),
+       (7, 'SUBSCRIPTION_EXPIRE', '구독 만료', NULL),
+       (8, 'PAYMENT_FAIL', '결제 실패', 'PAYMENT'),
+       (9, 'REFUND', '환불 완료', 'PAYMENT'),
+       (10, 'WEEKLY_SLEEP_RECO', '주간 잠자는 문구 추천', 'RECO_SESSION');
+
 -- 회원: 일반 회원 6명, 관리자 1명, 정지된 회원 1명
 INSERT INTO user (id, login_id, password_hash, email, nickname, bio, role, status, created_at)
 VALUES (1, 'seedauthor', '$2y$10$9ubIKciCOB2Vyaf3kDH63Ov.LMv.s22micQbjdeF9qQuH9I2Anh12', 'author@example.test', '소담', '빈티지한 다꾸를 좋아해요.', 'USER', 'ACTIVE', NOW() - INTERVAL 60 DAY),

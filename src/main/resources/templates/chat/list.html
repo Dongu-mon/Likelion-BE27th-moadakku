@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>채팅 | 모아다꾸</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+  <link rel="stylesheet" th:href="@{/css/auth.css}">
+  <link rel="stylesheet" th:href="@{/css/chat.css}">
+</head>
+<body>
+<!--/* 화면 설계서 SCR-SNS-007 채팅 목록. 목록은 chat-list.js가 불러옵니다. */-->
+<div th:replace="~{fragments/header :: header('user')}"></div>
+
+<main class="chat" id="chatList"
+      th:attr="data-ws-url=@{/ws/chat}, data-rooms-url=@{/api/chat/rooms},
+               data-room-page-url=@{/chats}, data-login-url=@{/auth/login}">
+  <h1 class="chat__title">채팅</h1>
+  <p class="form-error" id="chatNotice" role="alert" hidden></p>
+  <ul class="room-list" id="roomList" hidden></ul>
+  <p class="chat__empty" id="roomEmpty" hidden>아직 나눈 대화가 없어요.</p>
+  <div class="chat__more" id="roomMoreWrap" hidden>
+    <button type="button" class="btn btn--light btn--sm" id="roomMore">더 보기</button>
+  </div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@stomp/stompjs@7.0.0/bundles/stomp.umd.min.js"></script>
+<script th:src="@{/js/chat-socket.js}"></script>
+<script th:src="@{/js/chat-list.js}"></script>
+</body>
+</html>

@@ -70,9 +70,13 @@
         </button>
         <p class="profile__flash js-block-flash" role="status" hidden></p>
 
+      <!--/* 다른 회원이면 채팅 시작 (chat-open.js) */-->
+      <button type="button" class="profile__follow profile__follow--ghost" th:unless="${profile.me}"
+              th:attr="data-chat-user-id=${profile.id}, data-rooms-url=@{/api/chat/rooms},
+                         data-room-page-url=@{/chats}, data-login-url=@{/auth/login}">채팅하기</button>
+
         <a class="profile__follow profile__follow--ghost" th:if="${profile.me}" th:href="@{/posts/me}">내 작품 관리</a>
 
-        <!--/* 채팅 · 선호 색상/테마 영역은 해당 기능이 완성되면 여기에 추가합니다. */-->
     </aside>
 
     <!--/* 오른쪽: 이 회원의 작품 */-->
@@ -116,5 +120,6 @@
 
 <script th:src="@{/js/profile-follow.js}"></script>
 <script th:src="@{/js/profile-block.js}"></script>
+<script th:src="@{/js/chat-open.js}"></script>
 </body>
 </html>
