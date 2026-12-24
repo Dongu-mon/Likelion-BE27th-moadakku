@@ -9,6 +9,8 @@ import com.moadakku.user.enums.VerificationPurpose;
 import com.moadakku.user.enums.EmailVerificationError;
 import com.moadakku.user.exception.EmailVerificationException;
 import com.moadakku.user.service.EmailVerificationService;
+import com.moadakku.common.security.KakaoAuthenticationFailureHandler;
+import com.moadakku.common.security.KakaoAuthenticationSuccessHandler;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -32,6 +34,8 @@ class EmailVerificationControllerTest {
 
     @org.springframework.test.context.bean.override.mockito.MockitoBean
     private com.moadakku.common.security.PersistentLoginTokenService persistentLoginTokenService;
+    @MockitoBean private KakaoAuthenticationSuccessHandler kakaoAuthenticationSuccessHandler;
+    @MockitoBean private KakaoAuthenticationFailureHandler kakaoAuthenticationFailureHandler;
 
 
     @org.springframework.test.context.bean.override.mockito.MockitoBean

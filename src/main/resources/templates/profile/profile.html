@@ -3,6 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="_csrf" th:if="${_csrf}" th:content="${_csrf.token}">
+    <meta name="_csrf_header" th:if="${_csrf}" th:content="${_csrf.headerName}">
     <title th:text="${profile.nickname} + ' | 모아다꾸'">프로필 | 모아다꾸</title>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
     <link rel="stylesheet" th:href="@{/css/auth.css}">
@@ -44,9 +46,14 @@
             <span>팔로우</span>
         </button>
 
+      <!--/* 다른 회원이면 채팅 시작 (chat-open.js) */-->
+      <button type="button" class="profile__follow profile__follow--ghost" th:unless="${profile.me}"
+              th:attr="data-chat-user-id=${profile.id}, data-rooms-url=@{/api/chat/rooms},
+                         data-room-page-url=@{/chats}, data-login-url=@{/auth/login}">채팅하기</button>
+
         <a class="profile__follow profile__follow--ghost" th:if="${profile.me}" th:href="@{/posts/me}">내 작품 관리</a>
 
-        <!--/* 채팅 · 회원 차단 · 선호 색상/테마 영역은 해당 기능이 완성되면 여기에 추가합니다. */-->
+        <!--/* 회원 차단 · 선호 색상/테마 영역은 해당 기능이 완성되면 여기에 추가합니다. */-->
     </aside>
 
     <!--/* 오른쪽: 이 회원의 작품 */-->
@@ -87,6 +94,6 @@
         </nav>
     </section>
 </main>
-
+<script th:src="@{/js/chat-open.js}"></script>
 </body>
 </html>
