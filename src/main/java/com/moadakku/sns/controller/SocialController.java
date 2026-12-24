@@ -66,6 +66,12 @@ public class SocialController {
         return new BlockResponseDto(userId, false);
     }
 
+    @GetMapping("/users/me/blocked")
+    public String blockList(Authentication authentication, Model model) {
+        Integer viewerId = findUserId(authentication);
+        model.addAttribute("blocked", socialService.getBlocked(viewerId));
+        return "sns/block/list";
+    }
 
 
     private Integer findUserId(Authentication authentication) {

@@ -8,6 +8,7 @@
   <link rel="stylesheet" th:href="@{/css/auth.css}">
   <link rel="stylesheet" th:href="@{/css/mypage.css}">
   <link rel="stylesheet" th:href="@{/css/preference.css}">
+  <link rel="stylesheet" th:href="@{/css/mypage-menu.css}">
 </head>
 <body>
 <!--/* 화면 설계서 SCR-USER-004 마이페이지·내 작품 및 계정 관리
@@ -46,6 +47,17 @@
       </svg>
       프로필 수정
     </a>
+
+    <nav class="mypage-menu" aria-label="마이페이지 메뉴">
+      <div class="mypage-menu__row">
+        <span class="mypage-menu__item">구독 관리</span>
+        <span class="mypage-menu__item">활동 인사이트</span>
+      </div>
+      <div class="mypage-menu__row">
+        <a class="mypage-menu__item mypage-menu__link" th:href="@{/users/me/blocked}">차단 관리</a>
+        <span class="mypage-menu__item">스크랩</span>
+      </div>
+    </nav>
 
     <!--/* 카카오로 가입한 회원은 연결을 해제할 수 없어서 버튼을 보여주지 않습니다. */-->
     <div class="account-row account-row--kakao" th:with="kakaoUser=${profile?.signupType?.name() == 'KAKAO'}">
