@@ -42,7 +42,7 @@ src/main/resources/
 **도메인 하위 폴더**
 - `controller`: 요청을 받고 화면(또는 응답)을 반환
 - `service`: 업무 로직과 트랜잭션 처리
-- `repository`: DB 접근(Spring Data JPA)
+- `dto`: DB 접근(Spring Data JPA)
 - `entity`: DB 테이블과 매핑되는 클래스. `common/entity`의 `BaseEntity`를 상속해 created_at·updated_at을 자동으로 기록합니다.
 - `enums`: 그 도메인에서만 쓰는 enum(상태값 등). `enum`은 자바 예약어라 폴더 이름으로 쓸 수 없습니다.
 - `dto`: 화면·요청과 주고받는 데이터. 화면 폼·요청 객체도 여기에 둡니다(`form` 폴더는 따로 만들지 않습니다).
