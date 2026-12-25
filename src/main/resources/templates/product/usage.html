@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="_csrf" th:if="${_csrf}" th:content="${_csrf.token}">
+  <meta name="_csrf_header" th:if="${_csrf}" th:content="${_csrf.headerName}">
+  <title>사용 기록 작성 | 모아다꾸</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+  <link rel="stylesheet" th:href="@{/css/auth.css}">
+  <link rel="stylesheet" th:href="@{/css/product.css}">
+</head>
+<body>
+<!--/* 화면 설계서 SCR-USAGE-001 문구 사용 기록 작성
+   products: 보유 중인 내 문구, today: 오늘 날짜, productId: 문구 상세에서 왔으면 그 문구 ID(미리 선택)
+   저장은 product.js가 data-url 주소의 API로 보내고, 끝나면 data-next로 이동합니다. */-->
+<div th:replace="~{fragments/header :: header('user')}"></div>
+
+<main class="product">
+  <form data-usage th:attr="data-url=@{/api/me/product-uses},data-next=${productId == null} ? @{/me/product} : @{/products/{id}(id=${productId})}">
+    <div class="product__top">
+      <div>
+        <h1 class="product__title">사용 기록 작성</h1>
+        <p class="product__desc">실제로 사용한 문구만 선택해 주세요.</p>
+      </div>
+      <div class="product__actions usage__actions">
+        <label for="usedDate">사용일</label>
+        <input class="input" type="date" id="usedDate" name="usedDate" required th:value="${today}" th:max="${today}">
+        <button type="button" class="btn btn--outline" disabled title="조합 추천 기능은 준비 중이에요."><svg th:replace="~{fragments/product :: icon('shuffle')}"></svg>추천 조합 불러오기</button>
+      </div>
+    </div>
+
+    <div class="usage__head">
+      <h2 class="product-panel__title">선택한 문구 <span data-count>0</span>개</h2>
+      <button type="submit" class="btn btn--dark" disabled><svg th:replace="~{fragments/product :: icon('check')}"></svg>기록 저장</button>
+    </div>
+    <p class="msg is-error" role="alert" data-message></p>
+
+    <ul class="product__grid" th:unless="${products.empty}">
+      <li th:each="product : ${products}">
+        <label class="product-card usage__item">
+          <input type="checkbox" name="itemIds" th:value="${product.userProductId}" th:checked="${product.productId == productId}">
+          <span class="product-photo">
+            <img th:if="${product.imageUrl != null}" th:src="@{${product.imageUrl}}" alt="" loading="lazy">
+            <span th:unless="${product.imageUrl != null}" aria-label="사진 없음"><svg th:replace="~{fragments/product :: icon('image')}"></svg></span>
+            <span class="product-card__status" aria-hidden="true">✓ 선택</span>
+          </span>
+          <span class="product-card__meta" th:text="${product.artistName != null ? product.artistName + ' · ' : ''} + ${product.category.displayName}">작가명 · 종류</span>
+          <span class="product-card__name" th:text="${product.name}">문구명</span>
+        </label>
+      </li>
+    </ul>
+    <div class="product__empty" th:if="${products.empty}">
+      <p>보유 중인 문구가 없어요.</p>
+      <a class="btn btn--light" th:href="@{/products}">문구 등록하기</a>
+    </div>
+  </form>
+</main>
+<script th:src="@{/js/product.js}"></script>
+</body>
+</html>

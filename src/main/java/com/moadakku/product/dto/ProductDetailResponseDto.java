@@ -1,0 +1,72 @@
+package com.moadakku.product.dto;
+
+import com.fasterxml.jackson.annotation.JsonIncludeProperties;
+import com.fasterxml.jackson.annotation.JsonProperty;
+import com.moadakku.product.entity.Product;
+import com.moadakku.product.entity.UserProduct;
+import com.moadakku.product.enums.ProductCategory;
+import com.moadakku.product.enums.UserProductStatus;
+
+import java.time.LocalDate;
+import java.util.List;
+
+// 문구 상세 화면에 보여줄 값. 문구 상세 API의 응답으로도 쓰며, 응답에는 명세서에 있는 값만 넣는다
+@JsonIncludeProperties({"productId", "name", "artistName", "category", "imageUrl", "color", "theme", "owned", "status"})
+public record ProductDetailResponseDto(
+    Integer productId,
+    String name,
+    String artistName,
+    ProductCategory category,
+    String imageUrl,
+    List<ProductColorResponseDto> colors,
+    String themeName,
+    Integer userProductId,               // 내 문구함에 없으면 null
+    UserProductStatus userProductStatus, // 내 문구함에 없으면 null
+    int usageCount,
+    LocalDate lastUsedDate,              // 아직 안 썼으면 null
+    List<UsageHistoryResponseDto> usages // 최근 사용 이력
+) {
+
+    // userProduct는 내 문구함에 없으면 null로 넘긴다
+    public static ProductDetailResponseDto of(Product product, UserProduct userProduct,
+                                              List<ProductColorResponseDto> colors, String themeName,
+                                              List<UsageHistoryResponseDto> usages) {
+        boolean registered = userProduct != null;
+
+        return new ProductDetailResponseDto(
+            product.getId(),
+            product.getName(),
+            product.getArtistName(),
+            product.getCategory(),
+            product.getImageUrl(),
+            colors,
+            themeName,
+            registered ? userProduct.getId() : null,
+            registered ? userProduct.getStatus() : null,
+            registered ? userProduct.getUsageCount() : 0,
+            registered ? userProduct.getLastUsedDate() : null,
+            usages
+        );
+    }
+
+    // 아래 네 값은 API 응답에만 쓴다. 색상은 대표 색상이 맨 앞에 온다
+    @JsonProperty("color")
+    public String color() {
+        return colors.isEmpty() ? null : colors.getFirst().name();
+    }
+
+    @JsonProperty("theme")
+    public String theme() {
+        return themeName;
+    }
+
+    @JsonProperty("owned")
+    public boolean owned() {
+        return userProductStatus == UserProductStatus.ACTIVE;
+    }
+
+    @JsonProperty("status")
+    public UserProductStatus status() {
+        return userProductStatus;
+    }
+}

@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!--/* 문구 화면에서 쓰는 아이콘 */-->
+<svg th:fragment="icon(name)" class="product-icon" viewBox="0 0 24 24" width="18" height="18" fill="none"
+     stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" th:switch="${name}">
+  <path th:case="'plus'" d="M12 5v14M5 12h14"/>
+  <path th:case="'check'" d="M5 12.5l4.5 4.5L19 7.5"/>
+  <path th:case="'pencil'" d="M4 20l1-4L16 5l3 3L8 19zM12 20h8"/>
+  <path th:case="'search'" d="M17 11a6 6 0 1 1-12 0 6 6 0 0 1 12 0zM15.5 15.5L20 20"/>
+  <path th:case="'reset'" d="M4 5v5h5M4.6 10a8 8 0 1 1-.6 4"/>
+  <path th:case="'shuffle'" d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/>
+  <path th:case="'calendar'" d="M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM4 10h16M8 3v4M16 3v4"/>
+  <path th:case="'image'" d="M5 4h14a1.5 1.5 0 0 1 1.5 1.5v13A1.5 1.5 0 0 1 19 20H5a1.5 1.5 0 0 1-1.5-1.5v-13A1.5 1.5 0 0 1 5 4zM10.5 9.5a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0zM5 19l8-7 7 6"/>
+</svg>
+
+<!--/* 검색어와 종류·색상·테마 선택란. 내 문구함과 문구 검색이 함께 씁니다.
+   action: 검색할 주소, placeholder: 검색란 안내, status: 지금 고른 상태 탭
+   categories: 문구 종류, options: DB의 색상·테마 목록(PreferenceOptions) */-->
+<form th:fragment="filters(action, placeholder, status)" class="product-filter" th:action="${action}" method="get" role="search">
+  <input type="hidden" name="status" th:value="${status}">
+  <input class="input product-filter__keyword" type="search" name="keyword"
+         th:placeholder="${placeholder}" th:value="${param.keyword}" th:maxlength="${action == '/products' ? 30 : 50}"
+         th:attr="aria-label=${placeholder},minlength=${action == '/products' ? 2 : null}">
+  <button type="submit" class="btn btn--light"><svg th:replace="~{fragments/product :: icon('search')}"></svg>검색</button>
+  <select class="input" name="category" aria-label="종류">
+    <option value="">종류 전체</option>
+    <option th:each="category : ${categories}" th:value="${category.name()}" th:text="${category.displayName}"
+            th:selected="${#strings.equals(param.category, category.name())}">종류</option>
+  </select>
+  <select class="input" name="colorId" aria-label="색상">
+    <option value="">색상 전체</option>
+    <option th:each="color : ${options.colors}" th:value="${color.id}" th:text="${color.name}"
+            th:selected="${#strings.equals(param.colorId, color.id)}">색상</option>
+  </select>
+  <select class="input" name="themeId" aria-label="테마">
+    <option value="">테마 전체</option>
+    <option th:each="theme : ${options.themes}" th:value="${theme.id}" th:text="${theme.name}"
+            th:selected="${#strings.equals(param.themeId, theme.id)}">테마</option>
+  </select>
+  <a class="btn btn--outline" th:href="@{${action}(status=${status})}"><svg th:replace="~{fragments/product :: icon('reset')}"></svg>초기화</a>
+</form>
+
+<!--/* 문구 카드. showStatus가 true면 보유 상태를 사진 위에 표시합니다. */-->
+<a th:fragment="card(product, showStatus)" class="product-card" th:href="@{/products/{id}(id=${product.productId})}">
+  <span class="product-photo">
+    <img th:if="${product.imageUrl != null}" th:src="@{${product.imageUrl}}" alt="" loading="lazy">
+    <span th:unless="${product.imageUrl != null}" aria-label="사진 없음"><svg th:replace="~{fragments/product :: icon('image')}"></svg></span>
+    <th:block th:if="${showStatus}" th:with="status=${product.userProductStatus?.name()}">
+      <span class="product-card__status"
+            th:text="${status == 'ACTIVE' or status == 'WISH' ? product.userProductStatus.displayName : '등록 가능'}">등록 가능</span>
+    </th:block>
+  </span>
+  <span class="product-card__meta" th:text="${product.artistName != null ? product.artistName + ' · ' : ''} + ${product.category.displayName}">작가명 · 종류</span>
+  <span class="product-card__name" th:text="${product.name}">문구명</span>
+</a>
+
+<!--/* 페이지 이동. 고른 상태와 검색 조건을 그대로 이어 갑니다. products: 문구 목록 한 페이지(Page) */-->
+<nav th:fragment="pages(products, action, status)" class="product-pages" aria-label="페이지 이동" th:if="${products.totalPages > 1}"
+     th:with="url=@{${action}(status=${status},keyword=${param.keyword},category=${param.category},colorId=${param.colorId},themeId=${param.themeId})}">
+  <a class="btn btn--outline" th:if="${products.hasPrevious()}" th:href="@{${url}(page=${products.number - 1})}">이전</a>
+  <span th:text="|${products.number + 1} / ${products.totalPages}|">1 / 3</span>
+  <a class="btn btn--outline" th:if="${products.hasNext()}" th:href="@{${url}(page=${products.number + 1})}">다음</a>
+</nav>
+</body>
+</html>

@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>문구 직접 등록 | 모아다꾸</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+  <link rel="stylesheet" th:href="@{/css/auth.css}">
+  <link rel="stylesheet" th:href="@{/css/preference.css}">
+  <link rel="stylesheet" th:href="@{/css/product.css}">
+</head>
+<body>
+<!--/* 화면 설계서 SCR-BOX-003 문구 직접 등록
+   보내는 값: image, name, artistName, category, colorIds(여러 개), themeId(1개), status */-->
+<div th:replace="~{fragments/header :: header('user')}"></div>
+
+<main class="product">
+  <div class="product__top">
+    <div>
+      <h1 class="product__title">문구 직접 등록</h1>
+      <p class="product__desc">직접 등록한 문구는 내 문구함에서만 보여요.</p>
+    </div>
+    <button type="button" class="btn btn--light" disabled title="AI 자동 태깅은 준비 중이에요."><svg th:replace="~{fragments/product :: icon('shuffle')}"></svg>AI 자동 태깅</button>
+  </div>
+
+  <form class="product-panels product-panels--write" th:action="@{/me/product/custom}" method="post" enctype="multipart/form-data"
+        th:object="${productForm}" data-write>
+    <section class="product-panel" aria-labelledby="image-title">
+      <h2 class="product-panel__title" id="image-title">문구 사진</h2>
+      <div class="product-photo product-photo--write" id="image-preview"><span><svg th:replace="~{fragments/product :: icon('image')}"></svg>문구 사진</span></div>
+      <div class="product-panel__file">
+        <label class="btn btn--outline">
+          <svg th:replace="~{fragments/product :: icon('image')}"></svg>사진 변경
+          <input type="file" id="image" name="image" required accept=".jpg,.jpeg,.png,.webp" aria-describedby="image-hint image-error">
+        </label>
+        <span class="msg" id="image-hint">JPG, PNG, WEBP · 최대 10MB</span>
+      </div>
+      <p class="msg is-error" id="image-error" role="alert" th:text="${#fields.hasErrors('image')} ? ${#fields.errors('image')[0]}"></p>
+
+      <fieldset class="preference product-panel__status" aria-label="문구 상태">
+        <div class="preference__list">
+          <label class="preference__item" th:each="tab : ${T(com.moadakku.product.enums.UserProductStatus).values()}"
+                 th:unless="${tab.name() == 'DELETED'}">
+            <input type="radio" name="status" th:value="${tab.name()}" th:checked="${tab == productForm.status}">
+            <span class="preference__chip" th:text="${tab.displayName}">보유 중</span>
+          </label>
+        </div>
+      </fieldset>
+    </section>
+
+    <section class="product-panel" aria-label="문구 정보">
+      <div class="field">
+        <label class="field__label" for="name">문구 이름 *</label>
+        <input class="input" type="text" id="name" name="name" maxlength="100" required th:value="*{name}">
+        <p class="msg is-error" role="alert" th:text="${#fields.hasErrors('name')} ? ${#fields.errors('name')[0]}"></p>
+      </div>
+      <div class="field">
+        <label class="field__label" for="artistName">작가명</label>
+        <input class="input" type="text" id="artistName" name="artistName" maxlength="30" th:value="*{artistName}">
+        <p class="msg is-error" role="alert" th:text="${#fields.hasErrors('artistName')} ? ${#fields.errors('artistName')[0]}"></p>
+      </div>
+      <div class="field">
+        <label class="field__label" for="category">종류</label>
+        <select class="input" id="category" name="category" required>
+          <option value="">종류를 골라 주세요</option>
+          <option th:each="category : ${categories}" th:value="${category.name()}" th:text="${category.displayName}"
+                  th:selected="${category == productForm.category}">종류</option>
+        </select>
+        <p class="msg is-error" role="alert" th:text="${#fields.hasErrors('category')} ? '종류를 골라 주세요.'"></p>
+      </div>
+
+      <!--/* 고른 태그만 보이고, "변경"을 누르면 전체 목록이 펼쳐집니다(product.js). */-->
+      <div class="product-tag" data-tag-picker th:attr="data-selected=${productForm.colorIds == null ? '' : #strings.listJoin(productForm.colorIds, ',')}">
+        <div class="product-tag__head">
+          <h2 id="color-title">색상</h2><span class="msg">여러 개 선택 가능 · 처음 고른 색이 대표색</span>
+          <button type="button" class="btn btn--outline btn--sm" aria-expanded="false" aria-controls="color-list"><svg th:replace="~{fragments/product :: icon('pencil')}"></svg>변경</button>
+        </div>
+        <div class="product-tag__selected"></div>
+        <div class="preference__list" id="color-list" role="group" aria-labelledby="color-title" hidden>
+          <label class="preference__item" th:each="color : ${options.colors}">
+            <input type="checkbox" data-name="colorIds" th:value="${color.id}">
+            <span class="preference__chip"><i class="preference__dot" th:attr="data-color=${color.name}"></i><th:block th:text="${color.name}">색상</th:block></span>
+          </label>
+        </div>
+        <p class="msg is-error" role="alert" data-required="색상을 골라 주세요." th:text="${#fields.hasErrors('colorIds')} ? '색상을 골라 주세요.'"></p>
+      </div>
+      <div class="product-tag" data-tag-picker>
+        <div class="product-tag__head">
+          <h2 id="theme-title">테마</h2><span class="msg">1개 선택</span>
+          <button type="button" class="btn btn--outline btn--sm" aria-expanded="false" aria-controls="theme-list"><svg th:replace="~{fragments/product :: icon('pencil')}"></svg>변경</button>
+        </div>
+        <div class="product-tag__selected"></div>
+        <div class="preference__list" id="theme-list" role="group" aria-labelledby="theme-title" hidden>
+          <label class="preference__item" th:each="theme : ${options.themes}">
+            <input type="radio" name="themeId" th:value="${theme.id}" th:checked="${theme.id == productForm.themeId}">
+            <span class="preference__chip" th:text="${theme.name}">테마</span>
+          </label>
+        </div>
+        <p class="msg is-error" role="alert" data-required="테마를 골라 주세요." th:text="${#fields.hasErrors('themeId')} ? '테마를 골라 주세요.'"></p>
+      </div>
+
+      <div class="product-panel__actions">
+        <a class="btn btn--outline" th:href="@{/me/product}">취소</a>
+        <button type="submit" class="btn btn--dark"><svg th:replace="~{fragments/product :: icon('check')}"></svg>등록하기</button>
+      </div>
+    </section>
+  </form>
+</main>
+<script th:src="@{/js/product.js}"></script>
+</body>
+</html>

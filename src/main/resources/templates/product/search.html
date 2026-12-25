@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>문구 상품 찾기 | 모아다꾸</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+  <link rel="stylesheet" th:href="@{/css/auth.css}">
+  <link rel="stylesheet" th:href="@{/css/product.css}">
+</head>
+<body>
+<!--/* 화면 설계서 SCR-BOX-002 상품 검색·문구함 등록
+   status: 고른 탭(비어 있으면 전체, AVAILABLE은 등록 가능), products: 검색 결과. userProductStatus가 없거나 소진·삭제면 "등록 가능"으로 보여줍니다. */-->
+<div th:replace="~{fragments/header :: header('user')}"></div>
+
+<main class="product">
+  <div class="product__top">
+    <div>
+      <h1 class="product__title">문구 상품 찾기</h1>
+      <p class="product__desc">상품명이나 작가명으로 검색하고 내 문구함에 등록하세요.</p>
+    </div>
+    <a class="btn btn--outline" th:href="@{/me/product/custom}"><svg th:replace="~{fragments/product :: icon('plus')}"></svg>직접 등록</a>
+  </div>
+
+  <div class="product-tabs">
+    <nav aria-label="등록 상태">
+      <a th:href="@{/products}" th:attr="aria-current=${status == '' ? 'page' : null}">전체</a>
+      <a th:href="@{/products(status='AVAILABLE')}" th:attr="aria-current=${status == 'AVAILABLE' ? 'page' : null}">등록 가능</a>
+      <a th:href="@{/products(status='ACTIVE')}" th:attr="aria-current=${status == 'ACTIVE' ? 'page' : null}">보유 중</a>
+      <a th:href="@{/products(status='WISH')}" th:attr="aria-current=${status == 'WISH' ? 'page' : null}">갖고 싶음</a>
+    </nav>
+  </div>
+
+  <form th:replace="~{fragments/product :: filters('/products', '상품명 또는 작가명', ${status})}"></form>
+
+  <ul class="product__grid" th:unless="${products.empty}">
+    <li th:each="product : ${products.content}"><a th:replace="~{fragments/product :: card(${product}, true)}"></a></li>
+  </ul>
+  <p class="product__empty" role="alert" th:if="${keywordTooShort}">2자 이상 입력해 주세요</p>
+  <div class="product__empty" th:if="${products.empty and !keywordTooShort}">
+    <p>검색 결과가 없습니다.</p>
+    <a class="btn btn--light" th:href="@{/me/product/custom}">문구 직접 등록하기</a>
+  </div>
+  <nav th:replace="~{fragments/product :: pages(${products}, '/products', ${status})}"></nav>
+</main>
+<script th:src="@{/js/product.js}"></script>
+</body>
+</html>
