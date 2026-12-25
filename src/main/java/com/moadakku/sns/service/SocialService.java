@@ -9,6 +9,7 @@ import com.moadakku.sns.dto.PostScrapDto;
 import com.moadakku.sns.entity.Block;
 import com.moadakku.sns.entity.Follow;
 import com.moadakku.sns.entity.PostScrap;
+import com.moadakku.sns.exception.BlockedUserException;
 import com.moadakku.sns.repository.BlockRepository;
 import com.moadakku.sns.repository.FollowRepository;
 import com.moadakku.sns.repository.PostScrapRepository;
@@ -72,6 +73,7 @@ public class SocialService {
     //팔로잉 목록 조회
     @Transactional(readOnly = true)
     public List<FollowUserDto> getFollowings(Integer userId, Integer viewerId) { // 목록 주인의 id, 보는 사람의 id
+        validateNotBlocked(userId, viewerId);
         Set<Integer> viewerFollowing = findViewerFollowingIds(viewerId);
         return followRepository.findAllByFollowerId(userId)
             .stream()
@@ -84,6 +86,7 @@ public class SocialService {
     //팔로워 목록 조회
     @Transactional(readOnly = true)
     public List<FollowUserDto> getFollowers(Integer userId, Integer viewerId) { // 목록 주인의 id, 보는 사람의 id
+        validateNotBlocked(userId, viewerId);
         Set<Integer> viewerFollowing = findViewerFollowingIds(viewerId);
         return followRepository.findAllByFollowingId(userId)
             .stream()
@@ -148,6 +151,8 @@ public class SocialService {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "존재하지 않는 회원입니다.");
         }
 
+        validateNotBlocked(post.getUser().getId(), userId);
+
         if (!scrapRepository.existsByPostIdAndUserId(postId, userId)) {
             scrapRepository.save(new PostScrap(user, post));
         }
@@ -159,6 +164,12 @@ public class SocialService {
     }
 
 
+
+    private void validateNotBlocked(Integer userId, Integer viewerId) {
+        if (blockRepository.existsBetween(userId, viewerId)) {
+            throw new BlockedUserException(userId);
+        }
+    }
 
     private Set<Integer> findViewerFollowingIds(Integer viewerId) {
         return viewerId == null ? Set.of() : new HashSet<>(followRepository.findFollowingIds(viewerId));
