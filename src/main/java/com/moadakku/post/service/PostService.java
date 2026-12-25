@@ -16,6 +16,8 @@ import com.moadakku.post.repository.PostImageRepository;
 import com.moadakku.post.repository.PostLikeRepository;
 import com.moadakku.post.repository.PostRepository;
 import com.moadakku.sns.entity.PostScrap;
+import com.moadakku.sns.exception.BlockedUserException;
+import com.moadakku.sns.repository.BlockRepository;
 import com.moadakku.sns.repository.PostScrapRepository;
 import com.moadakku.user.entity.User;
 import com.moadakku.user.enums.UserStatus;
@@ -63,6 +65,7 @@ public class PostService {
     private final UserRepository userRepository;
     private final CommentRepository commentRepository;
     private final PostScrapRepository scrapRepository;
+    private final BlockRepository blockRepository;
     private final ApplicationEventPublisher eventPublisher;
     private final Path uploadDir;
     private final int maxFiles;
@@ -74,6 +77,7 @@ public class PostService {
         UserRepository userRepository,
         CommentRepository commentRepository,
         PostScrapRepository scrapRepository,
+        BlockRepository blockRepository,
         ApplicationEventPublisher eventPublisher,
         @Value("${app.upload.dir:uploads/posts}") String uploadDir,
         @Value("${app.upload.max-files:10}") int maxFiles
@@ -84,6 +88,7 @@ public class PostService {
         this.userRepository = userRepository;
         this.commentRepository = commentRepository;
         this.scrapRepository = scrapRepository;
+        this.blockRepository = blockRepository;
         this.eventPublisher = eventPublisher;
         this.uploadDir = Paths.get(uploadDir).toAbsolutePath().normalize();
         this.maxFiles = maxFiles;
@@ -154,7 +159,7 @@ public class PostService {
     @Transactional
     public PostLikeResponseDto like(Integer postId, Integer userId) {
         User user = lockUser(userId);
-        Post post = findLikeTarget(postId);
+        Post post = findViewablePost(postId, userId);
 
         if (!postLikeRepository.existsByPostIdAndUserId(postId, userId)) {
             PostLike postLike = postLikeRepository.save(new PostLike(post, user));
@@ -168,7 +173,7 @@ public class PostService {
     @Transactional
     public PostLikeResponseDto unlike(Integer postId, Integer userId) {
         lockUser(userId);
-        findLikeTarget(postId);
+        findActivePost(postId);
 
         postLikeRepository.findByPostIdAndUserId(postId, userId).ifPresent(postLikeRepository::delete);
         return new PostLikeResponseDto(postId, false, postLikeRepository.countByPostId(postId));
@@ -180,9 +185,19 @@ public class PostService {
         return findActiveUser(userId);
     }
 
-    private Post findLikeTarget(Integer postId) {
+    private Post findActivePost(Integer postId) {
         return postRepository.findByIdAndStatusAndUser_Status(postId, PostStatus.ACTIVE, UserStatus.ACTIVE)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "존재하지 않는 작품입니다."));
+    }
+
+    // 차단한 사이인 회원의 작품은 볼 수 없고 좋아요도 누를 수 없다
+    private Post findViewablePost(Integer postId, Integer userId) {
+        Post post = findActivePost(postId);
+        Integer authorId = post.getUser().getId();
+        if (blockRepository.existsBetween(userId, authorId)) {
+            throw new BlockedUserException(authorId);
+        }
+        return post;
     }
 
     public Page<Post> getPostsByMonth(int page) {
@@ -197,8 +212,7 @@ public class PostService {
     }
 
     public PostResponseDetailDto getPostDetail(Integer postId, Integer userId) {
-        Post post = postRepository.findByIdAndStatusAndUser_Status(postId, PostStatus.ACTIVE, UserStatus.ACTIVE)
-            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "존재하지 않는 작품입니다."));
+        Post post = findViewablePost(postId, userId);
 
         List<PostResponseDetailDto.PostImageResponseDto> images =
             postImageRepository.findAllByPostIdOrderBySortOrderAscIdAsc(postId)
@@ -329,9 +343,8 @@ public class PostService {
         });
     }
 
-    public DownloadedImage downloadImage(Integer postId, Integer imageId) {
-        postRepository.findByIdAndStatusAndUser_Status(postId, PostStatus.ACTIVE, UserStatus.ACTIVE)
-            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "존재하지 않는 작품입니다."));
+    public DownloadedImage downloadImage(Integer postId, Integer imageId, Integer userId) {
+        findViewablePost(postId, userId);
 
         PostImage postImage = postImageRepository.findByIdAndPostId(imageId, postId)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "이미지가 존재하지 않습니다"));
