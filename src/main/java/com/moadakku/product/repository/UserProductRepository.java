@@ -1,6 +1,5 @@
 package com.moadakku.product.repository;
 
-import com.moadakku.product.dto.ProductResponseDto;
 import com.moadakku.product.dto.UserProductItemResponseDto;
 import com.moadakku.product.entity.UserProduct;
 import com.moadakku.product.enums.ProductCategory;
@@ -27,14 +26,16 @@ public interface UserProductRepository extends JpaRepository<UserProduct, Intege
     // 내 문구함의 상태별 개수
     long countByUserIdAndStatus(Integer userId, UserProductStatus status);
 
-    // 내 문구함 조회. category, colorId, themeId는 null이면 조건에서 빠진다
+    // 내 문구함 조회. 삭제한 문구는 나오지 않는다. status, category, colorId, themeId는 null이면 조건에서 빠진다
     @Query("""
-        SELECT new com.moadakku.product.dto.ProductResponseDto(
-            p.id, p.name, p.artistName, p.category, p.imageUrl, up.status)
+        SELECT new com.moadakku.product.dto.UserProductItemResponseDto(
+            up.id, p.id, p.name, p.artistName, p.category, p.imageUrl,
+            up.status, up.usageCount, up.lastUsedDate, up.createdAt)
         FROM UserProduct up
         JOIN Product p ON p.id = up.productId
         WHERE up.userId = :userId
-          AND up.status = :status
+          AND up.status <> DELETED
+          AND (:status IS NULL OR up.status = :status)
           AND (LOCATE(:keyword, p.name) > 0
                OR LOCATE(:keyword, p.artistName) > 0)
           AND (:category IS NULL OR p.category = :category)
@@ -45,18 +46,19 @@ public interface UserProductRepository extends JpaRepository<UserProduct, Intege
               SELECT 1 FROM ProductTheme pt
               WHERE pt.productId = p.id AND pt.themeId = :themeId))
         """)
-    Page<ProductResponseDto> searchUserProduct(@Param("userId") Integer userId,
-                                               @Param("status") UserProductStatus status,
-                                               @Param("keyword") String keyword,
-                                               @Param("category") ProductCategory category,
-                                               @Param("colorId") Integer colorId,
-                                               @Param("themeId") Integer themeId,
-                                               Pageable pageable);
+    Page<UserProductItemResponseDto> searchUserProduct(@Param("userId") Integer userId,
+                                                       @Param("status") UserProductStatus status,
+                                                       @Param("keyword") String keyword,
+                                                       @Param("category") ProductCategory category,
+                                                       @Param("colorId") Integer colorId,
+                                                       @Param("themeId") Integer themeId,
+                                                       Pageable pageable);
 
     // 사용 기록을 쓸 때 고를 문구 목록
     @Query("""
         SELECT new com.moadakku.product.dto.UserProductItemResponseDto(
-            up.id, p.id, p.name, p.artistName, p.category, p.imageUrl, up.lastUsedDate, up.createdAt)
+            up.id, p.id, p.name, p.artistName, p.category, p.imageUrl,
+            up.status, up.usageCount, up.lastUsedDate, up.createdAt)
         FROM UserProduct up
         JOIN Product p ON p.id = up.productId
         WHERE up.userId = :userId
@@ -69,7 +71,8 @@ public interface UserProductRepository extends JpaRepository<UserProduct, Intege
     // 잠자는 문구 선별. 마지막 사용일이 없으면 문구함 등록일을 기준으로 본다
     @Query("""
         SELECT new com.moadakku.product.dto.UserProductItemResponseDto(
-            up.id, p.id, p.name, p.artistName, p.category, p.imageUrl, up.lastUsedDate, up.createdAt)
+            up.id, p.id, p.name, p.artistName, p.category, p.imageUrl,
+            up.status, up.usageCount, up.lastUsedDate, up.createdAt)
         FROM UserProduct up
         JOIN Product p ON p.id = up.productId
         WHERE up.userId = :userId

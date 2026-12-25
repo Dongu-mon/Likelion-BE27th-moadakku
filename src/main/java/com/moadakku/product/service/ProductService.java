@@ -6,6 +6,7 @@ import com.moadakku.product.dto.ProductColorResponseDto;
 import com.moadakku.product.dto.ProductDetailResponseDto;
 import com.moadakku.product.dto.ProductResponseDto;
 import com.moadakku.product.dto.UsageHistoryResponseDto;
+import com.moadakku.product.dto.UserProductItemResponseDto;
 import com.moadakku.product.entity.Product;
 import com.moadakku.product.entity.ProductColor;
 import com.moadakku.product.entity.UserProduct;
@@ -41,7 +42,7 @@ import java.util.stream.Collectors;
 @Transactional(readOnly = true)
 public class ProductService {
 
-    private static final int PAGE_SIZE = 20;
+    private static final int MAX_PAGE_SIZE = 100;
     private static final int USAGE_HISTORY_SIZE = 5;
 
     private final ProductRepository productRepository;
@@ -52,11 +53,12 @@ public class ProductService {
     private final ThemeRepository themeRepository;
     private final UsageRecordProductRepository usageRecordProductRepository;
 
-    // 내 문구함 조회
-    public Page<ProductResponseDto> getUserProducts(Integer userId, UserProductStatus status, String keyword,
-                                                    ProductCategory category, Integer colorId, Integer themeId, int page) {
+    // 내 문구함 조회. status가 null이면 삭제한 문구를 뺀 전체를 찾는다
+    public Page<UserProductItemResponseDto> getUserProducts(Integer userId, UserProductStatus status, String keyword,
+                                                            ProductCategory category, Integer colorId, Integer themeId,
+                                                            int page, int size) {
         return userProductRepository.searchUserProduct(
-            userId, status, keyword.trim(), category, colorId, themeId, pageable(page));
+            userId, status, keyword.trim(), category, colorId, themeId, pageable(page, size));
     }
 
     // 내 문구함의 상태별 개수
@@ -64,14 +66,23 @@ public class ProductService {
         return userProductRepository.countByUserIdAndStatus(userId, status);
     }
 
-    // 전체 문구 검색. 숨긴 문구와 회원이 직접 등록한 문구는 나오지 않는다
+    // 전체 문구 검색. 숨긴 문구와 회원이 직접 등록한 문구는 나오지 않는다. 검색어는 비우거나 2자 이상이어야 한다
     // available이 true면 등록 가능한 문구만, userProductStatus가 있으면 내 문구함에서 그 상태인 문구만 찾는다
     public Page<ProductResponseDto> searchProducts(Integer userId, boolean available, UserProductStatus userProductStatus,
                                                    String keyword, ProductCategory category,
-                                                   Integer colorId, Integer themeId, int page) {
+                                                   Integer colorId, Integer themeId, int page, int size) {
+        if (keyword.trim().length() == 1) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "검색어는 2자 이상 입력해 주세요.");
+        }
         return productRepository.searchProduct(
             userId, ProductStatus.ACTIVE, ProductSource.USER, available, userProductStatus,
-            keyword.trim(), category, colorId, themeId, pageable(page));
+            keyword.trim(), category, colorId, themeId, pageable(page, size));
+    }
+
+    // 문구 상세 API. 숨긴 문구와 회원이 직접 등록한 문구는 등록한 본인에게도 돌려주지 않는다
+    public ProductDetailResponseDto getProductInfo(Integer productId, Integer userId) {
+        productRepository.findById(productId).filter(Product::isSearchable).orElseThrow(this::productNotFound);
+        return getProduct(productId, userId);
     }
 
     // 문구 상세 조회
@@ -120,8 +131,12 @@ public class ProductService {
     }
 
     // 최근에 등록된 순서로 한 페이지씩 조회
-    private Pageable pageable(int page) {
-        return PageRequest.of(Math.max(page, 0), PAGE_SIZE, Sort.by(Sort.Direction.DESC, "id"));
+    private Pageable pageable(int page, int size) {
+        if (page < 0 || size < 1 || size > MAX_PAGE_SIZE) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                "page는 0 이상, size는 1~" + MAX_PAGE_SIZE + " 사이로 입력하세요.");
+        }
+        return PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "id"));
     }
 
     private ResponseStatusException productNotFound() {

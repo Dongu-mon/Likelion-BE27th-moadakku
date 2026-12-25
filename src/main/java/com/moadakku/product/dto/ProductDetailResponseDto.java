@@ -1,5 +1,7 @@
 package com.moadakku.product.dto;
 
+import com.fasterxml.jackson.annotation.JsonIncludeProperties;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.moadakku.product.entity.Product;
 import com.moadakku.product.entity.UserProduct;
 import com.moadakku.product.enums.ProductCategory;
@@ -8,7 +10,8 @@ import com.moadakku.product.enums.UserProductStatus;
 import java.time.LocalDate;
 import java.util.List;
 
-// 문구 상세 화면에 보여줄 값
+// 문구 상세 화면에 보여줄 값. 문구 상세 API의 응답으로도 쓰며, 응답에는 명세서에 있는 값만 넣는다
+@JsonIncludeProperties({"productId", "name", "artistName", "category", "imageUrl", "color", "theme", "owned", "status"})
 public record ProductDetailResponseDto(
     Integer productId,
     String name,
@@ -44,5 +47,26 @@ public record ProductDetailResponseDto(
             registered ? userProduct.getLastUsedDate() : null,
             usages
         );
+    }
+
+    // 아래 네 값은 API 응답에만 쓴다. 색상은 대표 색상이 맨 앞에 온다
+    @JsonProperty("color")
+    public String color() {
+        return colors.isEmpty() ? null : colors.getFirst().name();
+    }
+
+    @JsonProperty("theme")
+    public String theme() {
+        return themeName;
+    }
+
+    @JsonProperty("owned")
+    public boolean owned() {
+        return userProductStatus == UserProductStatus.ACTIVE;
+    }
+
+    @JsonProperty("status")
+    public UserProductStatus status() {
+        return userProductStatus;
     }
 }

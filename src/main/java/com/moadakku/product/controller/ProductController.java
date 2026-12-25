@@ -1,6 +1,8 @@
 package com.moadakku.product.controller;
 
+import com.moadakku.comment.dto.PageResponseDto;
 import com.moadakku.common.security.UserPrincipal;
+import com.moadakku.product.dto.ProductDetailResponseDto;
 import com.moadakku.product.dto.ProductRequestDto;
 import com.moadakku.product.dto.ProductResponseDto;
 import com.moadakku.product.enums.ProductCategory;
@@ -26,15 +28,18 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.servlet.View;
 
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 
-// 문구 화면(SCR-BOX-001~004, SCR-USAGE-001, SCR-SLEEP-002)
+// 문구 화면(SCR-BOX-001~004, SCR-USAGE-001, SCR-SLEEP-002)과 문구 조회 API
 @Controller
 @RequiredArgsConstructor
 public class ProductController {
+
+    private static final int PAGE_SIZE = 20;
 
     private final ProductService productService;
     private final UserProductService userProductService;
@@ -53,8 +58,8 @@ public class ProductController {
                              @RequestParam(defaultValue = "0") int page,
                              Model model) {
         Integer userId = user.getUserId();
-        model.addAttribute("products",
-            productService.getUserProducts(userId, status, keyword, category, colorId, themeId, page));
+        model.addAttribute("products", productService.getUserProducts(
+            userId, status, keyword, category, colorId, themeId, Math.max(page, 0), PAGE_SIZE));
         model.addAttribute("status", status);
         model.addAttribute("activeCount", productService.countUserProducts(userId, UserProductStatus.ACTIVE));
         model.addAttribute("wishCount", productService.countUserProducts(userId, UserProductStatus.WISH));
@@ -82,7 +87,8 @@ public class ProductController {
         // 검색어는 2자 이상이어야 한다. 비어 있으면 전체 목록을 보여준다
         boolean keywordTooShort = keyword.trim().length() == 1;
         Page<ProductResponseDto> products = keywordTooShort ? Page.empty() : productService.searchProducts(
-            user.getUserId(), available, userProductStatus, keyword, category, colorId, themeId, page);
+            user.getUserId(), available, userProductStatus, keyword, category, colorId, themeId,
+            Math.max(page, 0), PAGE_SIZE);
         model.addAttribute("products", products);
         model.addAttribute("keywordTooShort", keywordTooShort);
         model.addAttribute("status", status);
@@ -149,6 +155,25 @@ public class ProductController {
         model.addAttribute("setting", sleepProductService.getSetting(user.getUserId()));
         model.addAttribute("weekdays", DayOfWeek.values());
         return "product/sleep-setting";
+    }
+
+    // 문구 검색 API. 검색어가 없으면 전체 목록을 돌려준다
+    @GetMapping("/api/products")
+    @ResponseBody
+    public PageResponseDto<ProductResponseDto> searchProducts(@AuthenticationPrincipal UserPrincipal user,
+                                                              @RequestParam(defaultValue = "") String keyword,
+                                                              @RequestParam(defaultValue = "0") int page,
+                                                              @RequestParam(defaultValue = "20") int size) {
+        return PageResponseDto.from(productService.searchProducts(
+            user.getUserId(), false, null, keyword, null, null, null, page, size));
+    }
+
+    // 문구 상세 API
+    @GetMapping("/api/products/{productId}")
+    @ResponseBody
+    public ProductDetailResponseDto getProductInfo(@AuthenticationPrincipal UserPrincipal user,
+                                                   @PathVariable Integer productId) {
+        return productService.getProductInfo(productId, user.getUserId());
     }
 
     // 종류·색상·테마 선택 목록. 색상과 테마는 DB에 있는 목록을 쓴다
