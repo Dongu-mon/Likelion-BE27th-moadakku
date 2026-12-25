@@ -22,8 +22,6 @@ import java.util.Map;
 @RequestMapping("/api")
 public class CommentController {
 
-    private static final int MAX_PAGE_SIZE = 100;
-
     private final CommentService commentService;
     private final UserRepository userRepository;
 
@@ -170,9 +168,9 @@ public class CommentController {
     }
 
     private Pageable toPageable(int page, int size) {
-        if (page < 0 || size < 1 || size > MAX_PAGE_SIZE) {
+        if (page < 0 || size < 1) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                "page는 0 이상, size는 1~" + MAX_PAGE_SIZE + " 사이로 입력하세요.");
+                "page는 0 이상, size는 1 이상으로 입력하세요.");
         }
         return PageRequest.of(page, size);
     }

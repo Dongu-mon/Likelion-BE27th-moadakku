@@ -94,7 +94,7 @@ class PostControllerTest {
             .andExpect(status().isBadRequest());
         mvc.perform(get("/api/posts/1/comments").param("size", "0").session(session))
             .andExpect(status().isBadRequest());
-        mvc.perform(get("/api/comments/1/replies").param("size", "101").session(session))
+        mvc.perform(get("/api/comments/1/replies").param("size", "0").session(session))
             .andExpect(status().isBadRequest());
     }
 
