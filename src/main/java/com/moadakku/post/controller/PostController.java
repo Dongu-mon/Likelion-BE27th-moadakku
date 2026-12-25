@@ -4,6 +4,7 @@ import com.moadakku.common.security.UserPrincipal;
 import com.moadakku.post.dto.PostLikeResponseDto;
 import com.moadakku.post.dto.PostRequestDto;
 import com.moadakku.post.dto.PostResponseDetailDto;
+import com.moadakku.post.entity.Post;
 import com.moadakku.post.exception.InvalidPostImageException;
 import com.moadakku.post.service.PostService;
 import jakarta.servlet.http.HttpServletResponse;
@@ -63,13 +64,13 @@ public class PostController {
             return "post/write";
         }
         try {
-            postService.createPost(requireUserId(authentication), dto);
+            Post post = postService.createPost(requireUserId(authentication), dto);
+            return "redirect:/posts/" + post.getId();
         } catch (InvalidPostImageException exception) {
             response.setStatus(HttpStatus.BAD_REQUEST.value());
             model.addAttribute("errorMessage", exception.getMessage());
             return "post/write";
         }
-        return "redirect:/";
     }
 
     @GetMapping("/posts/{postId}/edit")

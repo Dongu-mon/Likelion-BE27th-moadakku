@@ -26,12 +26,13 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrlPattern;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
  * 실제 로그인 세션으로 작품 등록과 댓글 목록을 호출해 본다. 로컬 MySQL을 쓰고 데이터는 롤백된다.
  */
-@SpringBootTest
+@SpringBootTest(properties = "app.upload.dir=target/test-uploads")
 @Transactional
 class PostControllerTest {
 
@@ -55,6 +56,16 @@ class PostControllerTest {
                 .param("loginId", loginId).param("password", password))
             .andReturn().getRequest().getSession(false);
         assertThat(session).isNotNull();
+    }
+
+    @Test
+    @DisplayName("작품을 등록하면 등록한 작품의 상세 화면으로 이동한다")
+    void createPostRedirectsToDetail() throws Exception {
+        MockMultipartFile png = new MockMultipartFile("items[0].file", "a.png", "image/png", new byte[]{1});
+
+        mvc.perform(multipart("/posts").file(png).param("content", "봄 다이어리").session(session).with(csrf()))
+            .andExpect(status().is3xxRedirection())
+            .andExpect(redirectedUrlPattern("/posts/*"));
     }
 
     @Test
