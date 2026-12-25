@@ -51,7 +51,7 @@
             th:text="${status == 'ACTIVE' or status == 'WISH' ? product.userProductStatus.displayName : '등록 가능'}">등록 가능</span>
     </th:block>
   </span>
-  <span class="product-card__meta" th:text="|${product.artistName} · ${product.category.displayName}|">작가명 · 종류</span>
+  <span class="product-card__meta" th:text="${product.artistName != null ? product.artistName + ' · ' : ''} + ${product.category.displayName}">작가명 · 종류</span>
   <span class="product-card__name" th:text="${product.name}">문구명</span>
 </a>
 

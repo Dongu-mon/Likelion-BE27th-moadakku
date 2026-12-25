@@ -432,7 +432,7 @@ CREATE TABLE product (
     category       VARCHAR(20)  NOT NULL COMMENT '문구 종류(10종)',
     name           VARCHAR(100) NOT NULL COMMENT '문구명',
     image_url      VARCHAR(255) NULL     COMMENT '문구 사진 경로',
-    artist_name    VARCHAR(30)  NOT NULL COMMENT '작가명',
+    artist_name    VARCHAR(30)  NULL     COMMENT '작가명(직접 등록 시 선택)',
     source         VARCHAR(10)  NOT NULL COMMENT '출처: TWENTY / TENBYTEN / ADMIN / USER',
     source_item_id VARCHAR(40)  NULL     COMMENT '크롤링 원본 상품 번호(직접 등록은 NULL)',
     register_id    INT          NULL     COMMENT '등록 회원 ID(크롤링 상품은 NULL)',

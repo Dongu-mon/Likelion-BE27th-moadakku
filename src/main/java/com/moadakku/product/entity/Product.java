@@ -27,8 +27,8 @@ public class Product extends BaseEntity {
     @Column(name = "image_url", length = 255)
     private String imageUrl;
 
-    @Column(name = "artist_name", nullable = false, length = 30)
-    private String artistName;
+    @Column(name = "artist_name", length = 30)
+    private String artistName; // 직접 등록할 때 비워 두면 null
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 10)

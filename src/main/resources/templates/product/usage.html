@@ -45,7 +45,7 @@
             <span th:unless="${product.imageUrl != null}" aria-label="사진 없음"><svg th:replace="~{fragments/product :: icon('image')}"></svg></span>
             <span class="product-card__status" aria-hidden="true">✓ 선택</span>
           </span>
-          <span class="product-card__meta" th:text="|${product.artistName} · ${product.category.displayName}|">작가명 · 종류</span>
+          <span class="product-card__meta" th:text="${product.artistName != null ? product.artistName + ' · ' : ''} + ${product.category.displayName}">작가명 · 종류</span>
           <span class="product-card__name" th:text="${product.name}">문구명</span>
         </label>
       </li>

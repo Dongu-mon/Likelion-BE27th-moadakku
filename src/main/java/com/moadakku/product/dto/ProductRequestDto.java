@@ -23,7 +23,6 @@ public class ProductRequestDto {
     @CodePointLength(max = 100, message = "문구 이름은 100자까지 입력할 수 있어요.")
     private String name;
 
-    @NotBlank(message = "작가명을 입력해 주세요.")
     @CodePointLength(max = 30, message = "작가명은 30자까지 입력할 수 있어요.")
     private String artistName;
 
@@ -45,7 +44,8 @@ public class ProductRequestDto {
         this.name = name == null ? null : name.strip();
     }
 
+    // 작가명은 선택이다. 비워 두면 null로 저장한다
     public void setArtistName(String artistName) {
-        this.artistName = artistName == null ? null : artistName.strip();
+        this.artistName = artistName == null || artistName.isBlank() ? null : artistName.strip();
     }
 }

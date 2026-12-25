@@ -32,7 +32,7 @@
       <div class="product-info__name">
         <h2 class="product-panel__title" th:text="${product.name}">문구명</h2>
         <span class="product-badge" th:text="${product.category.displayName}">종류</span>
-        <span class="product-info__artist" th:text="${product.artistName}">작가명</span>
+        <span class="product-info__artist" th:if="${product.artistName != null}" th:text="${product.artistName}">작가명</span>
       </div>
       <dl class="product-info">
         <div>

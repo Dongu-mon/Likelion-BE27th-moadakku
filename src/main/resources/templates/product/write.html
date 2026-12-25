@@ -55,8 +55,8 @@
         <p class="msg is-error" role="alert" th:text="${#fields.hasErrors('name')} ? ${#fields.errors('name')[0]}"></p>
       </div>
       <div class="field">
-        <label class="field__label" for="artistName">작가명 *</label>
-        <input class="input" type="text" id="artistName" name="artistName" maxlength="30" required th:value="*{artistName}">
+        <label class="field__label" for="artistName">작가명</label>
+        <input class="input" type="text" id="artistName" name="artistName" maxlength="30" th:value="*{artistName}">
         <p class="msg is-error" role="alert" th:text="${#fields.hasErrors('artistName')} ? ${#fields.errors('artistName')[0]}"></p>
       </div>
       <div class="field">
