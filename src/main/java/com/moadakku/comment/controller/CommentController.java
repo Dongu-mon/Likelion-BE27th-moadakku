@@ -13,6 +13,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 import java.util.Map;
@@ -20,6 +21,8 @@ import java.util.Map;
 @RestController
 @RequestMapping("/api")
 public class CommentController {
+
+    private static final int MAX_PAGE_SIZE = 100;
 
     private final CommentService commentService;
     private final UserRepository userRepository;
@@ -129,7 +132,7 @@ public class CommentController {
         @RequestParam(defaultValue = "20")
         int size
     ) {
-        Pageable pageable = PageRequest.of(page, size);
+        Pageable pageable = toPageable(page, size);
 
         Page<Comment> commentPage = commentService.getComments(postId, pageable);
 
@@ -158,7 +161,7 @@ public class CommentController {
         @RequestParam(defaultValue = "20")
         int size
     ) {
-        Pageable pageable = PageRequest.of(page, size);
+        Pageable pageable = toPageable(page, size);
         Page<Comment> replyPage = commentService.getReplies(parentId, pageable);
 
         Page<ReplyResponseDto> response = replyPage.map(ReplyResponseDto::from);
@@ -166,5 +169,11 @@ public class CommentController {
 
     }
 
-
+    private Pageable toPageable(int page, int size) {
+        if (page < 0 || size < 1 || size > MAX_PAGE_SIZE) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                "page는 0 이상, size는 1~" + MAX_PAGE_SIZE + " 사이로 입력하세요.");
+        }
+        return PageRequest.of(page, size);
+    }
 }
