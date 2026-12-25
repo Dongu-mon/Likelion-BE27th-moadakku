@@ -34,7 +34,9 @@ public class ProfileController {
 
         // 프로필을 먼저 조회해서 없는 회원이면 여기서 404 로 끝낸다
         ProfileDto profile = profileService.getProfile(userId, viewerId);
-        Page<PostSummaryDto> posts = postService.getUserProfileSummaries(userId, viewerId, page);
+        Page<PostSummaryDto> posts = profile.hidden()
+            ? Page.empty()
+            : postService.getUserProfileSummaries(userId, viewerId, page);
 
         model.addAttribute("profile", profile);
         model.addAttribute("posts", posts);

@@ -22,8 +22,8 @@
     if (btn.disabled) return;
 
     const isBlocked = btn.classList.contains('is-blocked');
-    // 차단하면 서로의 팔로우가 끊어지고 피드에서 작품이 사라지므로 한 번 더 확인한다
-    if (!isBlocked && !window.confirm(`${btn.dataset.nickname}님을 차단할까요?\n서로의 팔로우가 끊어지고, 이 회원의 작품이 피드에서 보이지 않아요.`)) {
+    // 차단하면 서로의 팔로우가 끊어지고 작품을 볼 수 없으므로 한 번 더 확인한다
+    if (!isBlocked && !window.confirm(`${btn.dataset.nickname}님을 차단할까요?\n서로의 팔로우가 끊어지고, 서로의 작품을 볼 수 없어요.`)) {
       return;
     }
 
