@@ -43,8 +43,7 @@ public class SocialService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "본인은 팔로우할 수 없습니다.");
         }
 
-        if (blockRepository.existsByBlockerIdAndBlockedId(meId, targetId)
-            || blockRepository.existsByBlockerIdAndBlockedId(targetId, meId)) {
+        if (blockRepository.existsBetween(meId, targetId)) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "팔로우할 수 없는 회원입니다.");
         }
 
