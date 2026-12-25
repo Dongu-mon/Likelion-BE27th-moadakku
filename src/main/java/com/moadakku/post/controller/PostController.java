@@ -4,10 +4,8 @@ import com.moadakku.common.security.UserPrincipal;
 import com.moadakku.post.dto.PostLikeResponseDto;
 import com.moadakku.post.dto.PostRequestDto;
 import com.moadakku.post.dto.PostResponseDetailDto;
-import com.moadakku.post.dto.PostSummaryDto;
 import com.moadakku.post.service.PostService;
 import org.springframework.core.io.Resource;
-import org.springframework.data.domain.Page;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -37,15 +35,6 @@ public class PostController {
     @GetMapping("/posts")
     public String getPosts() {
         return "redirect:/";
-    }
-
-    @GetMapping("/posts/me")
-    public String getMyPosts(@RequestParam(name = "page", defaultValue = "0") int page,
-                             Authentication authentication,
-                             Model model) {
-        Page<PostSummaryDto> posts = postService.getMyPostSummaries(requireUserId(authentication), page);
-        model.addAttribute("posts", posts);
-        return "post/list";
     }
 
     @GetMapping("/posts/{postId}")

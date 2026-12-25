@@ -75,7 +75,7 @@
               th:attr="data-chat-user-id=${profile.id}, data-rooms-url=@{/api/chat/rooms},
                          data-room-page-url=@{/chats}, data-login-url=@{/auth/login}">채팅하기</button>
 
-        <a class="profile__follow profile__follow--ghost" th:if="${profile.me}" th:href="@{/posts/me}">내 작품 관리</a>
+        <a class="profile__follow profile__follow--ghost" th:if="${profile.me}" th:href="@{/users/me}">내 작품 관리</a>
 
     </aside>
 
