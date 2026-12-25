@@ -4,7 +4,9 @@ import com.moadakku.common.security.UserPrincipal;
 import com.moadakku.post.dto.PostLikeResponseDto;
 import com.moadakku.post.dto.PostRequestDto;
 import com.moadakku.post.dto.PostResponseDetailDto;
+import com.moadakku.post.exception.InvalidPostImageException;
 import com.moadakku.post.service.PostService;
+import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.core.io.Resource;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
@@ -54,12 +56,19 @@ public class PostController {
     }
 
     @PostMapping("/posts")
-    public String createPost(@ModelAttribute PostRequestDto dto, Authentication authentication, Model model) {
+    public String createPost(@ModelAttribute PostRequestDto dto, Authentication authentication,
+                             Model model, HttpServletResponse response) {
         if (isContentTooLong(dto)) {
             model.addAttribute("errorMessage", CONTENT_TOO_LONG_MESSAGE);
             return "post/write";
         }
-        postService.createPost(requireUserId(authentication), dto);
+        try {
+            postService.createPost(requireUserId(authentication), dto);
+        } catch (InvalidPostImageException exception) {
+            response.setStatus(HttpStatus.BAD_REQUEST.value());
+            model.addAttribute("errorMessage", exception.getMessage());
+            return "post/write";
+        }
         return "redirect:/";
     }
 

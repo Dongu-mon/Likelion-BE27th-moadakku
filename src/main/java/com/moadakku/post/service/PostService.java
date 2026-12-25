@@ -11,6 +11,7 @@ import com.moadakku.post.dto.PostLikeResponseDto;
 import com.moadakku.post.entity.PostImage;
 import com.moadakku.post.entity.PostLike;
 import com.moadakku.post.enums.PostStatus;
+import com.moadakku.post.exception.InvalidPostImageException;
 import com.moadakku.post.repository.PostImageRepository;
 import com.moadakku.post.repository.PostLikeRepository;
 import com.moadakku.post.repository.PostRepository;
@@ -96,7 +97,7 @@ public class PostService {
         User author = findActiveUser(userId);
         List<PostRequestDto.ImageItem> validItems = normalizeImageItems(requestDto.getItems());
         if (validItems.isEmpty()) {
-            throw new IllegalArgumentException("작품 사진은 최소 1장 이상 업로드해야 합니다.");
+            throw new InvalidPostImageException("작품 사진은 최소 1장 이상 업로드해야 합니다.");
         }
         validateImageItems(validItems);
 
@@ -412,10 +413,10 @@ public class PostService {
 
     private void validateImageItems(List<PostRequestDto.ImageItem> items) {
         if (items.isEmpty()) {
-            throw new IllegalArgumentException("사진을 1장 이상 등록해 주세요.");
+            throw new InvalidPostImageException("사진을 1장 이상 등록해 주세요.");
         }
         if (items.size() > maxFiles) {
-            throw new IllegalArgumentException("사진은 최대 " + maxFiles + "장까지 올릴 수 있습니다.");
+            throw new InvalidPostImageException("사진은 최대 " + maxFiles + "장까지 올릴 수 있습니다.");
         }
         for (PostRequestDto.ImageItem item : items) {
             validateImage(item.getFile());
@@ -424,10 +425,10 @@ public class PostService {
 
     private void validateImage(MultipartFile imageFile) {
         if (imageFile == null || imageFile.isEmpty()) {
-            throw new IllegalArgumentException("사진을 등록해 주세요.");
+            throw new InvalidPostImageException("사진을 등록해 주세요.");
         }
         if (imageFile.getSize() > MAX_IMAGE_SIZE_BYTES) {
-            throw new IllegalArgumentException("10MB 이하의 jpg, png, webp만 올릴 수 있습니다.");
+            throw new InvalidPostImageException("10MB 이하의 jpg, png, webp만 올릴 수 있습니다.");
         }
 
         String extension = extractExtension(imageFile.getOriginalFilename());
@@ -437,7 +438,7 @@ public class PostService {
             && ALLOWED_CONTENT_TYPES.contains(contentType.toLowerCase(Locale.ROOT));
 
         if (!isAllowedExtension || !isAllowedContentType) {
-            throw new IllegalArgumentException("10MB 이하의 jpg, png, webp만 올릴 수 있습니다.");
+            throw new InvalidPostImageException("10MB 이하의 jpg, png, webp만 올릴 수 있습니다.");
         }
     }
 
