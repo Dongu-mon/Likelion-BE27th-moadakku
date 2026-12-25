@@ -130,11 +130,13 @@ public class CommentController {
         @RequestParam(defaultValue = "0")
         int page,
         @RequestParam(defaultValue = "20")
-        int size
+        int size,
+        @AuthenticationPrincipal
+        UserPrincipal user
     ) {
         Pageable pageable = toPageable(page, size);
 
-        Page<Comment> commentPage = commentService.getComments(postId, pageable);
+        Page<Comment> commentPage = commentService.getComments(postId, user.getUserId(), pageable);
 
         List<Integer> parentIds = commentPage.getContent()
             .stream()
@@ -159,10 +161,12 @@ public class CommentController {
         @RequestParam(defaultValue = "0")
         int page,
         @RequestParam(defaultValue = "20")
-        int size
+        int size,
+        @AuthenticationPrincipal
+        UserPrincipal user
     ) {
         Pageable pageable = toPageable(page, size);
-        Page<Comment> replyPage = commentService.getReplies(parentId, pageable);
+        Page<Comment> replyPage = commentService.getReplies(parentId, user.getUserId(), pageable);
 
         Page<ReplyResponseDto> response = replyPage.map(ReplyResponseDto::from);
         return ResponseEntity.ok(PageResponseDto.from(response));
