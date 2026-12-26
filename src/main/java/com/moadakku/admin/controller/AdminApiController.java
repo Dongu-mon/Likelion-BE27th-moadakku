@@ -1,6 +1,7 @@
 package com.moadakku.admin.controller;
 
 import com.moadakku.admin.dto.*;
+import com.moadakku.admin.enums.AutoTagTargetType;
 import com.moadakku.admin.service.AdminService;
 import com.moadakku.common.security.UserPrincipal;
 import com.moadakku.product.exception.InvalidProductImageException;
@@ -71,6 +72,21 @@ public class AdminApiController {
     public ResponseEntity<Void> deleteProduct(@PathVariable Integer productId) {
         adminService.deleteProduct(productId);
         return ResponseEntity.noContent().build();
+    }
+
+    // 태그 검수 대상 조회
+    @GetMapping("/auto-tags/{targetType}/{targetId}")
+    public AutoTagResponse getAutoTags(@PathVariable AutoTagTargetType targetType,
+                                       @PathVariable Integer targetId) {
+        return adminService.getAutoTags(targetType, targetId);
+    }
+
+    // 태그 검수 수정 (전체 교체)
+    @PatchMapping("/auto-tags/{targetType}/{targetId}")
+    public AutoTagResponse updateAutoTags(@PathVariable AutoTagTargetType targetType,
+                                          @PathVariable Integer targetId,
+                                          @Valid @RequestBody AutoTagUpdateRequest request) {
+        return adminService.updateAutoTags(targetType, targetId, request);
     }
 
 

@@ -1,8 +1,10 @@
 package com.moadakku.product.repository;
 
+import com.moadakku.product.dto.ProductColorTagDto;
 import com.moadakku.product.dto.ProductTagNameDto;
 import com.moadakku.product.entity.ProductColor;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -22,4 +24,19 @@ public interface ProductColorRepository extends JpaRepository<ProductColor, Inte
           ORDER BY pc.productId, pc.productColorType, pc.colorRatio DESC
           """)
     List<ProductTagNameDto> findColorNames(@Param("productIds") List<Integer> productIds);
+
+    // ProductColorRepository
+    @Query("""
+            SELECT new com.moadakku.product.dto.ProductColorTagDto(
+                pc.colorId, c.name, pc.productColorType, pc.colorRatio, pc.isAi)
+            FROM ProductColor pc JOIN Color c ON c.id = pc.colorId
+            WHERE pc.productId = :productId
+            ORDER BY pc.productColorType, pc.colorRatio DESC
+            """)
+    List<ProductColorTagDto> findColorTags(@Param("productId") Integer productId);
+
+    // 전체 교체용. 바로 DELETE 쿼리 실행
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("DELETE FROM ProductColor pc WHERE pc.productId = :productId")
+    void deleteAllByProductIdInBulk(@Param("productId") Integer productId);
 }

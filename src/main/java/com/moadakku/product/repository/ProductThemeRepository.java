@@ -1,8 +1,10 @@
 package com.moadakku.product.repository;
 
 import com.moadakku.product.dto.ProductTagNameDto;
+import com.moadakku.product.dto.ProductThemeTagDto;
 import com.moadakku.product.entity.ProductTheme;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -21,4 +23,16 @@ public interface ProductThemeRepository extends JpaRepository<ProductTheme, Inte
           WHERE pt.productId IN :productIds
           """)
     List<ProductTagNameDto> findThemeNames(@Param("productIds") List<Integer> productIds);
+
+    @Query("""
+            SELECT new com.moadakku.product.dto.ProductThemeTagDto(pt.themeId, t.name, pt.isAi)
+            FROM ProductTheme pt JOIN Theme t ON t.id = pt.themeId
+            WHERE pt.productId = :productId
+            """)
+    List<ProductThemeTagDto> findThemeTags(@Param("productId") Integer productId);
+
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("DELETE FROM ProductTheme pt WHERE pt.productId = :productId")
+    void deleteAllByProductIdInBulk(@Param("productId") Integer productId);
+
 }

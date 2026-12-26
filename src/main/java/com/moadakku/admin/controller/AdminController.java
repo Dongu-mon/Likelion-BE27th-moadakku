@@ -64,5 +64,13 @@ public class AdminController {
         return "admin/product-edit";
     }
 
+    @GetMapping("/products/{productId}/tags")
+    public String productTags(@PathVariable Integer productId, Model model) {
+        model.addAttribute("product", adminService.getProduct(productId));
+        model.addAttribute("colors", adminService.getColorOptions());
+        model.addAttribute("themes", adminService.getThemeOptions());
+        return "admin/product-tags";
+    }
+
 
 }

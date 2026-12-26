@@ -226,17 +226,46 @@ button { font-family: inherit; }
 .tag-list { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; justify-content: flex-end; }
 .color-tag { display: inline-flex; align-items: center; gap: 8px; font-size: 15px; color: var(--ink); }
 .color-dot { width: 18px; height: 18px; border-radius: 50%; border: 1px solid var(--line); background: var(--light); }
-.color-dot[data-color="레드"] { background: #d9534f; }
-.color-dot[data-color="핑크"] { background: #f0a8b8; }
-.color-dot[data-color="오렌지"] { background: #f0994d; }
-.color-dot[data-color="옐로우"] { background: #f2d15c; }
-.color-dot[data-color="그린"] { background: #8db98a; }
-.color-dot[data-color="블루"] { background: #7fabd6; }
-.color-dot[data-color="퍼플"] { background: #a78bc9; }
-.color-dot[data-color="베이지"] { background: #e6d8bd; }
-.color-dot[data-color="브라운"] { background: #94694a; }
-.color-dot[data-color="화이트"] { background: #ffffff; }
-.color-dot[data-color="그레이"] { background: #a5a9af; }
-.color-dot[data-color="블랙"] { background: #26282c; }
+.color-dot[data-color="레드"], .ratio-bar__seg[data-color="레드"] { background: #d9534f; }
+.color-dot[data-color="핑크"], .ratio-bar__seg[data-color="핑크"] { background: #f0a8b8; }
+.color-dot[data-color="오렌지"], .ratio-bar__seg[data-color="오렌지"] { background: #f0994d; }
+.color-dot[data-color="옐로우"], .ratio-bar__seg[data-color="옐로우"] { background: #f2d15c; }
+.color-dot[data-color="그린"], .ratio-bar__seg[data-color="그린"] { background: #8db98a; }
+.color-dot[data-color="블루"], .ratio-bar__seg[data-color="블루"] { background: #7fabd6; }
+.color-dot[data-color="퍼플"], .ratio-bar__seg[data-color="퍼플"] { background: #a78bc9; }
+.color-dot[data-color="베이지"], .ratio-bar__seg[data-color="베이지"] { background: #e6d8bd; }
+.color-dot[data-color="브라운"], .ratio-bar__seg[data-color="브라운"] { background: #94694a; }
+.color-dot[data-color="화이트"], .ratio-bar__seg[data-color="화이트"] { background: #ffffff; }
+.color-dot[data-color="그레이"], .ratio-bar__seg[data-color="그레이"] { background: #a5a9af; }
+.color-dot[data-color="블랙"], .ratio-bar__seg[data-color="블랙"] { background: #26282c; }
 .theme-chip { padding: 4px 10px; border-radius: 6px; background: var(--light); font-size: 14px; color: var(--ink); }
 .review-link { margin: 0 0 24px; height: 46px; font-weight: 500; }
+
+/* ===== 등록 문구 검수 (SCR-ADMIN-003 등록 문구 검수) ===== */
+.card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+.card-head .section-title { margin: 0; }
+.card-head .section-title .hint { margin-left: 6px; font-weight: 400; }
+.review-product { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 22px 0 10px; }
+.review-product__name { font-size: 22px; font-weight: 700; }
+.tag-table { margin-bottom: 14px; }
+.tag-row { display: grid; align-items: center; gap: 16px; margin-bottom: 12px; }
+.tag-row--head { margin-bottom: 8px; font-size: 13px; font-weight: 600; color: var(--ink-soft); }
+.color-grid { grid-template-columns: minmax(0, 2.2fr) minmax(0, 1.6fr) minmax(0, 1.4fr) 84px 28px; }
+.theme-grid { grid-template-columns: minmax(0, 1fr) 84px 28px; }
+.tag-row .select, .tag-row .input { width: 100%; height: 46px; }
+.color-select { position: relative; }
+.color-select .color-dot { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); pointer-events: none; }
+.color-select .select { padding-left: 42px; }
+.ratio-input { position: relative; display: block; }
+.ratio-input .input { padding-right: 34px; }
+.ratio-input span { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); color: var(--ink-soft); }
+.tag-source { font-size: 14px; color: var(--ink-soft); }
+.icon-btn { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px;
+  border: 0; background: none; color: var(--ink-soft); cursor: pointer; border-radius: 6px; }
+.icon-btn:hover { background: var(--light); color: var(--ink); }
+.tag-empty { margin: 4px 0 12px; }
+.ratio-bar { display: flex; height: 8px; border-radius: 4px; overflow: hidden; background: var(--light); }
+.ratio-bar__seg { height: 100%; background: var(--placeholder); }
+.ratio-summary { display: flex; justify-content: space-between; gap: 12px; margin: 10px 0 20px; font-size: 13px; color: var(--ink-soft); }
+.ratio-summary .is-warn { color: var(--err); font-weight: 600; }
+.btn:disabled { opacity: .5; cursor: not-allowed; }

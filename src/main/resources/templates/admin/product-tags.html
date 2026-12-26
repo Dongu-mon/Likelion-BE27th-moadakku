@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>등록 문구 검수 | 모아다꾸 관리자</title>
+  <!--/* 검수 저장 PATCH 요청에 CSRF 토큰을 실어 보내기 위해 사용 (admin-product-tags.js) */-->
+  <meta name="_csrf" th:if="${_csrf}" th:content="${_csrf.token}">
+  <meta name="_csrf_header" th:if="${_csrf}" th:content="${_csrf.headerName}">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+  <link rel="stylesheet" th:href="@{/css/admin.css}">
+</head>
+<body>
+<header th:replace="~{fragments/admin-header :: header('products')}"></header>
+
+<!--/* SCR-ADMIN-003 등록 문구 검수 */-->
+<main class="admin-main">
+  <h1 class="page-title">등록 문구 검수</h1>
+  <p class="breadcrumb">색상과 테마를 확인해 주세요. 변경한 항목은 직접 입력으로 저장돼요.</p>
+
+  <div class="product-form" id="tagReview"
+       th:attr="data-api-url=@{/api/admin/auto-tags/PRODUCT/{id}(id=${product.productId})},
+                data-back-url=@{/admin/products/{id}(id=${product.productId})}">
+
+    <!--/* 왼쪽: 검수 대상 문구 */-->
+    <section class="card">
+      <div class="card-head">
+        <h2 class="section-title">등록 문구</h2>
+        <span class="hint" th:text="|문구 번호 P${#numbers.formatInteger(product.productId, 4)}|">문구 번호 P0051</span>
+      </div>
+      <div class="photo-box">
+        <img class="photo-box__img" th:if="${product.imageUrl != null}" th:src="${product.imageUrl}" alt="문구 사진">
+        <div class="photo-box__empty" th:if="${product.imageUrl == null}">
+          <svg viewBox="0 0 24 24" width="44" height="44" fill="none" stroke="currentColor"
+               stroke-width="1.4" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3.5" y="4.5" width="17" height="15" rx="2"/><circle cx="9" cy="10" r="1.5"/><path d="M4 17l5-4 4 3 3-2 4 3"/>
+          </svg>
+          <span>문구 사진</span>
+        </div>
+      </div>
+      <div class="review-product">
+        <strong class="review-product__name" th:text="${product.name}">숲속 친구들</strong>
+        <span class="hint" th:text="${product.artistName ?: '-'}">소소문방구</span>
+      </div>
+      <p class="hint" th:text="${product.category.displayName}">씰스티커</p>
+    </section>
+
+    <!--/* 오른쪽: 색상·테마 */-->
+    <section class="card">
+      <div class="card-head">
+        <h2 class="section-title">색상</h2>
+        <button class="btn btn--outline" type="button" id="addColor">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"
+               stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+          색상 추가
+        </button>
+      </div>
+
+      <div class="tag-table">
+        <div class="tag-row tag-row--head color-grid" aria-hidden="true">
+          <span>색상명</span><span>구분</span><span>비율</span><span>출처</span><span></span>
+        </div>
+        <div id="colorRows"></div>
+        <p class="tag-empty hint" id="colorEmpty" hidden>등록된 색상이 없어요. 색상을 추가해 주세요.</p>
+      </div>
+
+      <div class="ratio-bar" id="ratioBar" aria-hidden="true"></div>
+      <div class="ratio-summary">
+        <span id="ratioText"></span>
+        <span id="ratioTotal"></span>
+      </div>
+
+      <hr class="divider">
+
+      <div class="card-head">
+        <h2 class="section-title">테마 <span class="hint">최대 1개</span></h2>
+        <button class="btn btn--outline" type="button" id="addTheme">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"
+               stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+          테마 추가
+        </button>
+      </div>
+      <div class="tag-table">
+        <div class="tag-row tag-row--head theme-grid" aria-hidden="true">
+          <span>테마명</span><span>출처</span><span></span>
+        </div>
+        <div id="themeRows"></div>
+        <p class="tag-empty hint" id="themeEmpty" hidden>등록된 테마가 없어요.</p>
+      </div>
+
+      <p class="form-error" id="formError" role="alert" hidden></p>
+
+      <div class="form-actions">
+        <a class="btn btn--outline btn--lg" th:href="@{/admin/products/{id}(id=${product.productId})}">취소</a>
+        <button class="btn btn--dark btn--lg" type="button" id="saveButton" disabled>
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor"
+               stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>
+          검수 저장
+        </button>
+      </div>
+    </section>
+  </div>
+</main>
+
+<!--/* 행을 만들 때 복사해 쓰는 선택지 목록 (color, theme 테이블 전체) */-->
+<template id="colorOptions">
+  <option value="">색상 선택</option>
+  <option th:each="c : ${colors}" th:value="${c.id}" th:data-name="${c.name}" th:text="|${c.name}  #${c.id}|">그린 #5</option>
+</template>
+<template id="themeOptions">
+  <option value="">테마 선택</option>
+  <option th:each="t : ${themes}" th:value="${t.id}" th:text="|${t.name}  #${t.id}|">자연 #7</option>
+</template>
+
+<script th:src="@{/js/admin-product-tags.js}"></script>
+</body>
+</html>

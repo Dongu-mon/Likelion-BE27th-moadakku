@@ -3,10 +3,14 @@ package com.moadakku.admin.service;
 
 
 import com.moadakku.admin.dto.*;
+import com.moadakku.admin.enums.AutoTagTargetType;
+import com.moadakku.color.entity.Color;
 import com.moadakku.post.service.PostService;
 import com.moadakku.product.entity.Product;
 import com.moadakku.product.enums.ProductCategory;
 import com.moadakku.product.service.ProductService;
+import com.moadakku.product.service.ProductTagService;
+import com.moadakku.theme.entity.Theme;
 import com.moadakku.user.entity.User;
 import com.moadakku.user.service.UserService;
 import com.moadakku.user.enums.UserStatus;
@@ -30,6 +34,7 @@ public class AdminService{
     private final UserService userService;
     private final PostService postService;
     private final ProductService productService;
+    private final ProductTagService productTagService;
 
     public AdminDashboardResponse getDashboard() {
         long totalUsers = userService.countUsersExcludingWithdrawn();
@@ -141,6 +146,36 @@ public class AdminService{
     // 상품 삭제(숨김)
     public void deleteProduct(Integer productId) {
         productService.hideAdminProduct(productId);
+    }
+
+
+    public AutoTagResponse getAutoTags(AutoTagTargetType targetType, Integer targetId) {
+        requireProductTarget(targetType);
+        return new AutoTagResponse(targetType, targetId,
+            productTagService.getColorTags(targetId), productTagService.getThemeTags(targetId));
+    }
+
+    //태그 검수 결과 업데이트
+    public AutoTagResponse updateAutoTags(AutoTagTargetType targetType, Integer targetId,
+                                          AutoTagUpdateRequest request) {
+        requireProductTarget(targetType);
+        productTagService.replaceTags(targetId, request.colors(), request.themeIds());
+        return getAutoTags(targetType, targetId);   // 저장된 결과(isAi 포함)를 다시 조회해서 응답
+    }
+
+    public List<Color> getColorOptions() {
+        return productTagService.getColorOptions();
+    }
+
+    public List<Theme> getThemeOptions() {
+        return productTagService.getThemeOptions();
+    }
+
+    // 작품 사진(POST_IMAGE)은 image_color·image_theme 엔티티 구현 후 연결
+    private void requireProductTarget(AutoTagTargetType targetType) {
+        if (targetType != AutoTagTargetType.PRODUCT) {
+            throw new ResponseStatusException(HttpStatus.NOT_IMPLEMENTED, "작품 사진 검수는 아직 준비 중이에요.");
+        }
     }
 
 
