@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>조합 추천 | 모아다꾸</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+  <link rel="stylesheet" th:href="@{/css/auth.css}">
+  <link rel="stylesheet" th:href="@{/css/product.css}">
+  <link rel="stylesheet" th:href="@{/css/reco.css}">
+</head>
+<body class="recommend">
+<!--/* 조합 추천
+   eligibility: 이용 조건(ownedCount, minOwned, eligible()), bases: 기준 문구로 고를 수 있는 문구
+   result: 저장된 추천 결과(없으면 null). 기준 문구 1개와 추천 문구 3개, 추천 이유. 점수는 화면에 내지 않는다 */-->
+<div th:replace="~{fragments/header :: header('user')}"></div>
+
+<main class="product reco">
+  <div class="product__top">
+    <div>
+      <h1 class="product__title">조합 추천</h1>
+      <p class="product__desc">기준이 될 문구를 고르면, 가진 문구 중에서 함께 쓰기 좋은 3개를 골라 드려요.</p>
+    </div>
+    <div class="product__actions">
+      <a class="btn btn--outline" th:href="@{/recommend/sleep}"><svg th:replace="~{fragments/product :: icon('calendar')}"></svg>잠자는 문구</a>
+    </div>
+  </div>
+
+  <!-- 추천 결과: 기준 1개와 추천 3개를 다른 영역에 보여 준다 -->
+  <section class="reco-result" th:if="${result != null}" aria-labelledby="recoResultTitle">
+    <h2 class="reco-result__title" id="recoResultTitle">이런 조합은 어때요?</h2>
+
+    <div class="product-panel reco-result__panel">
+      <div class="reco-result__base">
+        <h3 class="reco-result__label">기준 문구</h3>
+        <a class="product-card" th:href="@{/products/{id}(id=${result.base.productId})}">
+          <span class="product-photo">
+            <img th:if="${result.base.imageUrl != null}" th:src="@{${result.base.imageUrl}}" alt="" loading="lazy">
+            <span th:unless="${result.base.imageUrl != null}" aria-label="사진 없음"><svg th:replace="~{fragments/product :: icon('image')}"></svg></span>
+            <span class="product-card__status">기준</span>
+          </span>
+          <span class="product-card__meta" th:text="${result.base.artistName != null ? result.base.artistName + ' · ' : ''} + ${result.base.categoryName}">작가명 · 종류</span>
+          <span class="product-card__name" th:text="${result.base.name}">문구명</span>
+        </a>
+      </div>
+
+      <div class="reco-result__picks">
+        <h3 class="reco-result__label">추천 문구</h3>
+        <ul class="reco-result__list">
+          <li th:each="item : ${result.picks}">
+            <a class="product-card" th:href="@{/products/{id}(id=${item.productId})}">
+              <span class="product-photo">
+                <img th:if="${item.imageUrl != null}" th:src="@{${item.imageUrl}}" alt="" loading="lazy">
+                <span th:unless="${item.imageUrl != null}" aria-label="사진 없음"><svg th:replace="~{fragments/product :: icon('image')}"></svg></span>
+              </span>
+              <span class="product-card__meta" th:text="${item.artistName != null ? item.artistName + ' · ' : ''} + ${item.categoryName}">작가명 · 종류</span>
+              <span class="product-card__name" th:text="${item.name}">문구명</span>
+            </a>
+          </li>
+        </ul>
+      </div>
+
+      <ul class="reco-result__reasons">
+        <li th:each="reason : ${result.reasons}" th:text="${reason}">추천 이유</li>
+      </ul>
+
+      <div class="product-panel__actions">
+        <a class="btn btn--dark" th:href="@{/me/product-uses/new}"><svg th:replace="~{fragments/product :: icon('pencil')}"></svg>사용 기록 남기기</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- 이용 조건을 못 채울 때 -->
+  <p class="product__empty" th:unless="${eligibility.eligible()}"
+     th:text="|조합 추천이 불가능합니다 (현재 ${eligibility.ownedCount}/${eligibility.minOwned}개)|">조합 추천이 불가능합니다 (현재 9/10개)</p>
+
+  <!-- 기준 문구 고르기: 누르면 추천을 만들고 결과 화면으로 이동 -->
+  <section class="reco-pick" th:if="${eligibility.eligible()}" aria-labelledby="recoPickTitle">
+    <h2 class="reco-pick__title" id="recoPickTitle" th:text="${result == null ? '기준 문구를 골라 주세요' : '다른 문구로 다시 추천받기'}">기준 문구를 골라 주세요</h2>
+    <p class="reco-pick__desc" th:text="|보유 중인 문구 ${eligibility.ownedCount}개 (다이어리/노트는 제외)|">보유 중인 문구 12개</p>
+    <ul class="product__grid reco-pick__grid">
+      <li th:each="item : ${bases}">
+        <!-- th:action 이 CSRF 토큰을 자동으로 넣어 줘요 -->
+        <form th:action="@{/recommend}" method="post">
+          <input type="hidden" name="base" th:value="${item.userProductId}">
+          <button type="submit" class="product-card reco-pick__item" th:classappend="${result != null and item.userProductId == result.base.userProductId} ? 'is-selected'">
+            <span class="product-photo">
+              <img th:if="${item.imageUrl != null}" th:src="@{${item.imageUrl}}" alt="" loading="lazy">
+              <span th:unless="${item.imageUrl != null}" aria-label="사진 없음"><svg th:replace="~{fragments/product :: icon('image')}"></svg></span>
+            </span>
+            <span class="product-card__meta" th:text="${item.artistName != null ? item.artistName + ' · ' : ''} + ${item.categoryName}">작가명 · 종류</span>
+            <span class="product-card__name" th:text="${item.name}">문구명</span>
+          </button>
+        </form>
+      </li>
+    </ul>
+  </section>
+</main>
+</body>
+</html>
