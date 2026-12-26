@@ -2,10 +2,7 @@
 package com.moadakku.admin.service;
 
 
-import com.moadakku.admin.dto.AdminDashboardResponse;
-import com.moadakku.admin.dto.AdminProductResponse;
-import com.moadakku.admin.dto.AdminUserResponse;
-import com.moadakku.admin.dto.AdminUserStatusResponse;
+import com.moadakku.admin.dto.*;
 import com.moadakku.post.service.PostService;
 import com.moadakku.product.entity.Product;
 import com.moadakku.product.enums.ProductCategory;
@@ -104,6 +101,7 @@ public class AdminService{
             colors.getOrDefault(p.getId(), List.of()),
             themes.getOrDefault(p.getId(), List.of())));
     }
+
     // 문구 종류 필터 - 비었거나 잘못된 값이면 null(전체)
     private ProductCategory parseCategory(String category) {
         if (!StringUtils.hasText(category)) {
@@ -114,6 +112,14 @@ public class AdminService{
         } catch (IllegalArgumentException e) {
             return null;
         }
+    }
+
+    //관리자 상품 등록
+    public AdminProductResponse createProduct(AdminProductCreateRequest request, Integer adminId) {
+        Product product = productService.createAdminProduct(
+            request.name().strip(), request.artistName().strip(),
+            request.category(), request.image(), adminId);
+        return AdminProductResponse.from(product, List.of(), List.of());   // 등록 직후엔 색상·테마 없음
     }
 
 

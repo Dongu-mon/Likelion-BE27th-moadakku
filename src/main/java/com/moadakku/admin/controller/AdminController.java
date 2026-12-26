@@ -2,6 +2,7 @@
 package com.moadakku.admin.controller;
 
 import com.moadakku.admin.service.AdminService;
+import com.moadakku.product.enums.ProductCategory;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -48,4 +49,11 @@ public class AdminController {
         model.addAttribute("keyword", keyword);
         return "admin/products";
     }
+
+    @GetMapping("/products/new")
+    public String newProductForm(Model model) {
+        model.addAttribute("categories", ProductCategory.values());
+        return "admin/product-new";
+    }
+
 }

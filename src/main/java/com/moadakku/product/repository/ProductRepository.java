@@ -65,4 +65,6 @@ public interface ProductRepository extends JpaRepository<Product, Integer> {
                                        @Param("category") ProductCategory category,
                                        Pageable pageable);
 
+    // 같은 상품명 + 작가명의 상품이 있는지
+    boolean existsByNameAndArtistNameAndSourceNot(String name, String artistName, ProductSource source);
 }
