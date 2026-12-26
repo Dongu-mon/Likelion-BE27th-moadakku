@@ -11,6 +11,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
+import com.moadakku.subscription.enums.SubscriptionStatus;
 
 import java.time.LocalDateTime;
 
@@ -48,6 +49,44 @@ public class SubscriptionService {
         }
 
         subscription.activate(approvedAt);
+        subscriptionHistoryRepository.save(new SubscriptionHistory(subscription));
+    }
+    // 정기결제나 유예 중 결제 성공
+    @Transactional
+    public void renewSubscription(Integer subscriptionId) {
+        Subscription subscription = getSubscriptionForUpdate(subscriptionId);
+        if (!subscription.canUsePlus()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "갱신할 수 없는 구독입니다.");
+        }
+
+        SubscriptionStatus before = subscription.getStatus();
+        subscription.renew();
+        if (before != subscription.getStatus()) {   // 유예 → 구독 중으로 바뀔 때만 이력을 남긴다
+            subscriptionHistoryRepository.save(new SubscriptionHistory(subscription));
+        }
+    }
+
+    // 정기결제 첫 실패. 이미 유예 중이면 기간을 다시 늘리지 않는다
+    @Transactional
+    public void startGracePeriod(Integer subscriptionId) {
+        Subscription subscription = getSubscriptionForUpdate(subscriptionId);
+        if (subscription.getStatus() != SubscriptionStatus.ACTIVE) {
+            return;
+        }
+
+        subscription.startGracePeriod();
+        subscriptionHistoryRepository.save(new SubscriptionHistory(subscription));
+    }
+
+    // 환불 성공. 이미 만료됐으면 아무것도 하지 않는다
+    @Transactional
+    public void expireSubscription(Integer subscriptionId) {
+        Subscription subscription = getSubscriptionForUpdate(subscriptionId);
+        if (!subscription.canUsePlus()) {
+            return;
+        }
+
+        subscription.expire();
         subscriptionHistoryRepository.save(new SubscriptionHistory(subscription));
     }
 

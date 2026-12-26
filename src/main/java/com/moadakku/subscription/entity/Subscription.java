@@ -7,6 +7,7 @@ import jakarta.persistence.*;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import java.time.YearMonth;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -70,4 +71,31 @@ public class Subscription extends BaseEntity {
         this.firstUsedAt = null;   // 새 결제라 유료 기능 사용 기록을 비운다
         this.graceEndAt = null;
     }
+    // 정기결제나 유예 중 결제 성공: 원래 결제일을 기준으로 한 달 늘린다
+    public void renew() {
+        YearMonth nextMonth = YearMonth.from(nextPaymentDate).plusMonths(1);
+        int day = Math.min(startAt.getDayOfMonth(), nextMonth.lengthOfMonth());   // 없는 날짜면 말일
+
+        this.nextPaymentDate = nextMonth.atDay(day);
+        this.endAt = nextPaymentDate.atTime(startAt.toLocalTime());
+        this.firstUsedAt = null;   // 새 결제라 유료 기능 사용 기록을 비운다
+        this.graceEndAt = null;
+        if (status == SubscriptionStatus.GRACE) {
+            this.status = SubscriptionStatus.ACTIVE;
+        }
+    }
+
+    // 정기결제 첫 실패: 결제일을 포함해 3일 동안 유예하고 4일째 0시에 끝난다
+    public void startGracePeriod() {
+        this.status = SubscriptionStatus.GRACE;
+        this.graceEndAt = nextPaymentDate.plusDays(3).atStartOfDay();
+    }
+
+    // 만료: 환불, 해지 기간 종료, 유예 기간 종료
+    public void expire() {
+        this.status = SubscriptionStatus.EXPIRED;
+        this.autoRenew = false;
+        this.nextPaymentDate = null;
+    }
+
 }
