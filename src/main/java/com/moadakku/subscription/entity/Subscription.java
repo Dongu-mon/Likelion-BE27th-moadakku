@@ -53,4 +53,21 @@ public class Subscription extends BaseEntity {
     public Subscription(User user) {
         this.user = user;
     }
+    // 플러스 기능을 쓸 수 있는 상태인지 (해지 예약과 유예도 기간 안에는 이용 가능)
+    public boolean canUsePlus() {
+        return status == SubscriptionStatus.ACTIVE
+            || status == SubscriptionStatus.CANCEL_SCHEDULED
+            || status == SubscriptionStatus.GRACE;
+    }
+
+    // 첫 결제나 재구독 결제 성공: 결제일을 기준으로 한 달을 시작한다
+    public void activate(LocalDateTime approvedAt) {
+        this.status = SubscriptionStatus.ACTIVE;
+        this.startAt = approvedAt;
+        this.endAt = approvedAt.plusMonths(1);
+        this.nextPaymentDate = this.endAt.toLocalDate();
+        this.autoRenew = true;
+        this.firstUsedAt = null;   // 새 결제라 유료 기능 사용 기록을 비운다
+        this.graceEndAt = null;
+    }
 }
