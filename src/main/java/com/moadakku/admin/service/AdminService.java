@@ -3,9 +3,13 @@ package com.moadakku.admin.service;
 
 
 import com.moadakku.admin.dto.AdminDashboardResponse;
+import com.moadakku.admin.dto.AdminProductResponse;
 import com.moadakku.admin.dto.AdminUserResponse;
 import com.moadakku.admin.dto.AdminUserStatusResponse;
 import com.moadakku.post.service.PostService;
+import com.moadakku.product.entity.Product;
+import com.moadakku.product.enums.ProductCategory;
+import com.moadakku.product.service.ProductService;
 import com.moadakku.user.entity.User;
 import com.moadakku.user.service.UserService;
 import com.moadakku.user.enums.UserStatus;
@@ -18,6 +22,8 @@ import org.springframework.util.StringUtils;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDate;
+import java.util.List;
+import java.util.Map;
 
 
 @Service
@@ -26,6 +32,7 @@ public class AdminService{
 
     private final UserService userService;
     private final PostService postService;
+    private final ProductService productService;
 
     public AdminDashboardResponse getDashboard() {
         long totalUsers = userService.countUsersExcludingWithdrawn();
@@ -75,6 +82,38 @@ public class AdminService{
 
         User user = userService.changeStatusByAdmin(userId, newStatus);
         return new AdminUserStatusResponse(user.getId(), user.getStatus().name());
+    }
+
+    //관리자 상품 조회
+    public Page<AdminProductResponse> getProducts(String keyword, String category, int page, int size) {
+        Pageable pageable = PageRequest.of(
+            Math.max(page, 0),
+            Math.min(Math.max(size, 1), 100),
+            Sort.by(Sort.Order.desc("createdAt"), Sort.Order.desc("id"))   // 최근 등록 순
+        );
+        Page<Product> products = productService.searchPublicProducts(
+            normalizeKeyword(keyword), parseCategory(category), pageable);
+
+        // 이 페이지 상품들의 색상/테마를 한 번에 조회 (N+1 방지)
+        List<Integer> ids = products.getContent().stream().map(Product::getId).toList();
+        Map<Integer, List<String>> colors = ids.isEmpty() ? Map.of() : productService.getColorNames(ids);
+        Map<Integer, List<String>> themes = ids.isEmpty() ? Map.of() : productService.getThemeNames(ids);
+
+        return products.map(p -> AdminProductResponse.from(
+            p,
+            colors.getOrDefault(p.getId(), List.of()),
+            themes.getOrDefault(p.getId(), List.of())));
+    }
+    // 문구 종류 필터 - 비었거나 잘못된 값이면 null(전체)
+    private ProductCategory parseCategory(String category) {
+        if (!StringUtils.hasText(category)) {
+            return null;
+        }
+        try {
+            return ProductCategory.valueOf(category);
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
     }
 
 

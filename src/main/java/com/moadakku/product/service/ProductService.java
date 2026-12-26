@@ -2,11 +2,7 @@ package com.moadakku.product.service;
 
 import com.moadakku.color.entity.Color;
 import com.moadakku.color.repository.ColorRepository;
-import com.moadakku.product.dto.ProductColorResponseDto;
-import com.moadakku.product.dto.ProductDetailResponseDto;
-import com.moadakku.product.dto.ProductResponseDto;
-import com.moadakku.product.dto.UsageHistoryResponseDto;
-import com.moadakku.product.dto.UserProductItemResponseDto;
+import com.moadakku.product.dto.*;
 import com.moadakku.product.entity.Product;
 import com.moadakku.product.entity.ProductColor;
 import com.moadakku.product.entity.UserProduct;
@@ -142,4 +138,27 @@ public class ProductService {
     private ResponseStatusException productNotFound() {
         return new ResponseStatusException(HttpStatus.NOT_FOUND, "문구를 찾을 수 없습니다.");
     }
+
+    // 관리자 상품 목록. 숨긴 문구와 회원이 직접 등록한 문구는 제외한다
+    public Page<Product> searchPublicProducts(String keyword, ProductCategory category, Pageable pageable) {
+        return productRepository.searchPublicProducts(
+            ProductStatus.ACTIVE, ProductSource.USER, keyword, category, pageable);
+    }
+
+    // 상품 번호별 색상 이름 목록
+    public Map<Integer, List<String>> getColorNames(List<Integer> productIds) {
+        return groupNames(productColorRepository.findColorNames(productIds));
+    }
+
+    // 상품 번호별 테마 이름 목록
+    public Map<Integer, List<String>> getThemeNames(List<Integer> productIds) {
+        return groupNames(productThemeRepository.findThemeNames(productIds));
+    }
+
+    private Map<Integer, List<String>> groupNames(List<ProductTagNameDto> rows) {
+        return rows.stream().collect(Collectors.groupingBy(
+            ProductTagNameDto::productId,
+            Collectors.mapping(ProductTagNameDto::name, Collectors.toList())));
+    }
+
 }

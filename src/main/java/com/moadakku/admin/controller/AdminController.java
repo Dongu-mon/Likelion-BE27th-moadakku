@@ -36,4 +36,16 @@ public class AdminController {
 
     }
 
+    @GetMapping("/products")
+    public String getProducts(
+        @RequestParam(required = false) String keyword,
+        @RequestParam(required = false) String category,
+        @RequestParam(defaultValue = "0") int page,
+        @RequestParam(defaultValue = "20") int size,
+        Model model
+    ) {
+        model.addAttribute("products", adminService.getProducts(keyword, category, page, size));
+        model.addAttribute("keyword", keyword);
+        return "admin/products";
+    }
 }

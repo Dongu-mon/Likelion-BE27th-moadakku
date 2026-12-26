@@ -174,3 +174,17 @@ button { font-family: inherit; }
   .admin-main { padding: 24px 16px 64px; }
   .stats { grid-template-columns: repeat(2, 1fr); }
 }
+
+/* ===== 상품 및 태그 관리 (SCR-ADMIN-002) ===== */
+.page-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+.btn--lg { height: 46px; padding: 0 20px; font-size: 15px; }
+.tabs { display: flex; gap: 12px; margin-bottom: 20px; }
+.tab {
+  display: inline-flex; align-items: center; height: 44px; padding: 0 22px;
+  border: 1px solid var(--line); border-radius: 8px; background: #fff;
+  font-size: 15px; font-weight: 500; color: #2f3237;
+}
+.tab:hover { background: var(--light); }
+.tab.is-active { background: var(--light); border-color: #b9bdc4; font-weight: 600; }
+.tab.is-disabled { color: var(--placeholder); cursor: not-allowed; }
+.tab.is-disabled:hover { background: #fff; }

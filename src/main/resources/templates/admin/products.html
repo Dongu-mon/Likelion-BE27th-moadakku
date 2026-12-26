@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>상품 및 태그 관리 | 모아다꾸 관리자</title>
+  <meta name="_csrf" th:if="${_csrf}" th:content="${_csrf.token}">
+  <meta name="_csrf_header" th:if="${_csrf}" th:content="${_csrf.headerName}">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+  <link rel="stylesheet" th:href="@{/css/admin.css}">
+</head>
+<body>
+<header th:replace="~{fragments/admin-header :: header('products')}"></header>
+
+<!--/* SCR-ADMIN-002 상품·문구 및 작품 태그 조회 */-->
+<main class="admin-main">
+  <div class="page-head">
+    <div>
+      <h1 class="page-title">상품 및 태그 관리</h1>
+      <p class="breadcrumb">관리자 / 데이터</p>
+    </div>
+    <!--/* 상품 등록 화면(POST /api/admin/products)은 다음 작업 */-->
+    <a class="btn btn--dark btn--lg" th:href="@{/admin/products/new}">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"
+           stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+      상품 등록
+    </a>
+  </div>
+
+  <section class="card">
+    <!--/* 대상 유형 탭. 등록 문구·작품 사진 검수는 태그 검수 작업에서 연결 */-->
+    <div class="tabs" role="tablist" aria-label="대상 유형">
+      <a class="tab is-active" role="tab" aria-selected="true" th:href="@{/admin/products}">상품 DB</a>
+      <span class="tab is-disabled" role="tab" aria-selected="false" aria-disabled="true" title="준비 중">등록 문구 검수</span>
+      <span class="tab is-disabled" role="tab" aria-selected="false" aria-disabled="true" title="준비 중">작품 사진 검수</span>
+    </div>
+
+    <!--/* 공용 상품(크롤링·관리자 등록)만 조회. 회원이 직접 등록한 문구는 제외 */-->
+    <form class="search-bar" th:action="@{/admin/products}" method="get">
+      <input class="input" type="text" name="keyword" th:value="${keyword}" maxlength="50"
+             placeholder="상품명 또는 작가명" aria-label="검색어">
+      <button class="btn btn--light" type="submit">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"
+             stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>
+        </svg>
+        검색
+      </button>
+    </form>
+
+    <table class="table">
+      <thead>
+      <tr>
+        <th>상품 번호</th><th>상품명</th><th>작가명</th><th>종류</th><th>색상</th><th>테마</th><th>관리</th>
+      </tr>
+      </thead>
+      <tbody>
+      <tr th:each="p : ${products.content}">
+        <td th:text="|P${#numbers.formatInteger(p.productId, 4)}|">P0051</td>
+        <td th:text="${p.name}">숲속 친구들</td>
+        <td th:text="${p.artistName != null ? p.artistName : '-'}">소소문방구</td>
+        <td th:text="${p.category.displayName}">씰스티커</td>
+        <td th:text="${p.colors.isEmpty() ? '-' : #strings.listJoin(p.colors, ' · ')}">초록 · 노랑</td>
+        <td th:text="${p.themes.isEmpty() ? '-' : #strings.listJoin(p.themes, ' · ')}">자연</td>
+        <td>
+          <!--/* 상세·수정 화면(SCR-ADMIN-003)은 다음 작업 */-->
+          <a class="btn btn--outline btn--sm" th:href="@{/admin/products/{id}(id=${p.productId})}">상세 · 수정</a>
+        </td>
+      </tr>
+      <tr th:if="${products.empty}">
+        <td class="table__empty" colspan="7">검색 결과가 없습니다.</td>
+      </tr>
+      </tbody>
+    </table>
+
+    <nav class="pagination" th:if="${products.totalPages > 1}" aria-label="페이지 이동">
+      <a th:if="${products.hasPrevious()}"
+         th:href="@{/admin/products(page=${products.number - 1}, keyword=${keyword})}">이전</a>
+      <span><span th:text="${products.number + 1}">1</span> / <span th:text="${products.totalPages}">1</span></span>
+      <a th:if="${products.hasNext()}"
+         th:href="@{/admin/products(page=${products.number + 1}, keyword=${keyword})}">다음</a>
+    </nav>
+  </section>
+</main>
+</body>
+</html>
