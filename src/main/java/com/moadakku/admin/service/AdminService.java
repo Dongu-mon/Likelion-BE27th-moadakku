@@ -114,12 +114,33 @@ public class AdminService{
         }
     }
 
-    //관리자 상품 등록
+    // 관리자 상품 등록
     public AdminProductResponse createProduct(AdminProductCreateRequest request, Integer adminId) {
         Product product = productService.createAdminProduct(
             request.name().strip(), request.artistName().strip(),
             request.category(), request.image(), adminId);
         return AdminProductResponse.from(product, List.of(), List.of());   // 등록 직후엔 색상·테마 없음
+    }
+
+    // 상품 상세
+    public AdminProductResponse getProduct(Integer productId) {
+        Product product = productService.getAdminProduct(productId);
+        List<Integer> ids = List.of(productId);
+        return AdminProductResponse.from(product,
+            productService.getColorNames(ids).getOrDefault(productId, List.of()),
+            productService.getThemeNames(ids).getOrDefault(productId, List.of()));
+    }
+
+    // 상품 수정
+    public AdminProductResponse updateProduct(Integer productId, AdminProductUpdateRequest request) {
+        productService.updateAdminProduct(productId,
+            request.name().strip(), request.artistName().strip(), request.category(), request.image());
+        return getProduct(productId);
+    }
+
+    // 상품 삭제(숨김)
+    public void deleteProduct(Integer productId) {
+        productService.hideAdminProduct(productId);
     }
 
 

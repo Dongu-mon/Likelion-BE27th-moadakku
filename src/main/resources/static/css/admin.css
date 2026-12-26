@@ -216,3 +216,27 @@ button { font-family: inherit; }
 @media (max-width: 860px) {
   .product-form { grid-template-columns: 1fr; }
 }
+
+/* ===== 상품 정보 수정 (SCR-ADMIN-003) ===== */
+.btn--block { display: flex; width: 100%; }
+.btn--danger { background: var(--err); color: #fff; }
+.btn--danger:hover { filter: brightness(.95); }
+.btn--danger-outline { background: #fff; color: #a23a3a; border-color: var(--line); margin-top: 20px; }
+.btn--danger-outline:hover { background: #fdf3f3; }
+.tag-list { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; justify-content: flex-end; }
+.color-tag { display: inline-flex; align-items: center; gap: 8px; font-size: 15px; color: var(--ink); }
+.color-dot { width: 18px; height: 18px; border-radius: 50%; border: 1px solid var(--line); background: var(--light); }
+.color-dot[data-color="레드"] { background: #d9534f; }
+.color-dot[data-color="핑크"] { background: #f0a8b8; }
+.color-dot[data-color="오렌지"] { background: #f0994d; }
+.color-dot[data-color="옐로우"] { background: #f2d15c; }
+.color-dot[data-color="그린"] { background: #8db98a; }
+.color-dot[data-color="블루"] { background: #7fabd6; }
+.color-dot[data-color="퍼플"] { background: #a78bc9; }
+.color-dot[data-color="베이지"] { background: #e6d8bd; }
+.color-dot[data-color="브라운"] { background: #94694a; }
+.color-dot[data-color="화이트"] { background: #ffffff; }
+.color-dot[data-color="그레이"] { background: #a5a9af; }
+.color-dot[data-color="블랙"] { background: #26282c; }
+.theme-chip { padding: 4px 10px; border-radius: 6px; background: var(--light); font-size: 14px; color: var(--ink); }
+.review-link { margin: 0 0 24px; height: 46px; font-weight: 500; }

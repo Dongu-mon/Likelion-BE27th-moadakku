@@ -26,6 +26,8 @@ import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -178,6 +180,61 @@ public class ProductService {
         } catch (RuntimeException e) {
             productImageStorage.delete(imageUrl); //db 저장 실패시 파일 정리
             throw e;
+        }
+    }
+
+    // 관리자 상세 / 수정은 공개 중인 공용 상품만 가능
+    public Product getAdminProduct(Integer productId) {
+        return productRepository.findById(productId)
+            .filter(p -> p.getStatus() == ProductStatus.ACTIVE && p.getSource() != ProductSource.USER)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "상품을 찾을 수 없어요."));
+    }
+
+    // 관리자 상품 수정. image가 없으면 기존 사진 유지
+    @Transactional
+    public Product updateAdminProduct(Integer productId, String name, String artistName,
+                                      ProductCategory category, MultipartFile image) {
+        Product product = getAdminProduct(productId);
+        if (productRepository.existsByNameAndArtistNameAndSourceNotAndIdNot(
+            name, artistName, ProductSource.USER, productId)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "같은 상품명과 작가명의 상품이 이미 있어요.");
+        }
+
+        product.updateInfo(category, name, artistName);
+
+        if (image != null && !image.isEmpty()) {
+            String oldImageUrl = product.getImageUrl();
+            String newImageUrl = productImageStorage.store(image);
+            product.changeImage(newImageUrl);
+            cleanUpImages(oldImageUrl, newImageUrl);
+        }
+        return product;   // 변경 감지로 커밋 시 UPDATE
+    }
+
+    // 관리자 상품 삭제 (숨김 처리)
+    @Transactional
+    public void hideAdminProduct(Integer productId) {
+        getAdminProduct(productId).hide();
+    }
+
+    // 커밋되면 옛 사진을, 롤백되면 새 사진을 삭제 처리
+    private void cleanUpImages(String oldImageUrl, String newImageUrl) {
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCompletion(int status) {
+                if (status == STATUS_COMMITTED) {
+                    deleteIfUploaded(oldImageUrl);
+                } else {
+                    productImageStorage.delete(newImageUrl);
+                }
+            }
+        });
+    }
+
+    // 서비스 사용자가 올린 이미지 파일만 삭제
+    private void deleteIfUploaded(String imageUrl) {
+        if (imageUrl != null && imageUrl.startsWith("/uploads/products/")) {
+            productImageStorage.delete(imageUrl);
         }
     }
 

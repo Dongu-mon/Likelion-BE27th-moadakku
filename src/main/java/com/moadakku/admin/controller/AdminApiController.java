@@ -1,9 +1,6 @@
 package com.moadakku.admin.controller;
 
-import com.moadakku.admin.dto.AdminProductCreateRequest;
-import com.moadakku.admin.dto.AdminProductResponse;
-import com.moadakku.admin.dto.AdminUserStatusRequest;
-import com.moadakku.admin.dto.AdminUserStatusResponse;
+import com.moadakku.admin.dto.*;
 import com.moadakku.admin.service.AdminService;
 import com.moadakku.common.security.UserPrincipal;
 import com.moadakku.product.exception.InvalidProductImageException;
@@ -62,6 +59,19 @@ public class AdminApiController {
             .body(Map.of("message", e.getReason() != null ? e.getReason() : "요청을 처리하지 못했어요."));
     }
 
+    // 상품 정보 수정
+    @PatchMapping(value = "/products/{productId}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public AdminProductResponse updateProduct(@PathVariable Integer productId,
+                                              @Valid @ModelAttribute AdminProductUpdateRequest request) {
+        return adminService.updateProduct(productId, request);
+    }
+
+    // 상품 삭제 (숨김 처리)
+    @DeleteMapping("/products/{productId}")
+    public ResponseEntity<Void> deleteProduct(@PathVariable Integer productId) {
+        adminService.deleteProduct(productId);
+        return ResponseEntity.noContent().build();
+    }
 
 
 }
