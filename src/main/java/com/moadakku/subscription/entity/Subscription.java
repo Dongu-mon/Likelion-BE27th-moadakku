@@ -103,10 +103,17 @@ public class Subscription extends BaseEntity {
         this.status = SubscriptionStatus.CANCEL_SCHEDULED;
         this.autoRenew = false;
     }
+    // 이용 기간이나 유예 기간이 끝났는지
+    public boolean isOverdue(LocalDateTime now) {
+        return switch (status) {
+            case CANCEL_SCHEDULED -> !endAt.isAfter(now);
+            case GRACE -> !graceEndAt.isAfter(now);
+            default -> false;
+        };
+    }
 }
 
 
 
 
 
-p

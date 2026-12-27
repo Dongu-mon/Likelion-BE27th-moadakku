@@ -14,6 +14,7 @@ import org.springframework.web.server.ResponseStatusException;
 import com.moadakku.subscription.enums.SubscriptionStatus;
 import com.moadakku.subscription.dto.SubscriptionCancelResponseDto;
 import com.moadakku.subscription.dto.SubscriptionResponseDto;
+import java.util.List;
 import java.time.LocalDateTime;
 
 @Service
@@ -113,6 +114,23 @@ public class SubscriptionService {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "지금은 해지할 수 없는 구독 상태입니다.");
         }
         return SubscriptionCancelResponseDto.from(subscription);
+    }
+    // 만료할 구독 ID 목록
+    public List<Integer> findOverdueIds(LocalDateTime now) {
+        return subscriptionRepository.findOverdueIds(now);
+    }
+
+    // 구독 하나를 만료한다. 그사이 결제됐을 수 있어서 잠근 뒤 다시 확인한다
+    @Transactional
+    public boolean expireOverdueSubscription(Integer subscriptionId, LocalDateTime now) {
+        Subscription subscription = getSubscriptionForUpdate(subscriptionId);
+        if (!subscription.isOverdue(now)) {
+            return false;
+        }
+
+        subscription.expire();
+        subscriptionHistoryRepository.save(new SubscriptionHistory(subscription));
+        return true;
     }
 
 
