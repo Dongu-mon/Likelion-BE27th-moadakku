@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <!--/* 카드 인증 값이 주소에 붙어서 돌아오므로 다른 사이트에 주소를 넘기지 않습니다. */-->
+    <meta name="referrer" content="same-origin">
+    <meta name="_csrf" th:if="${_csrf}" th:content="${_csrf.token}">
+    <meta name="_csrf_header" th:if="${_csrf}" th:content="${_csrf.headerName}">
+    <title>모꾸 플러스 | 모아다꾸</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+    <link rel="stylesheet" th:href="@{/css/auth.css}">
+    <link rel="stylesheet" th:href="@{/css/plus.css}">
+</head>
+<body>
+<div th:replace="~{fragments/header :: header('user')}"></div>
+
+<main class="plus" id="plusBox"
+      th:attr="data-api-url=@{/api/me/subscription-payments}, data-plus-url=@{/plus}, data-client-key=${tossClientKey}, data-customer-key=${customerKey}">
+    <h1 class="plus__title">모꾸 플러스</h1>
+    <p class="plus__price">월 <strong th:text="${#numbers.formatInteger(price, 1, 'COMMA')}">2,800</strong>원</p>
+    <ul class="plus__benefits">
+        <li>대체 문구 추천</li>
+        <li>참고 작품 추천</li>
+        <li>하루 2번째 이후 조합 추천</li>
+        <li>주간 잠자는 문구 추천</li>
+    </ul>
+
+    <p class="plus__message" id="plusMessage" role="status" hidden></p>
+    <p class="form-error" id="plusError" role="alert" hidden></p>
+
+    <p class="plus__message" id="plusActive" th:if="${subscribed and graceLastDate == null}">모꾸 플러스를 이용 중이에요.</p>
+    <div id="plusGrace" th:if="${graceLastDate != null}">
+        <p class="plus__message">
+            자동 결제에 실패했어요.<br>
+            <strong th:text="${#temporals.format(graceLastDate, 'M월 d일')}">1월 29일</strong>까지 결제하지 않으면 구독이 종료돼요.
+        </p>
+        <button type="button" class="btn btn--dark btn--block" id="manualPayButton">지금 결제하기</button>
+        <p class="plus__notice">등록한 카드로 결제돼요. 지금은 테스트 결제라 실제로 돈이 빠지지 않아요.</p>
+    </div>
+    <th:block th:unless="${subscribed}">
+        <button type="button" class="btn btn--dark btn--block" id="subscribeButton">카드 등록하고 구독하기</button>
+        <button type="button" class="btn btn--dark btn--block" id="confirmRetryButton" hidden>결제 결과 다시 확인</button>
+        <p class="plus__notice">첫 결제일과 같은 날짜에 매월 자동 결제돼요. 지금은 테스트 결제라 실제로 돈이 빠지지 않아요.</p>
+        <script src="https://js.tosspayments.com/v2/standard"></script>
+    </th:block>
+</main>
+
+<script th:src="@{/js/plus.js}" defer></script>
+</body>
+</html>
