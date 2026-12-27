@@ -42,7 +42,7 @@
         <span th:unless="${item.neverUsed()}" th:text="|마지막 사용 ${#temporals.format(item.lastUsedDate, 'yyyy.MM.dd')}|">마지막 사용 2026.11.01</span>
       </p>
       <!--/* 활용 조합은 주간 추천을 열 때 함께 만들어져요. 보유 문구가 모자라 못 만든 경우에는 버튼이 없어요. */-->
-      <a class="btn btn--dark btn--block" th:if="${card.hasCombination()}" th:href="@{/api/me/recommendations/combinations(session=${card.sessionId})}">
+      <a class="btn btn--dark btn--block" th:if="${card.hasCombination()}" th:href="@{/recommend(session=${card.sessionId})}">
         <svg th:replace="~{fragments/product :: icon('shuffle')}"></svg>이 문구로 만든 조합 보기
       </a>
       <a class="btn btn--outline btn--block sleep-weekly__sub" th:classappend="${card.hasCombination()} ? '' : 'sleep-weekly__sub--first'" th:href="@{/me/product-uses/new(productId=${item.productId})}">

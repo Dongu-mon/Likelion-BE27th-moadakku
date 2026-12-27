@@ -30,3 +30,7 @@
 @media (max-width: 560px) {
   .reco-result__list { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* 추천 오류 안내 */
+.reco-message { margin: 0 0 16px; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--light); font-size: 14px; }
+.reco-pick__item:disabled { opacity: .5; cursor: progress; }
