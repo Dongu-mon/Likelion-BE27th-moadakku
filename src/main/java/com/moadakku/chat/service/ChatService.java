@@ -9,6 +9,7 @@ import com.moadakku.chat.entity.ChatMsg;
 import com.moadakku.chat.enums.ChatMsgStatus;
 import com.moadakku.chat.repository.ChatMsgRepository;
 import com.moadakku.chat.repository.ChatRepository;
+import com.moadakku.sns.repository.BlockRepository;
 import com.moadakku.user.entity.User;
 import com.moadakku.user.enums.UserStatus;
 import com.moadakku.user.repository.UserRepository;
@@ -34,6 +35,7 @@ public class ChatService {
     private final ChatRepository chatRepository;
     private final ChatMsgRepository chatMsgRepository;
     private final UserRepository userRepository;
+    private final BlockRepository blockRepository;
 
     // 1. 채팅방 열기: 있으면 그 방을, 없으면 새로 만든다
     @Transactional
@@ -56,7 +58,7 @@ public class ChatService {
         }
 
         // 차단한 사이면 채팅할 수 없다
-        if (chatRepository.countBlocksBetween(userId, otherId) > 0) {
+        if (blockRepository.existsBetween(userId, otherId)) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "채팅할 수 없는 회원입니다.");
         }
 
@@ -94,7 +96,7 @@ public class ChatService {
         }
 
         // 채팅방을 만든 뒤에 차단했어도 보낼 수 없다
-        if (chatRepository.countBlocksBetween(senderId, receiver.getId()) > 0) {
+        if (blockRepository.existsBetween(senderId, receiver.getId())) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "메시지를 보낼 수 없는 대화입니다.");
         }
 
@@ -150,7 +152,7 @@ public class ChatService {
         if (!chat.hasMember(userId)) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "참여 중인 채팅방이 아닙니다.");
         }
-        if (chatRepository.countBlocksBetween(userId, chat.getOtherMember(userId).getId()) > 0) {
+        if (blockRepository.existsBetween(userId, chat.getOtherMember(userId).getId())) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "대화할 수 없는 채팅방입니다.");
         }
         return chat;

@@ -23,7 +23,7 @@
     <h1 class="blocks__title">차단 관리</h1>
 
     <section class="blocks__card">
-        <p class="blocks__notice">차단하면 서로의 팔로우가 해제되고 작품과 댓글이 보이지 않아요.</p>
+        <p class="blocks__notice">차단하면 서로의 팔로우가 해제되고, 서로의 작품을 보거나 좋아요·댓글·채팅을 할 수 없어요.</p>
 
         <ul class="blocks__list js-block-list" th:unless="${blocked.isEmpty()}">
             <li class="blocks__row" th:each="u : ${blocked}">

@@ -107,8 +107,8 @@ public class EmailVerificationSecurityConfig {
                     "/error"
                 ).permitAll()
 
-                // 관리자 화면/API는 ADMIN 권한만
-                .requestMatchers("/admin/**", "/api/admin/**").hasRole("ADMIN")
+                // 관리자 화면/API와 서버 상태(actuator)는 ADMIN 권한만
+                .requestMatchers("/admin/**", "/api/admin/**", "/actuator/**").hasRole("ADMIN")
 
                 .anyRequest().authenticated()
             )

@@ -33,7 +33,8 @@ public class ProfileService {
             followRepository.existsByFollowerIdAndFollowingId(viewerId, targetId);
         boolean blocked = viewerId != null && !me
             && blockRepository.existsByBlockerIdAndBlockedId(viewerId, targetId);
-
+        boolean blockedMe = viewerId != null && !me
+            && blockRepository.existsByBlockerIdAndBlockedId(targetId, viewerId);
 
         return new ProfileDto(
             user.getId(),
@@ -44,6 +45,7 @@ public class ProfileService {
             followRepository.countByFollowerId(targetId),
             following,
             blocked,
+            blockedMe,
             me
         );
     }
