@@ -1,7 +1,11 @@
 package com.moadakku.subscription.repository;
 
 import com.moadakku.subscription.entity.Subscription;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 import java.util.Optional;
 
@@ -9,4 +13,9 @@ public interface SubscriptionRepository extends JpaRepository<Subscription, Inte
 
     // 회원의 구독 조회
     Optional<Subscription> findByUser_Id(Integer userId);
+
+    // 상태를 바꿀 때 다른 요청이 끼어들지 못하게 잠그고 조회
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select s from Subscription s where s.id = :id")
+    Optional<Subscription> findByIdForUpdate(@Param("id") Integer id);
 }
