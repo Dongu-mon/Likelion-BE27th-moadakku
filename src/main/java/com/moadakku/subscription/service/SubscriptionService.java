@@ -93,6 +93,19 @@ public class SubscriptionService {
         subscription.expire();
         subscriptionHistoryRepository.save(new SubscriptionHistory(subscription));
     }
+    // 플러스 기능을 쓸 수 있는 회원인지
+    public boolean canUsePlus(Integer userId) {
+        return subscriptionRepository.findByUser_Id(userId)
+            .map(Subscription::canUsePlus)
+            .orElse(false);
+    }
+
+    // 유료 기능 사용 기록. 환불과 겹치지 않게 잠그고 저장한다
+    @Transactional
+    public void recordPlusUse(Integer userId) {
+        subscriptionRepository.findByUserIdForUpdate(userId)
+            .ifPresent(subscription -> subscription.recordPlusUse(LocalDateTime.now()));
+    }
 
     // 내 구독 상태
     public SubscriptionResponseDto getSubscription(Integer userId) {

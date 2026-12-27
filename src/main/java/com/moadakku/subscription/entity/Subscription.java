@@ -111,6 +111,12 @@ public class Subscription extends BaseEntity {
             default -> false;
         };
     }
+    // 결제 후 유료 기능을 처음 쓴 시각만 남긴다 (환불 판단용)
+    public void recordPlusUse(LocalDateTime usedAt) {
+        if (canUsePlus() && firstUsedAt == null) {
+            this.firstUsedAt = usedAt;
+        }
+    }
 }
 
 

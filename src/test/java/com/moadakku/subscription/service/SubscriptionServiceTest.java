@@ -98,6 +98,25 @@ class SubscriptionServiceTest {
         assertThat(subscriptionService.expireOverdueSubscription(subscription.getId(), nextDay)).isTrue();
         assertThat(subscription.getStatus()).isEqualTo(SubscriptionStatus.EXPIRED);
     }
+    @Test
+    @DisplayName("유료 기능은 처음 쓴 시각만 남고, 새로 결제하면 비워진다")
+    void recordPlusUse() {
+        User user = saveUser();
+        assertThat(subscriptionService.canUsePlus(user.getId())).isFalse();
+
+        Subscription subscription = saveActiveSubscription(user);
+        assertThat(subscriptionService.canUsePlus(user.getId())).isTrue();
+
+        subscriptionService.recordPlusUse(user.getId());
+        LocalDateTime firstUsedAt = subscription.getFirstUsedAt();
+        subscriptionService.recordPlusUse(user.getId());
+
+        assertThat(firstUsedAt).isNotNull();
+        assertThat(subscription.getFirstUsedAt()).isEqualTo(firstUsedAt);
+
+        subscriptionService.renewSubscription(subscription.getId());
+        assertThat(subscription.getFirstUsedAt()).isNull();
+    }
 
     @Test
     @DisplayName("유예 중인 구독은 4일째 0시에 만료되고, 그 전에는 유지된다")
