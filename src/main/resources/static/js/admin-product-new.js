@@ -48,7 +48,7 @@
     preview.hidden = false;
     empty.hidden = true;
     photoButtonLabel.textContent = '사진 변경';
-    validateImage();
+    setError('imageError', validateImage());
   });
 
   function validateImage() {

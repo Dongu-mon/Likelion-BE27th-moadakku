@@ -48,6 +48,8 @@ public class AdminController {
     ) {
         model.addAttribute("products", adminService.getProducts(keyword, category, page, size));
         model.addAttribute("keyword", keyword);
+        model.addAttribute("category", category);
+        model.addAttribute("categories", ProductCategory.values());
         return "admin/products";
     }
 

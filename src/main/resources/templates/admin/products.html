@@ -19,7 +19,6 @@
       <h1 class="page-title">상품 및 태그 관리</h1>
       <p class="breadcrumb">관리자 / 데이터</p>
     </div>
-    <!--/* 상품 등록 화면(POST /api/admin/products)은 다음 작업 */-->
     <a class="btn btn--dark btn--lg" th:href="@{/admin/products/new}">
       <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"
            stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
@@ -28,7 +27,7 @@
   </div>
 
   <section class="card">
-    <!--/* 대상 유형 탭. 등록 문구·작품 사진 검수는 태그 검수 작업에서 연결 */-->
+    <!--/* 대상 유형 탭. 등록 문구·작품 사진 검수는 아직 비활성 */-->
     <div class="tabs" role="tablist" aria-label="대상 유형">
       <a class="tab is-active" role="tab" aria-selected="true" th:href="@{/admin/products}">상품 DB</a>
       <span class="tab is-disabled" role="tab" aria-selected="false" aria-disabled="true" title="준비 중">등록 문구 검수</span>
@@ -39,6 +38,11 @@
     <form class="search-bar" th:action="@{/admin/products}" method="get">
       <input class="input" type="text" name="keyword" th:value="${keyword}" maxlength="50"
              placeholder="상품명 또는 작가명" aria-label="검색어">
+      <select class="select" name="category" aria-label="문구 종류">
+        <option value="">전체 종류</option>
+        <option th:each="c : ${categories}" th:value="${c.name()}" th:text="${c.displayName}"
+                th:selected="${c.name() == category}">씰스티커</option>
+      </select>
       <button class="btn btn--light" type="submit">
         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"
              stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -75,10 +79,10 @@
 
     <nav class="pagination" th:if="${products.totalPages > 1}" aria-label="페이지 이동">
       <a th:if="${products.hasPrevious()}"
-         th:href="@{/admin/products(page=${products.number - 1}, keyword=${keyword})}">이전</a>
+         th:href="@{/admin/products(page=${products.number - 1}, keyword=${keyword}, category=${category})}">이전</a>
       <span><span th:text="${products.number + 1}">1</span> / <span th:text="${products.totalPages}">1</span></span>
       <a th:if="${products.hasNext()}"
-         th:href="@{/admin/products(page=${products.number + 1}, keyword=${keyword})}">다음</a>
+         th:href="@{/admin/products(page=${products.number + 1}, keyword=${keyword}, category=${category})}">다음</a>
     </nav>
   </section>
 </main>

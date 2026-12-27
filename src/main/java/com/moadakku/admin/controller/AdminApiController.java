@@ -15,6 +15,7 @@ import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
+import com.moadakku.comment.dto.PageResponseDto;
 
 import java.util.Map;
 
@@ -29,6 +30,16 @@ public class AdminApiController {
     public AdminUserStatusResponse changeUserStatus(@PathVariable Integer userId,
                                                     @RequestBody AdminUserStatusRequest request) {
         return adminService.changeUserStatus(userId, request.status());
+    }
+
+    // 관리자 상품 목록 (공용 상품만)
+    @GetMapping("/products")
+    public PageResponseDto<AdminProductResponse> getProducts(
+        @RequestParam(required = false) String keyword,
+        @RequestParam(required = false) String category,
+        @RequestParam(defaultValue = "0") int page,
+        @RequestParam(defaultValue = "20") int size) {
+        return PageResponseDto.from(adminService.getProducts(keyword, category, page, size));
     }
 
 

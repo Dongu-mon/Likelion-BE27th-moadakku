@@ -169,7 +169,9 @@ public class ProductService {
     @Transactional
     public Product createAdminProduct(String name, String artistName, ProductCategory category,
                                       MultipartFile image, Integer adminId) {
-        if (productRepository.existsByNameAndArtistNameAndSourceNot(name, artistName, ProductSource.USER)) {
+
+        if (productRepository.existsByNameAndArtistNameAndSourceNotAndStatus(
+            name, artistName, ProductSource.USER, ProductStatus.ACTIVE)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "같은 상품명과 작가명의 상품이 이미 있어요.");
         }
 
@@ -194,9 +196,11 @@ public class ProductService {
     @Transactional
     public Product updateAdminProduct(Integer productId, String name, String artistName,
                                       ProductCategory category, MultipartFile image) {
+
         Product product = getAdminProduct(productId);
-        if (productRepository.existsByNameAndArtistNameAndSourceNotAndIdNot(
-            name, artistName, ProductSource.USER, productId)) {
+
+        if (productRepository.existsByNameAndArtistNameAndSourceNotAndIdNotAndStatus(
+            name, artistName, ProductSource.USER, productId, ProductStatus.ACTIVE)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "같은 상품명과 작가명의 상품이 이미 있어요.");
         }
 
