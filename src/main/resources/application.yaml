@@ -77,8 +77,17 @@ spring:
             user-info-uri: https://kapi.kakao.com/v2/user/me
             user-name-attribute: id
 
+  # 다른 서버(Ollama 등)에 요청할 때 기다리는 최대 시간. AI 태깅은 30초 안에 답이 없으면 실패로 본다.
+  http:
+    clients:
+      connect-timeout: 5s
+      read-timeout: 30s
+
   # AI 기능에 쓰는 Ollama 서버 주소와 모델. 값이 없으면 기본값을 쓴다.
   ai:
+    # 자동 재시도(최대 3회)는 TagAnalysisService에서 횟수를 세며 하므로 여기서는 끈다.
+    retry:
+      max-attempts: 0
     ollama:
       base-url: ${OLLAMA_BASE_URL:http://localhost:11434}
       chat:
