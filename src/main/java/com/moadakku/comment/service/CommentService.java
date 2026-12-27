@@ -110,6 +110,11 @@ public class CommentService {
         Comment comment = getActiveComment(commentId);
         validateLoginUser(comment, userId);
         comment.delete();
+
+        // 원댓글이면 대댓글도 함께 삭제
+        if (comment.getParent() == null) {
+            commentRepository.deleteRepliesByParentId(commentId, CommentStatus.ACTIVE, CommentStatus.DELETED);
+        }
     }
 
     private Post getActivePost(Integer postId) {

@@ -50,13 +50,20 @@ public interface CommentRepository extends JpaRepository<Comment, Integer> {
         CommentStatus status
     );
 
-    /** 작품 하나의 댓글 수(대댓글 제외, 삭제/숨김 제외) - 상세 화면용 */
-    long countByPost_IdAndParentIsNullAndStatus(Integer postId, CommentStatus status);
+    // 원 댓글 삭제 시 대댓글도 DELETED 상태로 함께 UPDATE
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("update Comment c set c.status = :deleted where c.parent.id = :parentId and c.status = :active")
+    int deleteRepliesByParentId(@Param("parentId") Integer parentId,
+                                @Param("active") CommentStatus active,
+                                @Param("deleted") CommentStatus deleted);
+
+    /** 작품 하나의 댓글 수 (대댓글 포함, 삭제/숨김 제외) - 상세 화면용 */
+    long countByPost_IdAndStatus(Integer postId, CommentStatus status);
 
     /** 피드에서 작품마다 따로 세지 않도록 한 번에 묶어서 조회 (N+1 방지) */
     @Query("select c.post.id as postId, count(c) as cnt "
         + "from Comment c "
-        + "where c.post.id in :postIds and c.parent is null and c.status = :status "
+        + "where c.post.id in :postIds and c.status = :status "
         + "group by c.post.id")
     List<CommentCount> countByPostIds(@Param("postIds") List<Integer> postIds,
                                       @Param("status") CommentStatus status);

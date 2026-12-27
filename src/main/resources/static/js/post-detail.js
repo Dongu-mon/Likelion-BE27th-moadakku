@@ -166,16 +166,21 @@
     replies.hidden = true;
     li.appendChild(replies);
 
-    // 답글 목록은 처음엔 접어 두고, "답글 N개"를 누르면 불러옵니다
+    // 답글 목록은 처음엔 접어 두고, "답글 N개 보기"를 누르면 불러옵니다 (인스타그램 방식)
     const state = { count: Number(c.replyCount) || 0, loaded: false, nextPage: 0, hasMore: false };
     const toggleBtn = button('comment__btn comment__toggle', '');
     const moreBtn = button('comment__btn reply-more', '답글 더 보기');
     moreBtn.hidden = true;
     li.appendChild(moreBtn);
 
+    // 답글 수에 맞춰 "답글 N개 보기 / 답글 숨기기 / 답글 N개 더 보기" 문구와 표시 여부를 맞춥니다
     const renderToggle = () => {
+      li.dataset.replyCount = String(state.count);   // 원댓글 삭제 시 댓글 수에서 함께 빼기 위해 보관
       toggleBtn.hidden = state.count === 0;
-      toggleBtn.textContent = replies.hidden ? `↳ 답글 ${state.count}개` : '답글 숨기기';
+      toggleBtn.textContent = replies.hidden ? `↳ 답글 ${state.count}개 보기` : '답글 숨기기';
+      const remaining = state.count - replies.children.length;
+      moreBtn.hidden = replies.hidden || !state.hasMore || remaining <= 0;
+      moreBtn.textContent = `↳ 답글 ${remaining}개 더 보기`;
     };
     actions.insertBefore(toggleBtn, writeBtn.nextSibling);
     renderToggle();
@@ -187,7 +192,10 @@
         if (needLogin(res)) { window.location.href = loginUrl; return; }
         if (!res.ok) throw new Error(res.status);
         const data = await res.json();
-        data.items.forEach((r) => replies.appendChild(buildReply(r, li, state, renderToggle)));
+        data.items
+          // 펼친 뒤에 새로 쓴 답글은 이미 붙어 있으므로 다음 페이지에서 다시 오면 건너뜁니다
+          .filter((r) => !replies.querySelector(`:scope > [data-id="${r.replyId}"]`))
+          .forEach((r) => replies.appendChild(buildReply(r, li, state, renderToggle)));
         state.nextPage = data.page + 1;
         state.hasMore = state.nextPage < data.totalPages;
         state.loaded = true;
@@ -195,14 +203,13 @@
         showError(li, '답글을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.');
       } finally {
         moreBtn.disabled = false;
-        moreBtn.hidden = replies.hidden || !state.hasMore;
+        renderToggle();
       }
     };
 
     const openReplies = async () => {
       replies.hidden = false;
       if (!state.loaded) await loadReplies();
-      moreBtn.hidden = !state.hasMore;
       renderToggle();
     };
 
@@ -211,7 +218,6 @@
         await openReplies();
       } else {
         replies.hidden = true;
-        moreBtn.hidden = true;
         renderToggle();
       }
     });
@@ -223,7 +229,12 @@
 
   const buildReply = (r, parentLi, state, renderToggle) => {
     const li = buildItem({ id: r.replyId, author: r.author, content: r.content, createdAt: r.createdAt }, 'reply');
-    li.addEventListener('item-removed', () => { state.count = Math.max(0, state.count - 1); renderToggle(); });
+    li.addEventListener('item-removed', () => {
+      state.count = Math.max(0, state.count - 1);
+      changeCount(-1);   // 댓글 수에는 답글도 포함됩니다
+      // 목록에서 빠진 뒤에 문구를 다시 계산합니다
+      setTimeout(renderToggle);
+    });
     return li;
   };
 
@@ -269,6 +280,7 @@
         formEl.remove();
         // 목록을 아직 안 불러왔으면 펼치면서 불러오고(방금 쓴 답글 포함), 이미 펼쳤으면 맨 아래에 붙입니다
         state.count += 1;
+        changeCount(1);   // 댓글 수에는 답글도 포함됩니다
         if (state.loaded) {
           replies.appendChild(buildReply(created, li, state, renderToggle));
           replies.hidden = false;
@@ -332,7 +344,7 @@
     });
   };
 
-  // 댓글·답글 삭제. 댓글 수(작품 상세 상단)는 답글을 세지 않습니다
+  // 댓글·답글 삭제. 원댓글을 지우면 그 아래 답글도 함께 삭제되므로 댓글 수에서 같이 뺍니다
   const removeItem = async (li, url, kind) => {
     if (!confirm(kind === 'reply' ? '이 답글을 삭제할까요?' : '이 댓글을 삭제할까요?')) return;
     try {
@@ -344,7 +356,7 @@
       li.dispatchEvent(new CustomEvent('item-removed'));
       li.remove();
       if (kind === 'comment') {
-        changeCount(-1);
+        changeCount(-(1 + (Number(li.dataset.replyCount) || 0)));
         refreshEmpty();
       }
     } catch (e) {
