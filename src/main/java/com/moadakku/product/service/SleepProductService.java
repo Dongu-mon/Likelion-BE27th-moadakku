@@ -1,11 +1,16 @@
 package com.moadakku.product.service;
 
+import com.moadakku.notification.entity.NotificationSetting;
+import com.moadakku.notification.enums.NotificationTypeCode;
+import com.moadakku.notification.repository.NotificationSettingRepository;
+import com.moadakku.notification.repository.NotificationTypeRepository;
 import com.moadakku.product.dto.SleepSettingDto;
 import com.moadakku.product.dto.UserProductItemResponseDto;
 import com.moadakku.product.entity.SleepSetting;
 import com.moadakku.product.enums.UserProductStatus;
 import com.moadakku.product.repository.SleepSettingRepository;
 import com.moadakku.product.repository.UserProductRepository;
+import com.moadakku.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -21,10 +26,13 @@ public class SleepProductService {
 
     private final SleepSettingRepository sleepSettingRepository;
     private final UserProductRepository userProductRepository;
+    private final NotificationSettingRepository notificationSettingRepository;
+    private final NotificationTypeRepository notificationTypeRepository;
+    private final UserRepository userRepository;
 
     // 설정 조회. 저장한 적이 없으면 기본값을 돌려준다
     public SleepSettingDto getSetting(Integer userId) {
-        return SleepSettingDto.from(findSetting(userId));
+        return SleepSettingDto.from(findSetting(userId), isNotificationEnabled(userId));
     }
 
     // 설정 저장
@@ -32,7 +40,11 @@ public class SleepProductService {
     public SleepSettingDto updateSetting(Integer userId, SleepSettingDto request) {
         SleepSetting sleepSetting = findSetting(userId);
         sleepSetting.update(request.inactiveDays(), request.weekday());
-        return SleepSettingDto.from(sleepSettingRepository.save(sleepSetting));
+        sleepSettingRepository.save(sleepSetting);
+        if (request.notificationEnabled() != null) {
+            saveNotificationEnabled(userId, request.notificationEnabled());
+        }
+        return SleepSettingDto.from(sleepSetting, isNotificationEnabled(userId));
     }
 
     // 설정한 기간 이상 쓰지 않은 보유 중 문구. 오래 안 쓴 순서이고, 같으면 최근에 등록한 문구가 먼저다
@@ -40,6 +52,28 @@ public class SleepProductService {
     public List<UserProductItemResponseDto> getSleepingProducts(Integer userId) {
         LocalDate baseDate = LocalDate.now().minusDays(findSetting(userId).getInactiveDays());
         return userProductRepository.findSleepingItems(userId, UserProductStatus.ACTIVE, baseDate);
+    }
+
+    // 주간 추천 알림 수신 여부(notification_setting.is_enabled). 행이 없으면 받는 것으로 본다
+    private boolean isNotificationEnabled(Integer userId) {
+        return notificationSettingRepository
+            .findByUserIdAndNotificationTypeCode(userId, NotificationTypeCode.WEEKLY_SLEEP_RECO)
+            .map(NotificationSetting::isEnabled)
+            .orElse(true);
+    }
+
+    private void saveNotificationEnabled(Integer userId, boolean enabled) {
+        NotificationSetting setting = notificationSettingRepository
+            .findByUserIdAndNotificationTypeCode(userId, NotificationTypeCode.WEEKLY_SLEEP_RECO).orElse(null);
+        if (setting == null) {
+            var type = notificationTypeRepository.findByCode(NotificationTypeCode.WEEKLY_SLEEP_RECO)
+                .orElseThrow(() -> new IllegalStateException("주간 추천 알림 유형이 등록되어 있지 않습니다."));
+            notificationSettingRepository.save(new NotificationSetting(userRepository.getReferenceById(userId), type, enabled));
+        } else if (enabled) {
+            setting.enable();
+        } else {
+            setting.disable();
+        }
     }
 
     private SleepSetting findSetting(Integer userId) {
