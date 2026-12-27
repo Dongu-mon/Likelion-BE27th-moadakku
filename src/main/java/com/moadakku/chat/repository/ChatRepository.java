@@ -44,15 +44,5 @@ public interface ChatRepository extends JpaRepository<Chat, Integer> {
     void updateLastMessage(@Param("chatId") Integer chatId,
                            @Param("content") String content,
                            @Param("now") LocalDateTime now);
-
-    // 둘 중 한 명이라도 상대를 차단했으면 1 이상
-    @Query(value = """
-        select count(*) from block
-        where (blocker_id = :userId and blocked_id = :otherId)
-           or (blocker_id = :otherId and blocked_id = :userId)
-        """, nativeQuery = true)
-    long countBlocksBetween(@Param("userId") Integer userId, @Param("otherId") Integer otherId);
-
-
 }
 

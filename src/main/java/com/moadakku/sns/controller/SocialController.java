@@ -3,6 +3,7 @@ package com.moadakku.sns.controller;
 import com.moadakku.common.security.UserPrincipal;
 import com.moadakku.post.service.PostService;
 import com.moadakku.sns.dto.*;
+import com.moadakku.sns.exception.BlockedUserException;
 import com.moadakku.sns.repository.FollowRepository;
 import com.moadakku.sns.service.SocialService;
 import com.moadakku.user.entity.User;
@@ -44,8 +45,12 @@ public class SocialController {
                                 Authentication authentication, Model model) {
         Integer viewerId = findUserId(authentication);
         model.addAttribute("tab","followings".equals(tab) ? "followings" : "followers");
-        model.addAttribute("followers", socialService.getFollowers(userId, viewerId));
-        model.addAttribute("followings", socialService.getFollowings(userId, viewerId));
+        try {
+            model.addAttribute("followers", socialService.getFollowers(userId, viewerId));
+            model.addAttribute("followings", socialService.getFollowings(userId, viewerId));
+        } catch (BlockedUserException exception) {
+            return "redirect:/profile/" + exception.getUserId();
+        }
         return "sns/follow/list";
     }
 

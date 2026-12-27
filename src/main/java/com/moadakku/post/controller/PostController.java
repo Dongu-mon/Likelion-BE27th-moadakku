@@ -7,6 +7,7 @@ import com.moadakku.post.dto.PostResponseDetailDto;
 import com.moadakku.post.entity.Post;
 import com.moadakku.post.exception.InvalidPostImageException;
 import com.moadakku.post.service.PostService;
+import com.moadakku.sns.exception.BlockedUserException;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.core.io.Resource;
 import org.springframework.http.ContentDisposition;
@@ -43,7 +44,12 @@ public class PostController {
     @GetMapping("/posts/{postId}")
     public String getPost(@PathVariable Integer postId, Authentication authentication, Model model) {
         Integer loginUserId = findUserId(authentication);
-        model.addAttribute("post", postService.getPostDetail(postId, loginUserId));
+        try {
+            model.addAttribute("post", postService.getPostDetail(postId, loginUserId));
+        } catch (BlockedUserException exception) {
+            // 차단한 사이면 작품 대신 안내가 있는 프로필로 보낸다
+            return "redirect:/profile/" + exception.getUserId();
+        }
         model.addAttribute("loginUserId", loginUserId);
         return "post/detail";
     }
@@ -121,9 +127,10 @@ public class PostController {
     @GetMapping("posts/{postId}/images/{imageId}/download")
     public ResponseEntity<Resource> downloadImage(
         @PathVariable Integer postId,
-        @PathVariable Integer imageId
+        @PathVariable Integer imageId,
+        Authentication authentication
     ) {
-        PostService.DownloadedImage downloaded = postService.downloadImage(postId, imageId);
+        PostService.DownloadedImage downloaded = postService.downloadImage(postId, imageId, requireUserId(authentication));
 
         ContentDisposition disposition = ContentDisposition.attachment()
             .filename(downloaded.downloadFilename(), StandardCharsets.UTF_8)
