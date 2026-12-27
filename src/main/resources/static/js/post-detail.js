@@ -1,4 +1,4 @@
-/* 작품 상세: 썸네일 전환, 좋아요, 삭제 확인, 댓글(목록/등록/수정/삭제) */
+/* 작품 상세: 썸네일 전환·사진 저장, 좋아요, 삭제 확인, 댓글(목록/등록/수정/삭제), 답글(목록/등록/수정/삭제) */
 (() => {
   'use strict';
 
@@ -21,10 +21,12 @@
   const main = document.getElementById('galleryMain');
   const badge = document.getElementById('galleryBadge');
   const thumbs = Array.from(document.querySelectorAll('.gallery__thumb'));
+  const downloadBtn = document.getElementById('btnDownload');
 
   thumbs.forEach((btn) => btn.addEventListener('click', () => {
     if (!main) return;
     main.src = btn.dataset.src;
+    if (downloadBtn && btn.dataset.downloadUrl) downloadBtn.href = btn.dataset.downloadUrl;   // "사진 저장"은 지금 보는 사진
     thumbs.forEach((b) => b.classList.toggle('is-selected', b === btn));
     if (badge) badge.textContent = `${Number(btn.dataset.index) + 1} / ${thumbs.length}`;
   }));
@@ -106,49 +108,193 @@
   };
 
   const showError = (li, message) => {
-    let p = li.querySelector('.comment__error');
-    if (!p) { p = el('p', 'comment__error'); li.appendChild(p); }
+    let p = li.querySelector(':scope > .comment__error');
+    if (!p) { p = el('p', 'comment__error'); li.insertBefore(p, li.querySelector(':scope > .reply-list')); }
     p.textContent = message;
   };
 
-  const buildComment = (c) => {
-    const li = el('li', 'comment');
-    li.dataset.commentId = c.commentId;
+  const iconUser = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M5 20c0-3.9 3.1-6 7-6s7 2.1 7 6"/></svg>';
+
+  const button = (className, label) => {
+    const b = el('button', className, label);
+    b.type = 'button';
+    return b;
+  };
+
+  // 댓글·답글 한 줄의 공통 모양: 작성자, 시각, 내용, (본인이면) 수정·삭제
+  // kind: 'comment' → /api/comments/{id}, 'reply' → /api/replies/{id}
+  const buildItem = ({ id, author, content, createdAt }, kind) => {
+    const li = el('li', kind === 'reply' ? 'comment comment--reply' : 'comment');
+    li.dataset.id = id;
 
     const meta = el('div', 'comment__meta');
-    meta.append(el('strong', 'comment__author', c.author?.nickname ?? '알 수 없음'), el('span', '', timeAgo(c.createdAt)));
+    const avatar = el('span', 'avatar avatar--xs');
+    avatar.setAttribute('aria-hidden', 'true');
+    avatar.innerHTML = iconUser;   // 고정된 아이콘만 innerHTML 로 넣습니다
+    meta.append(avatar, el('strong', 'comment__author', author?.nickname ?? '알 수 없음'), el('span', 'comment__time', createdAt ? timeAgo(createdAt) : ''));
     li.appendChild(meta);
 
-    const text = el('p', 'comment__text', c.content);
+    const text = el('p', 'comment__text', content);
     li.appendChild(text);
 
-    const mine = myId !== null && c.author?.userId === myId;
-    if (mine) {
-      const actions = el('div', 'comment__actions');
-      const editBtn = el('button', 'comment__btn', '수정');
-      editBtn.type = 'button';
-      const delBtn = el('button', 'comment__btn', '삭제');
-      delBtn.type = 'button';
-      actions.append(editBtn, delBtn);
-      li.appendChild(actions);
+    const actions = el('div', 'comment__actions');
+    li.appendChild(actions);
 
-      editBtn.addEventListener('click', () => startEdit(li, text, actions));
-      delBtn.addEventListener('click', () => removeComment(li, c.commentId));
+    const mine = myId !== null && author?.userId === myId;
+    if (mine) {
+      const own = el('span', 'comment__own');
+      const editBtn = button('comment__btn', '수정');
+      const delBtn = button('comment__btn', '삭제');
+      own.append(editBtn, delBtn);
+      actions.appendChild(own);
+      const baseUrl = kind === 'reply' ? card.dataset.replyBaseUrl : card.dataset.commentBaseUrl;
+      editBtn.addEventListener('click', () => startEdit(li, text, actions, `${baseUrl}/${id}`));
+      delBtn.addEventListener('click', () => removeItem(li, `${baseUrl}/${id}`, kind));
     }
     return li;
   };
 
-  const startEdit = (li, text, actions) => {
+  // 댓글 한 개 + 답글 영역(답글 N개 펼치기, 답글 쓰기)
+  const buildComment = (c) => {
+    const li = buildItem({ id: c.commentId, author: c.author, content: c.content, createdAt: c.createdAt }, 'comment');
+    const actions = li.querySelector('.comment__actions');
+
+    const writeBtn = button('comment__btn', '답글 쓰기');
+    actions.prepend(writeBtn);
+
+    const replies = el('ul', 'reply-list');
+    replies.hidden = true;
+    li.appendChild(replies);
+
+    // 답글 목록은 처음엔 접어 두고, "답글 N개"를 누르면 불러옵니다
+    const state = { count: Number(c.replyCount) || 0, loaded: false, nextPage: 0, hasMore: false };
+    const toggleBtn = button('comment__btn comment__toggle', '');
+    const moreBtn = button('comment__btn reply-more', '답글 더 보기');
+    moreBtn.hidden = true;
+    li.appendChild(moreBtn);
+
+    const renderToggle = () => {
+      toggleBtn.hidden = state.count === 0;
+      toggleBtn.textContent = replies.hidden ? `↳ 답글 ${state.count}개` : '답글 숨기기';
+    };
+    actions.insertBefore(toggleBtn, writeBtn.nextSibling);
+    renderToggle();
+
+    const loadReplies = async () => {
+      moreBtn.disabled = true;
+      try {
+        const res = await request(`${card.dataset.commentBaseUrl}/${c.commentId}/replies?page=${state.nextPage}&size=${PAGE_SIZE}`);
+        if (needLogin(res)) { window.location.href = loginUrl; return; }
+        if (!res.ok) throw new Error(res.status);
+        const data = await res.json();
+        data.items.forEach((r) => replies.appendChild(buildReply(r, li, state, renderToggle)));
+        state.nextPage = data.page + 1;
+        state.hasMore = state.nextPage < data.totalPages;
+        state.loaded = true;
+      } catch (e) {
+        showError(li, '답글을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.');
+      } finally {
+        moreBtn.disabled = false;
+        moreBtn.hidden = replies.hidden || !state.hasMore;
+      }
+    };
+
+    const openReplies = async () => {
+      replies.hidden = false;
+      if (!state.loaded) await loadReplies();
+      moreBtn.hidden = !state.hasMore;
+      renderToggle();
+    };
+
+    toggleBtn.addEventListener('click', async () => {
+      if (replies.hidden) {
+        await openReplies();
+      } else {
+        replies.hidden = true;
+        moreBtn.hidden = true;
+        renderToggle();
+      }
+    });
+    moreBtn.addEventListener('click', loadReplies);
+
+    writeBtn.addEventListener('click', () => openReplyForm(li, c.commentId, replies, state, openReplies, renderToggle));
+    return li;
+  };
+
+  const buildReply = (r, parentLi, state, renderToggle) => {
+    const li = buildItem({ id: r.replyId, author: r.author, content: r.content, createdAt: r.createdAt }, 'reply');
+    li.addEventListener('item-removed', () => { state.count = Math.max(0, state.count - 1); renderToggle(); });
+    return li;
+  };
+
+  // 댓글 아래에 답글 입력칸을 엽니다 (한 번에 하나만)
+  const openReplyForm = (li, commentId, replies, state, openReplies, renderToggle) => {
+    if (li.querySelector('.reply-form')) { li.querySelector('.reply-form input').focus(); return; }
+    document.querySelectorAll('.reply-form').forEach((f) => f.remove());
+
+    const formEl = el('form', 'comment__edit reply-form');
+    const field = document.createElement('input');
+    field.type = 'text';
+    field.maxLength = 300;
+    field.placeholder = '답글 입력 (최대 300자)';
+    field.setAttribute('aria-label', '답글 입력');
+    const save = el('button', 'btn btn--dark btn--sm', '등록');
+    save.type = 'submit';
+    const cancel = button('btn btn--light btn--sm', '취소');
+    formEl.append(field, save, cancel);
+    li.insertBefore(formEl, replies);
+    field.focus();
+
+    cancel.addEventListener('click', () => formEl.remove());
+
+    formEl.addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      li.querySelector('.comment__error')?.remove();
+      const content = field.value.trim();
+      if (!content) { showError(li, '답글 내용을 입력해 주세요.'); return; }
+      if (content.length > 300) { showError(li, '답글은 300자 이하로 작성해 주세요.'); return; }
+
+      save.disabled = true;
+      try {
+        const res = await request(`${card.dataset.commentBaseUrl}/${commentId}/replies`, {
+          method: 'POST', body: JSON.stringify({ content })
+        });
+        if (needLogin(res)) { window.location.href = loginUrl; return; }
+        if (res.status === 400) { showError(li, '답글은 1~300자로 입력해 주세요.'); return; }
+        if (res.status === 403) { showError(li, '이 댓글에는 답글을 달 수 없어요.'); return; }
+        if (res.status === 404) { showError(li, '삭제된 댓글이에요.'); return; }
+        if (!res.ok) throw new Error(res.status);
+
+        const created = await res.json();
+        formEl.remove();
+        // 목록을 아직 안 불러왔으면 펼치면서 불러오고(방금 쓴 답글 포함), 이미 펼쳤으면 맨 아래에 붙입니다
+        state.count += 1;
+        if (state.loaded) {
+          replies.appendChild(buildReply(created, li, state, renderToggle));
+          replies.hidden = false;
+          renderToggle();
+        } else {
+          await openReplies();
+        }
+      } catch (e) {
+        showError(li, '답글을 등록하지 못했어요. 잠시 후 다시 시도해 주세요.');
+      } finally {
+        save.disabled = false;
+      }
+    });
+  };
+
+  // 댓글·답글 수정 (url: /api/comments/{id} 또는 /api/replies/{id})
+  const startEdit = (li, text, actions, url) => {
     const wrap = el('form', 'comment__edit');
     const field = document.createElement('input');
     field.type = 'text';
     field.maxLength = 300;
     field.value = text.textContent;
-    field.setAttribute('aria-label', '댓글 수정');
+    field.setAttribute('aria-label', '수정할 내용');
     const save = el('button', 'btn btn--dark btn--sm', '저장');
     save.type = 'submit';
-    const cancel = el('button', 'btn btn--light btn--sm', '취소');
-    cancel.type = 'button';
+    const cancel = button('btn btn--light btn--sm', '취소');
     wrap.append(field, save, cancel);
 
     text.hidden = true;
@@ -162,45 +308,47 @@
     wrap.addEventListener('submit', async (ev) => {
       ev.preventDefault();
       const content = field.value.trim();
-      if (!content) { showError(li, '댓글 내용을 입력해 주세요.'); return; }
-      if (content.length > 300) { showError(li, '댓글은 300자 이하로 작성해 주세요.'); return; }
+      if (!content) { showError(li, '내용을 입력해 주세요.'); return; }
+      if (content.length > 300) { showError(li, '300자 이하로 작성해 주세요.'); return; }
 
       save.disabled = true;
       try {
-        const res = await request(`${card.dataset.commentBaseUrl}/${li.dataset.commentId}`, {
-          method: 'PATCH', body: JSON.stringify({ content })
-        });
+        const res = await request(url, { method: 'PATCH', body: JSON.stringify({ content }) });
         if (needLogin(res)) { window.location.href = loginUrl; return; }
-        if (res.status === 403) { showError(li, '본인이 쓴 댓글만 수정할 수 있어요.'); return; }
-        if (res.status === 404) { showError(li, '이미 삭제된 댓글이에요.'); return; }
-        if (res.status === 400) { showError(li, '댓글은 1~300자로 입력해 주세요.'); return; }
+        if (res.status === 403) { showError(li, '본인이 쓴 글만 수정할 수 있어요.'); return; }
+        if (res.status === 404) { showError(li, '이미 삭제된 글이에요.'); return; }
+        if (res.status === 400) { showError(li, '1~300자로 입력해 주세요.'); return; }
         if (!res.ok) throw new Error(res.status);
 
         const data = await res.json();
         text.textContent = data.content;
-        li.querySelector('.comment__error')?.remove();
+        li.querySelector(':scope > .comment__error')?.remove();
         close();
       } catch (e) {
-        showError(li, '댓글을 수정하지 못했어요. 잠시 후 다시 시도해 주세요.');
+        showError(li, '수정하지 못했어요. 잠시 후 다시 시도해 주세요.');
       } finally {
         save.disabled = false;
       }
     });
   };
 
-  const removeComment = async (li, id) => {
-    if (!confirm('이 댓글을 삭제할까요?')) return;
+  // 댓글·답글 삭제. 댓글 수(작품 상세 상단)는 답글을 세지 않습니다
+  const removeItem = async (li, url, kind) => {
+    if (!confirm(kind === 'reply' ? '이 답글을 삭제할까요?' : '이 댓글을 삭제할까요?')) return;
     try {
-      const res = await request(`${card.dataset.commentBaseUrl}/${id}`, { method: 'DELETE' });
+      const res = await request(url, { method: 'DELETE' });
       if (needLogin(res)) { window.location.href = loginUrl; return; }
-      if (res.status === 403) { showError(li, '본인이 쓴 댓글만 삭제할 수 있어요.'); return; }
+      if (res.status === 403) { showError(li, '본인이 쓴 글만 삭제할 수 있어요.'); return; }
       if (!res.ok && res.status !== 404) throw new Error(res.status);
 
+      li.dispatchEvent(new CustomEvent('item-removed'));
       li.remove();
-      changeCount(-1);
-      refreshEmpty();
+      if (kind === 'comment') {
+        changeCount(-1);
+        refreshEmpty();
+      }
     } catch (e) {
-      showError(li, '댓글을 삭제하지 못했어요. 잠시 후 다시 시도해 주세요.');
+      showError(li, '삭제하지 못했어요. 잠시 후 다시 시도해 주세요.');
     }
   };
 

@@ -71,6 +71,57 @@
 .comment__edit input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
 .comment__error { margin: 4px 0 0; font-size: 12px; color: #d93a4a; }
 
+/* ---- 작품 상세 가로형 (SCR-POST-002): 왼쪽 사진·본문 / 오른쪽 작성자·댓글 패널 ---- */
+.detail--wide { max-width: 1200px; padding-top: 28px; }
+.detail-layout { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(320px, 1fr); gap: 32px; align-items: start;
+  border: 0; background: none; overflow: visible; }
+.detail-layout .gallery__main { aspect-ratio: 870 / 650; border: 1px solid var(--line-soft); border-radius: 8px; overflow: hidden; }
+.detail-layout .gallery__thumbs { padding: 12px 0 0; }
+.detail-main__bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 22px; }
+.detail-main__time { font-size: 14px; color: var(--ink-soft); }
+.detail-main__buttons { display: flex; align-items: center; gap: 10px; }
+.detail-main__buttons form { margin: 0; }
+.detail-layout .detail-card__content { margin: 22px 0 0; font-size: 15px; }
+
+.btn--outline { background: #fff; color: #2f3237; border-color: var(--line); text-decoration: none; }
+.btn--outline:hover:not(:disabled) { background: var(--light); }
+/* 공통 scrap.css 의 아이콘 버튼을 상세에서는 테두리 버튼으로 */
+.detail-scrap.scrap-btn { margin-left: 0; gap: 6px; padding: 0 14px; border: 1px solid var(--line); color: #2f3237; }
+
+.detail-side { display: flex; flex-direction: column; gap: 0; padding: 24px; border: 1px solid var(--line-soft); border-radius: 8px; background: #fff;
+  position: sticky; top: 20px; max-height: calc(100vh - 40px); }
+.detail-side__author { display: flex; align-items: center; gap: 12px; }
+.detail-side__author .detail-card__author { font-size: 16px; }
+.detail-side__stats { display: flex; align-items: center; gap: 14px; margin: 18px 0 8px; }
+.like-btn--box { height: 40px; padding: 0 14px; border: 1px solid var(--line); border-radius: var(--radius); }
+.detail-side__count { font-size: 14px; color: #2f3237; }
+.detail-side__save { margin-left: auto; gap: 6px; }
+
+.detail-side .comments { flex: 1; min-height: 120px; overflow-y: auto; padding: 0; border-top: 0; }
+.detail-side .comment-list { gap: 0; }
+.detail-side .comment { gap: 6px; padding: 16px 0; border-bottom: 1px solid var(--line-soft); }
+.detail-side .comment__meta { align-items: center; }
+.detail-side .comment__author { font-size: 14px; font-weight: 700; }
+.detail-side .comment__time { margin-left: auto; }
+.detail-side .comment__text { font-size: 14px; }
+.detail-side .comment__actions { align-items: center; gap: 12px; }
+.comment__own { display: inline-flex; gap: 10px; margin-left: auto; }
+.avatar--xs { width: 28px; height: 28px; }
+.detail-side .comment-form { margin: 16px 0 0; }
+.detail-side .comment-form__input { height: 42px; }
+
+/* 답글 */
+.reply-list { margin: 6px 0 0; padding: 0 0 0 16px; list-style: none; border-left: 2px solid var(--line-soft); }
+.detail-side .comment--reply { padding: 10px 0; border-bottom: 0; }
+.comment--reply .comment__text { font-size: 13px; }
+.reply-form { margin-top: 6px; }
+.reply-more { align-self: start; margin-left: 18px; }
+
+@media (max-width: 900px) {
+  .detail-layout { grid-template-columns: 1fr; }
+  .detail-side { position: static; max-height: none; }
+}
+
 /* ---- 작품 수정 화면 ---- */
 .edit-card { border: 1px solid var(--line-soft); border-radius: 8px; background: #fff; padding: 20px 16px 18px; }
 .edit-card__title { margin: 0 0 14px; font-size: 18px; }
