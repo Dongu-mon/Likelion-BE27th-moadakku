@@ -36,6 +36,9 @@ public class ProductRequestDto {
     @NotNull(message = "테마를 골라 주세요.")
     private Integer themeId;
 
+    // AI 자동 태깅을 했을 때만 들어온다. 서버에 남은 분석 결과를 찾는 번호다
+    private String analysisId;
+
     @NotNull(message = "문구 상태를 골라 주세요.")
     private UserProductStatus status = UserProductStatus.ACTIVE;
 

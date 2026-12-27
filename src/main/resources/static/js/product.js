@@ -170,6 +170,13 @@
       button.setAttribute('aria-expanded', String(!list.hidden));
     });
     list.addEventListener('change', render);
+    // AI가 추천한 태그로 바꾼다. 받은 순서대로 골라서 첫 번째 색상이 대표색이 된다
+    picker.addEventListener('pick', (event) => {
+      options.forEach((option) => { option.checked = false; });
+      picked = event.detail.map((id) => options.find((option) => option.value === String(id))).filter(Boolean);
+      picked.forEach((option) => { option.checked = true; });
+      render();
+    });
     render();
   });
 
@@ -202,11 +209,70 @@
   const error = document.getElementById('image-error');
   let url;
 
+  // AI 자동 태깅: 고른 사진을 분석해 색상·테마를 자동으로 고른다. 결과는 회원이 바꿀 수 있다
+  const aiButton = document.querySelector('[data-ai-tag]');
+  const aiMessage = document.querySelector('[data-ai-message]');
+  const aiLabel = aiButton.querySelector('span');
+  const analysisField = writeForm.elements.analysisId;
+  let analysisId;
+  const pickTags = (type, tags) => document.getElementById(`${type.toLowerCase()}-list`).closest('[data-tag-picker]')
+    .dispatchEvent(new CustomEvent('pick', { detail: tags.filter((tag) => tag.type === type).map((tag) => tag.id) }));
+
+  aiButton.addEventListener('click', async () => {
+    const file = input.files[0];
+    if (!file) {
+      aiMessage.textContent = '문구 사진을 먼저 골라 주세요.';
+      return;
+    }
+
+    const body = new FormData();
+    body.append('image', file);
+    body.append('targetType', aiButton.dataset.targetType);
+    if (analysisId) body.append('analysisId', analysisId);
+
+    let retryAllowed = true;
+    aiButton.disabled = true;
+    aiLabel.textContent = '분석 중…';
+    aiMessage.textContent = '사진을 분석하고 있어요. 최대 1분 30초쯤 걸릴 수 있어요.';
+    try {
+      const response = await fetch(aiButton.dataset.url, {
+        method: 'POST', headers: { Accept: 'application/json', [csrfHeader]: csrfToken }, body,
+      });
+      const result = await response.json().catch(() => ({}));
+      analysisId = result.analysisId || analysisId;
+      retryAllowed = result.retryAllowed ?? true;
+      if (input.files[0] !== file) {
+        aiMessage.textContent = '사진이 바뀌어서 분석 결과를 넣지 않았어요.';
+      } else if (response.ok) {
+        pickTags('COLOR', result.tags);
+        pickTags('THEME', result.tags);
+        analysisField.value = analysisId;
+        aiMessage.textContent = '색상과 테마를 골랐어요. 확인하고 바꿀 수 있어요.';
+      } else {
+        aiMessage.textContent = result.analysisId ? result.message
+          : { 400: '읽을 수 없는 사진이에요. 다른 사진을 골라 주세요.' }[response.status]
+            || ERROR_MESSAGES[response.status] || '태그를 만들지 못했어요. 태그를 직접 골라 주세요.';
+      }
+    } catch {
+      aiMessage.textContent = '인터넷 연결을 확인한 뒤 다시 시도해 주세요.';
+    } finally {
+      aiLabel.textContent = 'AI 자동 태깅';
+      aiButton.disabled = !retryAllowed;
+    }
+  });
+
   input.addEventListener('change', () => {
     URL.revokeObjectURL(url);
     url = undefined;
     error.textContent = '';
     preview.innerHTML = placeholder;
+    // 사진이 바뀌면 전 사진에서 추천한 태그를 지운다
+    if (analysisField.value) {
+      analysisField.value = '';
+      pickTags('COLOR', []);
+      pickTags('THEME', []);
+      aiMessage.textContent = '';
+    }
 
     const file = input.files[0];
     if (!file) return;

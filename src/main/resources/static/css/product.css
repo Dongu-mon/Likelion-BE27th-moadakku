@@ -4,6 +4,7 @@
 .product__title { margin: 0; font-size: 26px; font-weight: 700; letter-spacing: -0.02em; }
 .product__desc { margin: 4px 0 0; color: var(--ink-soft); }
 .product__actions { display: flex; gap: 10px; }
+.product__message { margin: -14px 0 14px; text-align: right; }
 .product__empty { margin: 0; padding: 100px 0; text-align: center; color: var(--ink-soft); }
 
 .product .btn--outline { border-color: var(--line); background: #fff; color: #2f3237; }
