@@ -29,9 +29,9 @@
         </div>
 
         <h1 class="profile__nickname" th:text="${profile.nickname}">닉네임</h1>
-        <p class="profile__bio" th:if="${profile.bio != null and !profile.bio.isBlank()}" th:text="${profile.bio}">소개글</p>
+        <p class="profile__bio" th:if="${!profile.hidden() and profile.bio != null and !profile.bio.isBlank()}" th:text="${profile.bio}">소개글</p>
 
-        <dl class="profile__stats">
+        <dl class="profile__stats" th:unless="${profile.hidden()}">
             <!--/* 숫자를 누르면 팔로워/팔로잉 목록 화면으로 이동합니다. */-->
             <div>
                 <dt>팔로워</dt>
@@ -47,7 +47,7 @@
 
         <!--/* 다른 회원이면 팔로우 버튼, 내 프로필이면 내 작품 보기 */-->
         <!--/* 팔로우 버튼: profile-follow.js 가 팔로우면 PUT, 팔로잉이면 DELETE /users/{id}/followers/me 를 보냅니다. */-->
-        <button type="button" class="profile__follow js-follow" th:unless="${profile.me or profile.blocked}"
+        <button type="button" class="profile__follow js-follow" th:unless="${profile.me or profile.hidden()}"
                 th:classappend="${profile.following} ? 'is-following'"
                 th:attr="data-follow-url=@{/users/{id}/followers/me(id=${profile.id})}, aria-pressed=${profile.following}">
             <svg class="profile__follow-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"
@@ -71,16 +71,20 @@
         <p class="profile__flash js-block-flash" role="status" hidden></p>
 
       <!--/* 다른 회원이면 채팅 시작 (chat-open.js) */-->
-      <button type="button" class="profile__follow profile__follow--ghost" th:unless="${profile.me}"
+      <button type="button" class="profile__follow profile__follow--ghost" th:unless="${profile.me or profile.hidden()}"
               th:attr="data-chat-user-id=${profile.id}, data-rooms-url=@{/api/chat/rooms},
                          data-room-page-url=@{/chats}, data-login-url=@{/auth/login}">채팅하기</button>
 
-        <a class="profile__follow profile__follow--ghost" th:if="${profile.me}" th:href="@{/posts/me}">내 작품 관리</a>
+        <a class="profile__follow profile__follow--ghost" th:if="${profile.me}" th:href="@{/users/me}">내 작품 관리</a>
 
     </aside>
 
     <!--/* 오른쪽: 이 회원의 작품 */-->
-    <section class="profile__main" aria-label="작품 목록">
+    <section class="profile__main" th:if="${profile.hidden()}">
+        <p class="profile__empty"
+           th:text="${profile.blocked} ? '차단한 회원입니다. 차단을 해제하면 작품을 볼 수 있어요.' : '볼 수 없는 회원입니다.'">차단한 회원입니다.</p>
+    </section>
+    <section class="profile__main" aria-label="작품 목록" th:unless="${profile.hidden()}">
         <h2 class="profile__title" th:text="|${profile.nickname}의 작품|">작품</h2>
         <p class="profile__count" th:text="|작품 ${posts.totalElements}개|">작품 0개</p>
 

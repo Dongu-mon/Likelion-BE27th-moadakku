@@ -38,9 +38,9 @@
     <p class="scraps__empty" th:if="${posts.isEmpty()}">아직 스크랩한 작품이 없어요.</p>
 
     <nav class="scraps__pager" th:if="${posts.totalPages > 1}" aria-label="페이지 이동">
-        <a th:if="${posts.hasPrevious()}" th:href="@{/users/me/scraps(page=${posts.number - 1})}">이전</a>
+        <a th:if="${posts.hasPrevious()}" th:href="@{/me/scraps(page=${posts.number - 1})}">이전</a>
         <span th:text="|${posts.number + 1} / ${posts.totalPages}|">1 / 1</span>
-        <a th:if="${posts.hasNext()}" th:href="@{/users/me/scraps(page=${posts.number + 1})}">다음</a>
+        <a th:if="${posts.hasNext()}" th:href="@{/me/scraps(page=${posts.number + 1})}">다음</a>
     </nav>
 </main>
 </body>

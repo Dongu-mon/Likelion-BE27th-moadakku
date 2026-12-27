@@ -18,6 +18,14 @@ public interface BlockRepository extends JpaRepository<Block, Integer> {
 
     boolean existsByBlockerIdAndBlockedId(Integer meId, Integer targetId);
 
+    // 둘 중 한 명이라도 상대를 차단했으면 true
+    @Query("""
+        select count(b) > 0 from block b
+        where (b.blocker.id = :userId and b.blocked.id = :otherId)
+           or (b.blocker.id = :otherId and b.blocked.id = :userId)
+        """)
+    boolean existsBetween(@Param("userId") Integer userId, @Param("otherId") Integer otherId);
+
     long countByBlockedId(Integer blockingId);  // 내가 차단한 회원 수
 
     void deleteByBlockerIdAndBlockedId(Integer meId, Integer targetId);

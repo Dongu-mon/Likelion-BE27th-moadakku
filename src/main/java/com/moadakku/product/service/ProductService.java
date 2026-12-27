@@ -2,11 +2,7 @@ package com.moadakku.product.service;
 
 import com.moadakku.color.entity.Color;
 import com.moadakku.color.repository.ColorRepository;
-import com.moadakku.product.dto.ProductColorResponseDto;
-import com.moadakku.product.dto.ProductDetailResponseDto;
-import com.moadakku.product.dto.ProductResponseDto;
-import com.moadakku.product.dto.UsageHistoryResponseDto;
-import com.moadakku.product.dto.UserProductItemResponseDto;
+import com.moadakku.product.dto.*;
 import com.moadakku.product.entity.Product;
 import com.moadakku.product.entity.ProductColor;
 import com.moadakku.product.entity.UserProduct;
@@ -30,6 +26,9 @@ import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.Comparator;
@@ -52,6 +51,7 @@ public class ProductService {
     private final ColorRepository colorRepository;
     private final ThemeRepository themeRepository;
     private final UsageRecordProductRepository usageRecordProductRepository;
+    private final ProductImageStorage productImageStorage;
 
     // 내 문구함 조회. status가 null이면 삭제한 문구를 뺀 전체를 찾는다
     public Page<UserProductItemResponseDto> getUserProducts(Integer userId, UserProductStatus status, String keyword,
@@ -142,4 +142,105 @@ public class ProductService {
     private ResponseStatusException productNotFound() {
         return new ResponseStatusException(HttpStatus.NOT_FOUND, "문구를 찾을 수 없습니다.");
     }
+
+    // 관리자 상품 목록. 숨긴 문구와 회원이 직접 등록한 문구는 제외한다
+    public Page<Product> searchPublicProducts(String keyword, ProductCategory category, Pageable pageable) {
+        return productRepository.searchPublicProducts(
+            ProductStatus.ACTIVE, ProductSource.USER, keyword, category, pageable);
+    }
+
+    // 상품 번호별 색상 이름 목록
+    public Map<Integer, List<String>> getColorNames(List<Integer> productIds) {
+        return groupNames(productColorRepository.findColorNames(productIds));
+    }
+
+    // 상품 번호별 테마 이름 목록
+    public Map<Integer, List<String>> getThemeNames(List<Integer> productIds) {
+        return groupNames(productThemeRepository.findThemeNames(productIds));
+    }
+
+    private Map<Integer, List<String>> groupNames(List<ProductTagNameDto> rows) {
+        return rows.stream().collect(Collectors.groupingBy(
+            ProductTagNameDto::productId,
+            Collectors.mapping(ProductTagNameDto::name, Collectors.toList())));
+    }
+
+    // 관리자 상품 직접 등록
+    @Transactional
+    public Product createAdminProduct(String name, String artistName, ProductCategory category,
+                                      MultipartFile image, Integer adminId) {
+
+        if (productRepository.existsByNameAndArtistNameAndSourceNotAndStatus(
+            name, artistName, ProductSource.USER, ProductStatus.ACTIVE)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "같은 상품명과 작가명의 상품이 이미 있어요.");
+        }
+
+        String imageUrl = productImageStorage.store(image);
+        try {
+            return productRepository.save(new Product(
+                category, name, imageUrl, artistName, ProductSource.ADMIN, null, adminId));
+        } catch (RuntimeException e) {
+            productImageStorage.delete(imageUrl); //db 저장 실패시 파일 정리
+            throw e;
+        }
+    }
+
+    // 관리자 상세 / 수정은 공개 중인 공용 상품만 가능
+    public Product getAdminProduct(Integer productId) {
+        return productRepository.findById(productId)
+            .filter(p -> p.getStatus() == ProductStatus.ACTIVE && p.getSource() != ProductSource.USER)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "상품을 찾을 수 없어요."));
+    }
+
+    // 관리자 상품 수정. image가 없으면 기존 사진 유지
+    @Transactional
+    public Product updateAdminProduct(Integer productId, String name, String artistName,
+                                      ProductCategory category, MultipartFile image) {
+
+        Product product = getAdminProduct(productId);
+
+        if (productRepository.existsByNameAndArtistNameAndSourceNotAndIdNotAndStatus(
+            name, artistName, ProductSource.USER, productId, ProductStatus.ACTIVE)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "같은 상품명과 작가명의 상품이 이미 있어요.");
+        }
+
+        product.updateInfo(category, name, artistName);
+
+        if (image != null && !image.isEmpty()) {
+            String oldImageUrl = product.getImageUrl();
+            String newImageUrl = productImageStorage.store(image);
+            product.changeImage(newImageUrl);
+            cleanUpImages(oldImageUrl, newImageUrl);
+        }
+        return product;   // 변경 감지로 커밋 시 UPDATE
+    }
+
+    // 관리자 상품 삭제 (숨김 처리)
+    @Transactional
+    public void hideAdminProduct(Integer productId) {
+        getAdminProduct(productId).hide();
+    }
+
+    // 커밋되면 옛 사진을, 롤백되면 새 사진을 삭제 처리
+    private void cleanUpImages(String oldImageUrl, String newImageUrl) {
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCompletion(int status) {
+                if (status == STATUS_COMMITTED) {
+                    deleteIfUploaded(oldImageUrl);
+                } else {
+                    productImageStorage.delete(newImageUrl);
+                }
+            }
+        });
+    }
+
+    // 서비스 사용자가 올린 이미지 파일만 삭제
+    private void deleteIfUploaded(String imageUrl) {
+        if (imageUrl != null && imageUrl.startsWith("/uploads/products/")) {
+            productImageStorage.delete(imageUrl);
+        }
+    }
+
+
 }

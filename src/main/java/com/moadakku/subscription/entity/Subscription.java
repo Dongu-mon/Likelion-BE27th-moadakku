@@ -7,6 +7,7 @@ import jakarta.persistence.*;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import java.time.YearMonth;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -53,4 +54,48 @@ public class Subscription extends BaseEntity {
     public Subscription(User user) {
         this.user = user;
     }
+    // 플러스 기능을 쓸 수 있는 상태인지 (해지 예약과 유예도 기간 안에는 이용 가능)
+    public boolean canUsePlus() {
+        return status == SubscriptionStatus.ACTIVE
+            || status == SubscriptionStatus.CANCEL_SCHEDULED
+            || status == SubscriptionStatus.GRACE;
+    }
+
+    // 첫 결제나 재구독 결제 성공: 결제일을 기준으로 한 달을 시작한다
+    public void activate(LocalDateTime approvedAt) {
+        this.status = SubscriptionStatus.ACTIVE;
+        this.startAt = approvedAt;
+        this.endAt = approvedAt.plusMonths(1);
+        this.nextPaymentDate = this.endAt.toLocalDate();
+        this.autoRenew = true;
+        this.firstUsedAt = null;   // 새 결제라 유료 기능 사용 기록을 비운다
+        this.graceEndAt = null;
+    }
+    // 정기결제나 유예 중 결제 성공: 원래 결제일을 기준으로 한 달 늘린다
+    public void renew() {
+        YearMonth nextMonth = YearMonth.from(nextPaymentDate).plusMonths(1);
+        int day = Math.min(startAt.getDayOfMonth(), nextMonth.lengthOfMonth());   // 없는 날짜면 말일
+
+        this.nextPaymentDate = nextMonth.atDay(day);
+        this.endAt = nextPaymentDate.atTime(startAt.toLocalTime());
+        this.firstUsedAt = null;   // 새 결제라 유료 기능 사용 기록을 비운다
+        this.graceEndAt = null;
+        if (status == SubscriptionStatus.GRACE) {
+            this.status = SubscriptionStatus.ACTIVE;
+        }
+    }
+
+    // 정기결제 첫 실패: 결제일을 포함해 3일 동안 유예하고 4일째 0시에 끝난다
+    public void startGracePeriod() {
+        this.status = SubscriptionStatus.GRACE;
+        this.graceEndAt = nextPaymentDate.plusDays(3).atStartOfDay();
+    }
+
+    // 만료: 환불, 해지 기간 종료, 유예 기간 종료
+    public void expire() {
+        this.status = SubscriptionStatus.EXPIRED;
+        this.autoRenew = false;
+        this.nextPaymentDate = null;
+    }
+
 }
