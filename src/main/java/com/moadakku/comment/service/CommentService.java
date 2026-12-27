@@ -10,6 +10,8 @@ import com.moadakku.notification.event.NotificationEvent;
 import com.moadakku.post.entity.Post;
 import com.moadakku.post.enums.PostStatus;
 import com.moadakku.post.repository.PostRepository;
+import com.moadakku.sns.exception.BlockedUserException;
+import com.moadakku.sns.repository.BlockRepository;
 import com.moadakku.user.entity.User;
 import com.moadakku.user.enums.UserStatus;
 import com.moadakku.user.repository.UserRepository;
@@ -32,19 +34,22 @@ public class CommentService {
     private final CommentRepository commentRepository;
     private final PostRepository postRepository;
     private final UserRepository userRepository;
+    private final BlockRepository blockRepository;
     private final ApplicationEventPublisher eventPublisher;
 
     public CommentService(CommentRepository commentRepository, PostRepository postRepository, UserRepository userRepository,
-                          ApplicationEventPublisher eventPublisher) {
+                          BlockRepository blockRepository, ApplicationEventPublisher eventPublisher) {
         this.commentRepository = commentRepository;
         this.postRepository = postRepository;
         this.userRepository = userRepository;
+        this.blockRepository = blockRepository;
         this.eventPublisher = eventPublisher;
     }
 
     @Transactional
     public Comment createComment(Integer postId, CommentCreateRequestDto dto, Integer userId) {
         Post post = getActivePost(postId);
+        validateNotBlocked(post.getUser(), userId);
         User user = getUser(userId);
         Comment comment = commentRepository.save(new Comment(post, dto.getContent(), user));
 
@@ -61,6 +66,10 @@ public class CommentService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "대댓글에는 답글을 작성할 수 없습니다.");
         }
 
+        // 작품 작성자나 원댓글 작성자와 차단한 사이면 답글을 달 수 없다
+        validateNotBlocked(parent.getPost().getUser(), userId);
+        validateNotBlocked(parent.getUser(), userId);
+
         User user = getUser(userId);
 
         Comment reply = commentRepository.save(parent.reply(dto.getContent(), user));
@@ -70,16 +79,16 @@ public class CommentService {
         return reply;
     }
 
-    public Page<Comment> getComments(Integer postId, Pageable pageable) {
-        getActivePost(postId);
+    public Page<Comment> getComments(Integer postId, Integer userId, Pageable pageable) {
+        validateNotBlocked(getActivePost(postId).getUser(), userId);
 
         return commentRepository.findAllByPost_IdAndParentIsNullAndStatusOrderByCreatedAtAscIdAsc(
             postId, CommentStatus.ACTIVE, pageable
         );
     }
 
-    public Page<Comment> getReplies(Integer parentId, Pageable pageable) {
-        getActiveComment(parentId);
+    public Page<Comment> getReplies(Integer parentId, Integer userId, Pageable pageable) {
+        validateNotBlocked(getActiveComment(parentId).getPost().getUser(), userId);
 
         return commentRepository.findAllByParent_IdAndStatusOrderByCreatedAtAscIdAsc(
             parentId, CommentStatus.ACTIVE, pageable
@@ -119,6 +128,12 @@ public class CommentService {
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "유저가 존재하지 않습니다."));
 
 
+    }
+
+    private void validateNotBlocked(User other, Integer userId) {
+        if (blockRepository.existsBetween(userId, other.getId())) {
+            throw new BlockedUserException(other.getId());
+        }
     }
 
     private void validateLoginUser(Comment comment, Integer userId) {
