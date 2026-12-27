@@ -59,7 +59,7 @@ public class NotificationTargetService {
             case PAYMENT -> Optional.of("/plus");
             case RECO_SESSION -> Optional.of("/api/me/recommendations/combinations");
             // 채팅 화면이 아직 없어서 알림함에 머문다. 화면이 생기면 주소를 바꾼다
-            case CHAT_ROOM -> Optional.of("/me/notifications");
+            case CHAT_ROOM -> Optional.of("/chats/" + sourceId);
         };
     }
 

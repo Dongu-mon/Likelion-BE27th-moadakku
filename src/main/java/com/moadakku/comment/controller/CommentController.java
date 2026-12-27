@@ -13,6 +13,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 import java.util.Map;
@@ -127,11 +128,13 @@ public class CommentController {
         @RequestParam(defaultValue = "0")
         int page,
         @RequestParam(defaultValue = "20")
-        int size
+        int size,
+        @AuthenticationPrincipal
+        UserPrincipal user
     ) {
-        Pageable pageable = PageRequest.of(page, size);
+        Pageable pageable = toPageable(page, size);
 
-        Page<Comment> commentPage = commentService.getComments(postId, pageable);
+        Page<Comment> commentPage = commentService.getComments(postId, user.getUserId(), pageable);
 
         List<Integer> parentIds = commentPage.getContent()
             .stream()
@@ -156,15 +159,23 @@ public class CommentController {
         @RequestParam(defaultValue = "0")
         int page,
         @RequestParam(defaultValue = "20")
-        int size
+        int size,
+        @AuthenticationPrincipal
+        UserPrincipal user
     ) {
-        Pageable pageable = PageRequest.of(page, size);
-        Page<Comment> replyPage = commentService.getReplies(parentId, pageable);
+        Pageable pageable = toPageable(page, size);
+        Page<Comment> replyPage = commentService.getReplies(parentId, user.getUserId(), pageable);
 
         Page<ReplyResponseDto> response = replyPage.map(ReplyResponseDto::from);
         return ResponseEntity.ok(PageResponseDto.from(response));
 
     }
 
-
+    private Pageable toPageable(int page, int size) {
+        if (page < 0 || size < 1) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                "page는 0 이상, size는 1 이상으로 입력하세요.");
+        }
+        return PageRequest.of(page, size);
+    }
 }

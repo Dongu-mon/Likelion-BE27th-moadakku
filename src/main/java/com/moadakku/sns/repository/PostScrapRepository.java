@@ -29,13 +29,17 @@ public interface PostScrapRepository extends JpaRepository<PostScrap, Integer> {
     @Query("select s.post.id from post_scrap s where s.user.id = :userId and s.post.id in :postIds")
     List<Integer> findScrappedPostIds(@Param("userId") Integer userId, @Param("postIds") List<Integer> postIds);
 
-    // ScrapRepository
+    // 내 스크랩 목록. 차단한 사이인 회원의 작품은 뺀다
     @EntityGraph(attributePaths = "post.user")
     @Query(value = """
         select s from post_scrap s
         where s.user.id = :userId
           and s.post.status = :status
           and s.post.user.status = :userStatus
+          and not exists (
+              select 1 from block b
+              where (b.blocker.id = :userId and b.blocked.id = s.post.user.id)
+                 or (b.blocker.id = s.post.user.id and b.blocked.id = :userId))
         order by s.createdAt desc, s.id desc
         """,
         countQuery = """
@@ -43,6 +47,10 @@ public interface PostScrapRepository extends JpaRepository<PostScrap, Integer> {
         where s.user.id = :userId
           and s.post.status = :status
           and s.post.user.status = :userStatus
+          and not exists (
+              select 1 from block b
+              where (b.blocker.id = :userId and b.blocked.id = s.post.user.id)
+                 or (b.blocker.id = s.post.user.id and b.blocked.id = :userId))
         """)
     Page<PostScrap> findMyScraps(@Param("userId") Integer userId,
                                  @Param("status") PostStatus status,
