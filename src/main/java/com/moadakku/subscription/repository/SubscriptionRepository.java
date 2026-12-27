@@ -18,4 +18,8 @@ public interface SubscriptionRepository extends JpaRepository<Subscription, Inte
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select s from Subscription s where s.id = :id")
     Optional<Subscription> findByIdForUpdate(@Param("id") Integer id);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select s from Subscription s where s.user.id = :userId")
+    Optional<Subscription> findByUserIdForUpdate(@Param("userId") Integer userId);
 }

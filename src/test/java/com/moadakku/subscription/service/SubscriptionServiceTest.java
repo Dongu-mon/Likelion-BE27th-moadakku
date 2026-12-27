@@ -70,6 +70,21 @@ class SubscriptionServiceTest {
             .isInstanceOf(ResponseStatusException.class);
     }
     @Test
+    @DisplayName("해지해도 종료일까지 플러스를 쓰고, 두 번 해지해도 결과가 같다")
+    void cancelSubscription() {
+        User user = saveUser();
+        Subscription subscription = saveActiveSubscription(user);
+
+        subscriptionService.cancelSubscription(user.getId());
+        subscriptionService.cancelSubscription(user.getId());
+
+        assertThat(subscription.getStatus()).isEqualTo(SubscriptionStatus.CANCEL_SCHEDULED);
+        assertThat(subscription.isAutoRenew()).isFalse();
+        assertThat(subscription.canUsePlus()).isTrue();
+        assertThat(subscriptionService.getSubscription(user.getId()).nextChargeAt()).isNull();
+    }
+
+    @Test
     @DisplayName("2월 말일에 갱신하면 다음 결제일은 3월 31일로 돌아온다")
     void renewSubscription() {
         Subscription subscription = saveActiveSubscription(saveUser());

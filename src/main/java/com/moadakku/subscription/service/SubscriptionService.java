@@ -12,7 +12,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 import com.moadakku.subscription.enums.SubscriptionStatus;
-
+import com.moadakku.subscription.dto.SubscriptionCancelResponseDto;
+import com.moadakku.subscription.dto.SubscriptionResponseDto;
 import java.time.LocalDateTime;
 
 @Service
@@ -86,9 +87,34 @@ public class SubscriptionService {
             return;
         }
 
+
+
         subscription.expire();
         subscriptionHistoryRepository.save(new SubscriptionHistory(subscription));
     }
+
+    // 내 구독 상태
+    public SubscriptionResponseDto getSubscription(Integer userId) {
+        return subscriptionRepository.findByUser_Id(userId)
+            .map(SubscriptionResponseDto::from)
+            .orElseGet(SubscriptionResponseDto::none);
+    }
+
+    // 해지 예약. 이미 해지했으면 같은 결과를 돌려준다
+    @Transactional
+    public SubscriptionCancelResponseDto cancelSubscription(Integer userId) {
+        Subscription subscription = subscriptionRepository.findByUserIdForUpdate(userId)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.CONFLICT, "해지할 구독이 없습니다."));
+
+        if (subscription.getStatus() == SubscriptionStatus.ACTIVE) {
+            subscription.cancel();
+            subscriptionHistoryRepository.save(new SubscriptionHistory(subscription));
+        } else if (subscription.getStatus() != SubscriptionStatus.CANCEL_SCHEDULED) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "지금은 해지할 수 없는 구독 상태입니다.");
+        }
+        return SubscriptionCancelResponseDto.from(subscription);
+    }
+
 
     // ---------- 아래는 이 클래스 안에서만 쓰는 메서드 ----------
 

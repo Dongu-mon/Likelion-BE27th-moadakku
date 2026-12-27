@@ -98,4 +98,15 @@ public class Subscription extends BaseEntity {
         this.nextPaymentDate = null;
     }
 
+    // 해지 예약: 다음 결제만 멈추고 종료일까지 이용한다   ← 여기부터 추가
+    public void cancel() {
+        this.status = SubscriptionStatus.CANCEL_SCHEDULED;
+        this.autoRenew = false;
+    }
 }
+
+
+
+
+
+p
