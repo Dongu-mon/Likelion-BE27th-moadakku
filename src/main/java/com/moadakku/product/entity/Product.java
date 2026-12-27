@@ -58,4 +58,22 @@ public class Product extends BaseEntity {
     public boolean isSearchable() {
         return status == ProductStatus.ACTIVE && source != ProductSource.USER;
     }
+
+
+    // 관리자 상품 정보 수정
+    public void updateInfo(ProductCategory category, String name, String artistName) {
+        this.category = category;
+        this.name = name;
+        this.artistName = artistName;
+    }
+
+    public void changeImage(String imageUrl) {
+        this.imageUrl = imageUrl;
+    }
+
+    // 관리자 삭제 - 회원이 참조하고 있는 경우에 대비해 hidden으로 처리
+    public void hide() {
+        this.status = ProductStatus.HIDDEN;
+    }
+
 }

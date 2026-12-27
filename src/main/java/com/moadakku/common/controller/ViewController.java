@@ -37,11 +37,6 @@ public class ViewController {
         return "home";
     }
 
-    // 준비 중 화면. 기능을 만들면 해당 도메인으로 옮긴다
-    @GetMapping("/recommend")
-    public String recommend(Model model) {
-        return comingSoon(model, "조합 추천");
-    }
 
     @GetMapping("/plus")
     public String plus(Model model) {

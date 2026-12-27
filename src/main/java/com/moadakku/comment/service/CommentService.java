@@ -60,7 +60,10 @@ public class CommentService {
 
     @Transactional
     public Comment createReply(Integer parentId, CommentCreateRequestDto dto, Integer userId) {
-        Comment parent = getActiveComment(parentId);
+        // 원댓글을 잠그고 읽는다
+        Comment parent = commentRepository.findByIdForUpdate(parentId)
+            .filter(c -> c.getStatus() == CommentStatus.ACTIVE && c.getPost().getStatus() == PostStatus.ACTIVE)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "댓글이 존재하지 않습니다."));
 
         if (parent.getParent() != null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "대댓글에는 답글을 작성할 수 없습니다.");
@@ -82,17 +85,16 @@ public class CommentService {
     public Page<Comment> getComments(Integer postId, Integer userId, Pageable pageable) {
         validateNotBlocked(getActivePost(postId).getUser(), userId);
 
-        return commentRepository.findAllByPost_IdAndParentIsNullAndStatusOrderByCreatedAtAscIdAsc(
-            postId, CommentStatus.ACTIVE, pageable
-        );
+        return commentRepository.findVisibleTopLevelComments(postId, CommentStatus.ACTIVE, pageable);
     }
 
     public Page<Comment> getReplies(Integer parentId, Integer userId, Pageable pageable) {
-        validateNotBlocked(getActiveComment(parentId).getPost().getUser(), userId);
+        Comment parent = commentRepository.findByIdAndPost_Status(parentId, PostStatus.ACTIVE)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "댓글이 존재하지 않습니다."));
+        validateNotBlocked(parent.getPost().getUser(), userId);
 
         return commentRepository.findAllByParent_IdAndStatusOrderByCreatedAtAscIdAsc(
-            parentId, CommentStatus.ACTIVE, pageable
-        );
+            parentId, CommentStatus.ACTIVE, pageable);
     }
 
     @Transactional
@@ -110,6 +112,7 @@ public class CommentService {
         Comment comment = getActiveComment(commentId);
         validateLoginUser(comment, userId);
         comment.delete();
+
     }
 
     private Post getActivePost(Integer postId) {
