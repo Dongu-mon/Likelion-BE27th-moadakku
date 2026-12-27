@@ -10,6 +10,9 @@ import com.moadakku.product.repository.UserProductRepository;
 import com.moadakku.reco.config.RecoProperties;
 import com.moadakku.reco.dto.RecoEligibilityDto;
 import com.moadakku.reco.dto.RecoItemDto;
+import com.moadakku.reco.dto.RecoAlternativesResponseDto;
+import com.moadakku.reco.dto.RecoLoadDto;
+import com.moadakku.product.enums.ProductCategory;
 import com.moadakku.reco.dto.RecoResultDto;
 import com.moadakku.reco.entity.RecoCombination;
 import com.moadakku.reco.entity.RecoCombinationProduct;
@@ -108,6 +111,84 @@ public class RecoService {
         return findRecommendable(userId).stream().map(RecoItemDto::from).toList();
     }
 
+    // 기준 문구 선택 화면의 검색·필터. 비어 있는 조건은 쓰지 않는다
+    public List<RecoItemDto> getBaseCandidates(Integer userId, String keyword, ProductCategory category,
+                                               Integer colorId, Integer themeId) {
+        String word = keyword == null ? "" : keyword.trim().toLowerCase();
+        List<UserProductItemResponseDto> items = findRecommendable(userId).stream()
+            .filter(item -> word.isEmpty()
+                || item.name().toLowerCase().contains(word)
+                || (item.artistName() != null && item.artistName().toLowerCase().contains(word)))
+            .filter(item -> category == null || item.category() == category)
+            .toList();
+        if (colorId != null || themeId != null) {
+            Map<Integer, Tags> tags = loadTags(items);
+            items = items.stream()
+                .filter(item -> colorId == null || tags.get(item.productId()).colors().containsKey(colorId))
+                .filter(item -> themeId == null || tags.get(item.productId()).themes().contains(themeId))
+                .toList();
+        }
+        return items.stream().map(RecoItemDto::from).toList();
+    }
+
+    // ───────────── 대체 문구 추천 (플러스, FUNC-RECO-019~021) ─────────────
+
+    // 조합에서 바꿀 문구와 같은 종류의 보유 문구를, 바꿨을 때 조합 점수가 높은 순으로 최대 3개 보여 준다
+    // 기준 문구와 조합의 다른 문구는 후보에서 뺀다 (갖고 싶음·소진·다이어리/노트는 findRecommendable에서 이미 빠진다)
+    public RecoAlternativesResponseDto getAlternatives(Integer userId, Integer combinationId, Integer replaceItemId) {
+        if (!recoPolicy.isPlusMember(userId)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "모꾸 플러스 전용 기능입니다.");
+        }
+        RecoLoadDto combination = getCombinationForUsage(userId, combinationId);   // 내 조합이 아니면 404
+        List<Integer> ids = combination.itemIds();                                  // [기준, 추천 1, 2, 3]
+        if (replaceItemId == null || !ids.subList(1, ids.size()).contains(replaceItemId)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "조합에서 바꿀 수 있는 문구가 아니에요.");
+        }
+
+        List<UserProductItemResponseDto> owned = findRecommendable(userId);
+        Map<Integer, UserProductItemResponseDto> byId = owned.stream()
+            .collect(Collectors.toMap(UserProductItemResponseDto::userProductId, item -> item));
+        if (!byId.keySet().containsAll(ids)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "조합의 문구 중 더 이상 보유 중이 아닌 문구가 있어요.");
+        }
+        UserProductItemResponseDto replaced = byId.get(replaceItemId);
+        List<UserProductItemResponseDto> candidates = owned.stream()
+            .filter(item -> item.category() == replaced.category())
+            .filter(item -> !ids.contains(item.userProductId()))
+            .toList();
+        String categoryName = replaced.category() == null ? "" : replaced.category().getDisplayName();
+        if (candidates.isEmpty()) {
+            return new RecoAlternativesResponseDto(List.of(), "바꿀 수 있는 같은 종류(" + categoryName + ")의 다른 보유 문구가 없어요.");
+        }
+
+        Map<Integer, Tags> tags = loadTags(owned);
+        Preference preference = findPreference(userId)
+            .map(p -> new Preference(p.getColor().getId(), p.getTheme().getId())).orElse(null);
+        Set<Integer> recent = new HashSet<>(combinationProductRepository.findRecentUserProductIds(
+            userId, LocalDateTime.now().minusDays(properties.recentDays())));
+        Weights weights = new Weights(properties.colorWeight(), properties.themeWeight(), properties.varietyWeight());
+        Tags baseTags = tags.get(byId.get(ids.get(0)).productId());
+        List<Tags> others = ids.subList(1, ids.size()).stream()
+            .filter(id -> !id.equals(replaceItemId))
+            .map(id -> tags.get(byId.get(id).productId()))
+            .toList();
+
+        List<RecoItemDto> top = candidates.stream()
+            .sorted(Comparator
+                .comparingDouble((UserProductItemResponseDto c) -> {
+                    List<Tags> picks = new ArrayList<>(others);
+                    picks.add(tags.get(c.productId()));
+                    return RecoScorer.score(baseTags, picks, preference, weights)
+                        - (recent.contains(c.userProductId()) ? properties.recentPenalty() : 0);
+                })
+                .reversed()
+                .thenComparing(UserProductItemResponseDto::userProductId))
+            .limit(3)
+            .map(RecoItemDto::from)
+            .toList();
+        return new RecoAlternativesResponseDto(top, "같은 종류(" + categoryName + ")의 보유 문구 중 이 조합과 잘 어울리는 순서예요.");
+    }
+
     // ───────────── 추천 ─────────────
 
     // 회원이 기준 문구를 골라 받는 조합 추천. 조건을 못 채우면 400, 고를 수 없는 문구면 404
@@ -123,7 +204,6 @@ public class RecoService {
         return create(userId, baseUserProductId, RecoType.SLEEP, false);
     }
 
-    // 저장된 추천 결과 조회. 내 추천이 아니면 404
     // 오늘 마지막으로 받은 조합 추천. 없으면 null (화면을 새로 열어도 받은 추천을 다시 보여 준다)
     public RecoResultDto getTodayResult(Integer userId) {
         LocalDateTime since = java.time.LocalDate.now(java.time.ZoneId.of("Asia/Seoul")).atStartOfDay();
@@ -133,6 +213,28 @@ public class RecoService {
             .orElse(null);
     }
 
+    // 사용 기록에 불러올 조합: 내 조합이 아니면 404
+    public RecoLoadDto getCombinationForUsage(Integer userId, Integer combinationId) {
+        RecoCombination combination = combinationRepository.findById(combinationId)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "추천 조합을 찾을 수 없어요."));
+        RecoSession session = sessionRepository.findByIdAndUserId(combination.getRecoSessionId(), userId)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "추천 조합을 찾을 수 없어요."));
+        List<Integer> ids = new ArrayList<>();
+        ids.add(session.getBaseItemId());
+        combinationProductRepository.findAllByRecoCombinationIdOrderByIdAsc(combination.getId())
+            .forEach(product -> ids.add(product.getUserProductId()));
+        return new RecoLoadDto(combination.getId(), ids);
+    }
+
+    // 가장 최근에 받은 조합 추천. 없으면 null
+    public RecoLoadDto getLatestCombinationForUsage(Integer userId) {
+        return sessionRepository.findFirstByUserIdAndRecoTypeOrderByIdDesc(userId, RecoType.COMBINATION)
+            .flatMap(session -> combinationRepository.findFirstByRecoSessionIdOrderByIdAsc(session.getId()))
+            .map(combination -> getCombinationForUsage(userId, combination.getId()))
+            .orElse(null);
+    }
+
+    // 저장된 추천 결과 조회. 내 추천이 아니면 404
     public RecoResultDto getResult(Integer userId, Integer sessionId) {
         RecoSession session = sessionRepository.findByIdAndUserId(sessionId, userId)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "추천 결과를 찾을 수 없어요."));
@@ -245,6 +347,9 @@ public class RecoService {
         }
 
         RecoSession session = sessionRepository.save(new RecoSession(userId, base.userProductId(), type));
+        if (type == RecoType.SLEEP) {
+            session.markPaidFeatureUsed();   // 주간 잠자는 문구 추천은 유료 기능
+        }
         RecoCombination combination = combinationRepository.save(new RecoCombination(
             session.getId(), BigDecimal.valueOf(Math.max(0.0, Math.min(1.0, bestScore))).setScale(4, RoundingMode.HALF_UP)));
         for (UserProductItemResponseDto pick : best) {

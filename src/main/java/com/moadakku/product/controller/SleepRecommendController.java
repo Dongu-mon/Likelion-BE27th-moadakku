@@ -2,6 +2,8 @@ package com.moadakku.product.controller;
 
 import com.moadakku.common.security.UserPrincipal;
 import com.moadakku.reco.dto.WeeklySleepDto;
+import com.moadakku.product.service.SleepProductService;
+import com.moadakku.reco.service.RecoPolicy;
 import com.moadakku.reco.service.SleepWeeklyService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -19,10 +21,18 @@ import java.util.Locale;
 public class SleepRecommendController {
 
     private final SleepWeeklyService sleepWeeklyService;
+    private final SleepProductService sleepProductService;
+    private final RecoPolicy recoPolicy;
 
     @GetMapping("/recommend/sleep")
     public String weekly(@AuthenticationPrincipal UserPrincipal user, Model model) {
-        WeeklySleepDto weekly = sleepWeeklyService.getWeekly(user.getUserId(), LocalDate.now());
+        Integer userId = user.getUserId();
+        // 주간 추천은 플러스 회원 기능이다 (weekly-plus-only=true일 때). 아니면 안내만 보여 준다
+        boolean locked = !recoPolicy.canUseWeekly(userId);
+        WeeklySleepDto weekly = locked
+            ? new WeeklySleepDto(sleepProductService.getSetting(userId), java.util.List.of(), 0)
+            : sleepWeeklyService.getWeekly(userId, LocalDate.now());
+        model.addAttribute("locked", locked);
 
         model.addAttribute("cards", weekly.cards());
         model.addAttribute("moreCount", weekly.moreCount());

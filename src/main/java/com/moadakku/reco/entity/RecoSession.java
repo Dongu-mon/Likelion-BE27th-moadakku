@@ -30,6 +30,11 @@ public class RecoSession extends BaseEntity {
     @Column(nullable = false, name = "is_paid_feature_used")
     private boolean isPaidFeatureUsed = false;
 
+    // 주간 추천처럼 유료 기능으로 만든 세션 표시
+    public void markPaidFeatureUsed() {
+        this.isPaidFeatureUsed = true;
+    }
+
     public RecoSession(Integer userId, Integer baseItemId, RecoType recoType) {
         this.userId = userId;
         this.baseItemId = baseItemId;

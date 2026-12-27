@@ -4,6 +4,7 @@ import com.moadakku.comment.enums.CommentStatus;
 import com.moadakku.comment.repository.CommentRepository;
 import com.moadakku.notification.entity.Notification;
 import com.moadakku.notification.enums.NotificationSourceType;
+import com.moadakku.notification.enums.NotificationTypeCode;
 import com.moadakku.notification.repository.NotificationRepository;
 import com.moadakku.post.enums.PostStatus;
 import com.moadakku.post.repository.PostRepository;
@@ -57,7 +58,9 @@ public class NotificationTargetService {
                 .filter(user -> user.getStatus() == UserStatus.ACTIVE)
                 .map(user -> "/profile/" + user.getId());
             case PAYMENT -> Optional.of("/plus");
-            case RECO_SESSION -> Optional.of("/recommend");
+            case RECO_SESSION -> Optional.of(
+                notification.getNotificationType().getCode() == NotificationTypeCode.WEEKLY_SLEEP_RECO
+                    ? "/recommend/sleep" : "/recommend");
             // 채팅 화면이 아직 없어서 알림함에 머문다. 화면이 생기면 주소를 바꾼다
             case CHAT_ROOM -> Optional.of("/chats/" + sourceId);
         };

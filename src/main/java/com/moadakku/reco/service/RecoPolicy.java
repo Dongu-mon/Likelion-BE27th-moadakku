@@ -3,6 +3,8 @@ package com.moadakku.reco.service;
 import com.moadakku.reco.config.RecoProperties;
 import com.moadakku.reco.entity.RecoType;
 import com.moadakku.reco.repository.RecoSessionRepository;
+import com.moadakku.subscription.entity.Subscription;
+import com.moadakku.subscription.repository.SubscriptionRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
@@ -22,11 +24,18 @@ public class RecoPolicy {
     private static final ZoneId KST = ZoneId.of("Asia/Seoul");
 
     private final RecoSessionRepository sessionRepository;
+    private final SubscriptionRepository subscriptionRepository;
     private final RecoProperties properties;
 
-    // 임시: 구독 기능이 없어서 모든 회원을 무료로 본다. 구독 코드가 생기면 이 메서드만 바꾸면 된다
+    // 모꾸 플러스 이용 중인지: 구독 중, 해지 예약, 결제 유예는 기간 안이라 이용할 수 있다 (Subscription.canUsePlus)
     public boolean isPlusMember(Integer userId) {
-        return false;
+        return subscriptionRepository.findByUser_Id(userId).map(Subscription::canUsePlus).orElse(false);
+    }
+
+    // 주간 잠자는 문구 추천(FUNC-SLEEP-004)은 플러스 회원 기능이다.
+    // 개발 중에 구독 없이 시험하려면 moadakku.reco.weekly-plus-only=false 로 끌 수 있다
+    public boolean canUseWeekly(Integer userId) {
+        return !properties.weeklyPlusOnly() || isPlusMember(userId);
     }
 
     // 오늘 남은 무료 횟수. 플러스 회원이거나 제한을 껐으면 null(무제한)

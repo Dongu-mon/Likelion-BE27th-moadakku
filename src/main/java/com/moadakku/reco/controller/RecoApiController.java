@@ -3,11 +3,14 @@ package com.moadakku.reco.controller;
 import com.moadakku.common.security.UserPrincipal;
 import com.moadakku.reco.dto.IdleCombinationDto;
 import com.moadakku.reco.dto.IdleProductResponseDto;
+import com.moadakku.reco.dto.RecoAlternativesRequestDto;
+import com.moadakku.reco.dto.RecoAlternativesResponseDto;
 import com.moadakku.reco.dto.RecoCombinationRequestDto;
 import com.moadakku.reco.dto.RecoCombinationResponseDto;
 import com.moadakku.reco.dto.RecoEligibilityDto;
 import com.moadakku.reco.dto.RecoResultDto;
 import com.moadakku.reco.dto.WeeklySleepCardDto;
+import com.moadakku.reco.service.RecoPolicy;
 import com.moadakku.reco.service.RecoService;
 import com.moadakku.reco.service.SleepWeeklyService;
 import lombok.RequiredArgsConstructor;
@@ -15,6 +18,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -45,6 +49,7 @@ public class RecoApiController {
 
     private final RecoService recoService;
     private final SleepWeeklyService sleepWeeklyService;
+    private final RecoPolicy recoPolicy;
 
     // 회원별 잠금: 같은 회원의 추천 요청을 한 번에 하나씩 처리한다 (서버가 1대일 때)
     private final Map<Integer, Object> userLocks = new ConcurrentHashMap<>();
@@ -87,11 +92,25 @@ public class RecoApiController {
         }
     }
 
+    // 대체 문구 추천 (플러스): 조합에서 바꿀 문구와 같은 종류의 보유 문구를 최대 3개 돌려준다
+    @PostMapping("/combinations/{combinationId}/alternatives")
+    public ResponseEntity<RecoAlternativesResponseDto> alternatives(@AuthenticationPrincipal UserPrincipal user,
+                                                                    @PathVariable Integer combinationId,
+                                                                    @RequestBody RecoAlternativesRequestDto request) {
+        if (request == null || request.replaceItemId() == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "replaceItemId를 보내 주세요.");
+        }
+        return ResponseEntity.ok(recoService.getAlternatives(user.getUserId(), combinationId, request.replaceItemId()));
+    }
+
     // week를 안 보내면 이번 주(추천 요일 기준), 보내면 그 주에 저장된 결과만 읽는다 (예: 2026-W51)
     @GetMapping("/idle-product")
     public ResponseEntity<IdleProductResponseDto> idleProduct(@AuthenticationPrincipal UserPrincipal user,
                                                               @RequestParam(required = false) String week) {
         Integer userId = user.getUserId();
+        if (!recoPolicy.canUseWeekly(userId)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "주간 잠자는 문구 추천은 모꾸 플러스 회원만 볼 수 있어요.");
+        }
         LocalDate today = LocalDate.now();
 
         List<WeeklySleepCardDto> cards;
