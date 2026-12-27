@@ -10,6 +10,7 @@ import com.moadakku.product.enums.UserProductStatus;
 import com.moadakku.product.repository.UsageRecordProductRepository;
 import com.moadakku.product.repository.UsageRecordRepository;
 import com.moadakku.product.repository.UserProductRepository;
+import com.moadakku.reco.service.RecoService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -27,6 +28,7 @@ public class UsageRecordService {
     private final UsageRecordRepository usageRecordRepository;
     private final UsageRecordProductRepository usageRecordProductRepository;
     private final UserProductRepository userProductRepository;
+    private final RecoService recoService;
 
     // 사용 기록에 고를 수 있는 문구. 보유 중인 내 문구만 나온다
     public List<UserProductItemResponseDto> getSelectableProducts(Integer userId) {
@@ -38,6 +40,11 @@ public class UsageRecordService {
     public UsageRecordResponseDto createUsageRecord(Integer userId, UsageRecordRequestDto request) {
         List<Integer> userProductIds = request.itemIds().stream().distinct().toList();
 
+        // 추천 조합을 붙였다면 내 조합인지 먼저 확인한다 (아니면 404)
+        if (request.combinationId() != null) {
+            recoService.getCombinationForUsage(userId, request.combinationId());
+        }
+
         // 보유 중인 내 문구만 바뀐다. 바뀐 수가 고른 수보다 적으면 고를 수 없는 문구가 섞인 것이라 모두 취소한다
         int updatedCount = userProductRepository.addUsage(
             userId, UserProductStatus.ACTIVE, userProductIds, request.usedDate());
@@ -45,7 +52,7 @@ public class UsageRecordService {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "보유 중인 내 문구만 기록할 수 있습니다.");
         }
 
-        UsageRecord usageRecord = usageRecordRepository.save(new UsageRecord(userId, request.usedDate()));
+        UsageRecord usageRecord = usageRecordRepository.save(new UsageRecord(userId, request.usedDate(), request.combinationId()));
         usageRecordProductRepository.saveAll(userProductIds.stream()
             .map(userProductId -> new UsageRecordProduct(usageRecord.getId(), userProductId))
             .toList());

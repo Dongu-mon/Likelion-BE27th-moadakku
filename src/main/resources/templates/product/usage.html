@@ -13,6 +13,7 @@
 <body>
 <!--/* 화면 설계서 SCR-USAGE-001 문구 사용 기록 작성
    products: 보유 중인 내 문구, today: 오늘 날짜, productId: 문구 상세에서 왔으면 그 문구 ID(미리 선택)
+   preset: 추천 화면에서 넘어온 조합(미리 선택), recoCombination: "추천 조합 불러오기"로 불러올 조합(없으면 버튼 비활성)
    저장은 product.js가 data-url 주소의 API로 보내고, 끝나면 data-next로 이동합니다. */-->
 <div th:replace="~{fragments/header :: header('user')}"></div>
 
@@ -26,7 +27,9 @@
       <div class="product__actions usage__actions">
         <label for="usedDate">사용일</label>
         <input class="input" type="date" id="usedDate" name="usedDate" required th:value="${today}" th:max="${today}">
-        <button type="button" class="btn btn--outline" disabled title="조합 추천 기능은 준비 중이에요."><svg th:replace="~{fragments/product :: icon('shuffle')}"></svg>추천 조합 불러오기</button>
+        <button type="button" class="btn btn--outline" data-reco-load
+                th:disabled="${recoCombination == null}"
+                th:attr="data-combination-id=${recoCombination?.combinationId()},data-item-ids=${recoCombination != null ? #strings.listJoin(recoCombination.itemIds(), ',') : ''},title=${recoCombination == null ? '받은 조합 추천이 없어요.' : '가장 최근에 받은 조합을 불러와요.'}"><svg th:replace="~{fragments/product :: icon('shuffle')}"></svg>추천 조합 불러오기</button>
       </div>
     </div>
 
@@ -34,12 +37,13 @@
       <h2 class="product-panel__title">선택한 문구 <span data-count>0</span>개</h2>
       <button type="submit" class="btn btn--dark" disabled><svg th:replace="~{fragments/product :: icon('check')}"></svg>기록 저장</button>
     </div>
+    <input type="hidden" name="combinationId" th:value="${preset?.combinationId()}">
     <p class="msg is-error" role="alert" data-message></p>
 
     <ul class="product__grid" th:unless="${products.empty}">
       <li th:each="product : ${products}">
         <label class="product-card usage__item">
-          <input type="checkbox" name="itemIds" th:value="${product.userProductId}" th:checked="${product.productId == productId}">
+          <input type="checkbox" name="itemIds" th:value="${product.userProductId}" th:checked="${product.productId == productId or (preset != null and preset.itemIds().contains(product.userProductId))}">
           <span class="product-photo">
             <img th:if="${product.imageUrl != null}" th:src="@{${product.imageUrl}}" alt="" loading="lazy">
             <span th:unless="${product.imageUrl != null}" aria-label="사진 없음"><svg th:replace="~{fragments/product :: icon('image')}"></svg></span>

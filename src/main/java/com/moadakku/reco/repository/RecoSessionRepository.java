@@ -21,6 +21,9 @@ public interface RecoSessionRepository extends JpaRepository<RecoSession, Intege
     Optional<RecoSession> findFirstByUserIdAndRecoTypeAndCreatedAtGreaterThanEqualOrderByIdDesc(
         Integer userId, RecoType recoType, LocalDateTime since);
 
+    // 가장 최근에 받은 추천 (사용 기록 화면에서 불러오기)
+    Optional<RecoSession> findFirstByUserIdAndRecoTypeOrderByIdDesc(Integer userId, RecoType recoType);
+
     // 오늘 받은 추천 수 (무료 횟수 계산)
     long countByUserIdAndRecoTypeAndCreatedAtGreaterThanEqual(Integer userId, RecoType recoType, LocalDateTime since);
 

@@ -31,4 +31,10 @@ public class UsageRecord extends BaseEntity {
         this.userId = userId;
         this.usedDate = usedDate;
     }
+
+    // 추천 조합으로 만든 기록
+    public UsageRecord(Integer userId, LocalDate usedDate, Integer recoCombinationId) {
+        this(userId, usedDate);
+        this.recoCombinationId = recoCombinationId;
+    }
 }

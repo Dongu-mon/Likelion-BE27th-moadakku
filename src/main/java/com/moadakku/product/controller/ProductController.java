@@ -9,6 +9,8 @@ import com.moadakku.product.enums.ProductCategory;
 import com.moadakku.product.enums.UserProductStatus;
 import com.moadakku.product.exception.InvalidProductImageException;
 import com.moadakku.product.service.ProductService;
+import com.moadakku.reco.dto.RecoLoadDto;
+import com.moadakku.reco.service.RecoService;
 import com.moadakku.product.service.SleepProductService;
 import com.moadakku.product.service.UsageRecordService;
 import com.moadakku.product.service.UserProductService;
@@ -33,6 +35,7 @@ import org.springframework.web.servlet.View;
 
 import java.time.DayOfWeek;
 import java.time.LocalDate;
+import java.util.List;
 
 // 문구 화면(SCR-BOX-001~004, SCR-USAGE-001, SCR-SLEEP-002)과 문구 조회 API
 @Controller
@@ -44,6 +47,7 @@ public class ProductController {
     private final ProductService productService;
     private final UserProductService userProductService;
     private final UsageRecordService usageRecordService;
+    private final RecoService recoService;
     private final SleepProductService sleepProductService;
     private final PreferenceService preferenceService;
 
@@ -142,9 +146,21 @@ public class ProductController {
     // 사용 기록 작성. 문구 상세에서 오면 그 문구(productId)를 미리 선택한다
     @GetMapping("/me/product-uses/new")
     public String usageForm(@AuthenticationPrincipal UserPrincipal user,
-                            @RequestParam(required = false) Integer productId, Model model) {
-        model.addAttribute("products", usageRecordService.getSelectableProducts(user.getUserId()));
+                            @RequestParam(required = false) Integer productId,
+                            @RequestParam(required = false) Integer combinationId,
+                            @RequestParam(required = false) List<Integer> itemIds, Model model) {
+        Integer userId = user.getUserId();
+        model.addAttribute("products", usageRecordService.getSelectableProducts(userId));
         model.addAttribute("productId", productId);
+        // 추천 화면에서 왔으면(combinationId) 그 조합을 미리 고르고, 아니면 가장 최근 조합을 "불러오기" 버튼에 연결한다
+        RecoLoadDto preset = combinationId == null ? null : recoService.getCombinationForUsage(userId, combinationId);
+        // 대체 문구로 바꾼 조합은 저장된 조합과 달라서 조합 ID 없이 문구만 미리 고른다
+        if (preset == null && itemIds != null && !itemIds.isEmpty()) {
+            preset = new RecoLoadDto(null, itemIds);
+        }
+        model.addAttribute("preset", preset);
+        model.addAttribute("recoCombination", preset != null && preset.combinationId() != null
+            ? preset : recoService.getLatestCombinationForUsage(userId));
         model.addAttribute("today", LocalDate.now());
         return "product/usage";
     }
