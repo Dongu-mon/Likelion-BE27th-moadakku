@@ -229,8 +229,7 @@ public class PostService {
         boolean editable = userId != null && (post.isOwnedBy(userId)
             || userRepository.findById(userId).map(User::isAdmin).orElse(false));
 
-        long commentCount = commentRepository
-            .countByPost_IdAndParentIsNullAndStatus(postId, CommentStatus.ACTIVE);
+        long commentCount = commentRepository.countByPost_IdAndStatus(postId, CommentStatus.ACTIVE);
 
         String nickname = post.getUser() != null ? post.getUser().getNickname() : "알 수 없음";
         return new PostResponseDetailDto(
