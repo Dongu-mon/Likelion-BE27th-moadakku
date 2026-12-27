@@ -21,12 +21,17 @@ import java.util.UUID;
 @Controller
 public class PlusViewController {
 
+    private static final ZoneId SEOUL = ZoneId.of("Asia/Seoul");
+
     private final SubscriptionRepository subscriptionRepository;
+    private final PaymentRecordService paymentRecordService;
     private final String tossClientKey;
 
     public PlusViewController(SubscriptionRepository subscriptionRepository,
+                              PaymentRecordService paymentRecordService,
                               @Value("${app.payment.client-key}") String tossClientKey) {
         this.subscriptionRepository = subscriptionRepository;
+        this.paymentRecordService = paymentRecordService;
         this.tossClientKey = tossClientKey;
     }
 
@@ -38,6 +43,9 @@ public class PlusViewController {
         model.addAttribute("subscribed", subscription.map(Subscription::canUsePlus).orElse(false));
 
         model.addAttribute("graceLastDate", subscription.map(this::findGraceLastDate).orElse(null));
+        model.addAttribute("refundGuide", subscription.filter(Subscription::canUsePlus)
+            .flatMap(found -> paymentRecordService.findRefundGuide(found.getId(), LocalDateTime.now(SEOUL)))
+            .orElse(null));
         model.addAttribute("price", PaymentRecordService.PLUS_PRICE);
         model.addAttribute("tossClientKey", tossClientKey);
 
@@ -48,7 +56,7 @@ public class PlusViewController {
     // 유예는 4일째 0시에 끝나므로 그 전날이 결제할 수 있는 마지막 날
     private LocalDate findGraceLastDate(Subscription subscription) {
         boolean inGrace = subscription.getStatus() == SubscriptionStatus.GRACE
-            && subscription.getGraceEndAt().isAfter(LocalDateTime.now(ZoneId.of("Asia/Seoul")));
+            && subscription.getGraceEndAt().isAfter(LocalDateTime.now(SEOUL));
         return inGrace ? subscription.getGraceEndAt().toLocalDate().minusDays(1) : null;
     }
 }

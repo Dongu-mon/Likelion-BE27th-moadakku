@@ -3,8 +3,12 @@ package com.moadakku.payment.service;
 import com.moadakku.notification.enums.NotificationTypeCode;
 import com.moadakku.notification.event.NotificationEvent;
 import com.moadakku.payment.dto.PaymentCharge;
+import com.moadakku.payment.dto.PaymentRefundTarget;
+import com.moadakku.payment.dto.RefundGuideDto;
 import com.moadakku.payment.dto.SubscriptionPaymentConfirmResponseDto;
+import com.moadakku.payment.dto.SubscriptionPaymentHistoryDto;
 import com.moadakku.payment.dto.SubscriptionPaymentResponseDto;
+import com.moadakku.payment.dto.SubscriptionRefundResponseDto;
 import com.moadakku.payment.dto.TossBillingKeyResponse;
 import com.moadakku.payment.dto.TossPaymentResponse;
 import com.moadakku.payment.entity.Payment;
@@ -21,6 +25,9 @@ import com.moadakku.subscription.repository.SubscriptionRepository;
 import com.moadakku.subscription.service.SubscriptionService;
 import com.moadakku.user.enums.UserStatus;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -31,8 +38,10 @@ import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 // 결제의 DB 저장만 담당
 @Service
@@ -41,6 +50,9 @@ public class PaymentRecordService {
 
     // 모꾸 플러스 월 이용료.
     public static final int PLUS_PRICE = 2800;
+
+    // 결제 승인 후 환불할 수 있는 시간
+    private static final int REFUND_HOURS = 6;
 
     private static final ZoneId SEOUL = ZoneId.of("Asia/Seoul");
 
@@ -219,6 +231,60 @@ public class PaymentRecordService {
     }
 
 
+    public PaymentRefundTarget getRefundTarget(Integer userId, Integer paymentId, LocalDateTime now) {
+        Payment payment = getMyPayment(userId, paymentId);
+        findRefundDenyReason(payment, now).ifPresent(reason -> {
+            throw conflict(reason);
+        });
+        return PaymentRefundTarget.from(payment);
+    }
+
+
+    public Optional<RefundGuideDto> findRefundGuide(Integer subscriptionId, LocalDateTime now) {
+        return paymentRepository
+            .findFirstBySubscription_IdAndStatusOrderByIdDesc(subscriptionId, PaymentStatus.PAID)
+            .map(payment -> new RefundGuideDto(payment.getId(), findRefundDenyReason(payment, now).orElse(null)));
+    }
+
+
+    @Transactional
+    public SubscriptionRefundResponseDto completeRefund(Integer paymentId, String reason) {
+        Payment payment = getPaymentForUpdate(paymentId);
+        if (payment.getStatus() == PaymentStatus.REFUNDED) {
+            return paymentHistoryRepository
+                .findFirstByPayment_IdAndStatusOrderByIdDesc(paymentId, PaymentStatus.REFUNDED)
+                .map(SubscriptionRefundResponseDto::from)
+                .orElseThrow(this::notFound);
+        }
+
+        payment.refund();
+        PaymentHistory refund = paymentHistoryRepository.save(new PaymentHistory(payment, reason, null));
+
+        Subscription subscription = payment.getSubscription();
+        subscriptionService.expireSubscription(subscription.getId());
+
+        eventPublisher.publishEvent(new NotificationEvent(
+            subscription.getUser().getId(), null, NotificationTypeCode.REFUND, paymentId,
+            String.format("%,d원이 환불되었어요. 모꾸 플러스 이용은 바로 종료돼요.", payment.getAmount())));
+        return SubscriptionRefundResponseDto.from(refund);
+    }
+
+
+    // 내 결제·환불 내역 (최신순, 실패한 결제는 제외)
+    public Page<SubscriptionPaymentHistoryDto> getPayments(Integer userId, int page, int size, LocalDateTime now) {
+        Page<Payment> payments = paymentRepository.findBySubscription_User_IdAndStatusIn(
+            userId, List.of(PaymentStatus.PAID, PaymentStatus.REFUNDED),
+            PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "approvedAt", "id")));
+
+        Map<Integer, LocalDateTime> refundedAts = paymentHistoryRepository
+            .findByPaymentInAndStatus(payments.getContent(), PaymentStatus.REFUNDED).stream()
+            .collect(Collectors.toMap(refund -> refund.getPayment().getId(), PaymentHistory::getCreatedAt));
+
+        return payments.map(payment -> SubscriptionPaymentHistoryDto.from(
+            payment, refundedAts.get(payment.getId()), findRefundDenyReason(payment, now).isEmpty()));
+    }
+
+
     private Subscription prepareSubscription(Integer userId) {
         Subscription subscription = subscriptionService.prepareSubscription(userId);
         boolean refundedToday = paymentHistoryRepository
@@ -228,6 +294,23 @@ public class PaymentRecordService {
             throw conflict("환불한 날에는 다시 구독할 수 없습니다. 내일 다시 시도해 주세요.");
         }
         return subscription;
+    }
+
+    // 환불할 수 없는 사유 (환불할 수 있으면 빈 값)
+    private Optional<String> findRefundDenyReason(Payment payment, LocalDateTime now) {
+        if (payment.getStatus() == PaymentStatus.REFUNDED) {
+            return Optional.of("이미 환불한 결제입니다.");
+        }
+        if (payment.getStatus() != PaymentStatus.PAID) {
+            return Optional.of("결제가 완료되지 않아 환불할 수 없습니다.");
+        }
+        if (now.isAfter(payment.getApprovedAt().plusHours(REFUND_HOURS))) {
+            return Optional.of("결제 후 6시간이 지나 환불할 수 없습니다.");
+        }
+        if (payment.getSubscription().getFirstUsedAt() != null) {
+            return Optional.of("모꾸 플러스 기능을 사용해 환불할 수 없습니다.");
+        }
+        return Optional.empty();
     }
 
     private boolean isRenewalDue(Subscription subscription, LocalDateTime now) {

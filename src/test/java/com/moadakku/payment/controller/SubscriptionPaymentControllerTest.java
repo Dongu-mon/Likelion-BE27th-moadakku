@@ -10,6 +10,7 @@ import com.moadakku.payment.entity.PaymentMethod;
 import com.moadakku.payment.enums.PaymentMethodStatus;
 import com.moadakku.payment.enums.PaymentStatus;
 import com.moadakku.payment.exception.TossPaymentRejectedException;
+import com.moadakku.payment.exception.TossPaymentUnknownException;
 import com.moadakku.payment.repository.PaymentHistoryRepository;
 import com.moadakku.payment.repository.PaymentMethodRepository;
 import com.moadakku.payment.repository.PaymentRepository;
@@ -42,6 +43,7 @@ import org.springframework.web.context.WebApplicationContext;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
+import java.util.Optional;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -164,6 +166,131 @@ class SubscriptionPaymentControllerTest {
     }
 
     @Test
+    void 환불하면_구독이_바로_끝나고_알림을_보낸다() throws Exception {
+        Integer id = subscribe().getId();
+        mvc.perform(login(get("/plus")))
+            .andExpect(content().string(containsString("data-payment-id=\"" + id + "\"")));
+
+        Payment payment = paymentRepository.findById(id).orElseThrow();
+        refund(payment).andExpect(status().isOk())
+            .andExpect(jsonPath("$.paymentId").value(id))
+            .andExpect(jsonPath("$.refundStatus").value("REFUNDED"))
+            .andExpect(jsonPath("$.refundedAt").value(containsString("+09:00")));
+        entityManager.flush();
+
+        assertThat(payment.getStatus()).isEqualTo(PaymentStatus.REFUNDED);
+        assertThat(historyCount(payment, PaymentStatus.REFUNDED)).isEqualTo(1);
+        assertThat(subscription().getStatus()).isEqualTo(SubscriptionStatus.EXPIRED);
+        assertThat(subscription().isAutoRenew()).isFalse();
+        assertThat(events.stream(NotificationEvent.class)
+            .filter(event -> event.code() == NotificationTypeCode.REFUND).map(NotificationEvent::content).toList())
+            .singleElement().asString().contains("2,800원");
+
+        // 다시 눌러도 취소를 또 요청하지 않고, 그날은 다시 구독할 수 없다
+        refund(payment).andExpect(status().isConflict())
+            .andExpect(jsonPath("$.message").value("이미 환불한 결제입니다."));
+        verify(toss, times(1)).cancel(eq(payment.getPaymentKey()), anyString());
+        request("auth-2").andExpect(status().isConflict());
+    }
+
+    @Test
+    void 여섯_시간이_지났거나_플러스_기능을_썼으면_사유를_보여주고_거절한다() throws Exception {
+        Payment payment = subscribe();
+        String late = "결제 후 6시간이 지나 환불할 수 없습니다.";
+        String used = "모꾸 플러스 기능을 사용해 환불할 수 없습니다.";
+
+        setColumn("Payment", "approvedAt", payment.getId(), LocalDateTime.now().minusHours(6).minusMinutes(1));
+        refund(payment).andExpect(status().isConflict()).andExpect(jsonPath("$.message").value(late));
+        mvc.perform(login(get("/plus"))).andExpect(content().string(containsString(late)))
+            .andExpect(content().string(not(containsString("id=\"refundButton\""))));
+
+        setColumn("Payment", "approvedAt", payment.getId(), LocalDateTime.now().minusHours(5).minusMinutes(59));
+        setColumn("Subscription", "firstUsedAt", subscription().getId(), LocalDateTime.now());
+        refund(payment).andExpect(status().isConflict()).andExpect(jsonPath("$.message").value(used));
+
+        verify(toss, never()).cancel(anyString(), anyString());
+        assertThat(subscription().getStatus()).isEqualTo(SubscriptionStatus.ACTIVE);
+    }
+
+    @Test
+    void 환불_결과를_모르면_그대로_두고_다시_시도하면_토스에서_확인한다() throws Exception {
+        Payment payment = subscribe();
+        when(toss.cancel(anyString(), anyString())).thenThrow(new TossPaymentUnknownException());
+        when(toss.findByOrderId(payment.getOrderId()))
+            .thenReturn(Optional.of(tossPayment(payment, "DONE")), Optional.of(tossPayment(payment, "CANCELED")));
+
+        refund(payment).andExpect(status().isServiceUnavailable());
+        assertThat(subscription().getStatus()).isEqualTo(SubscriptionStatus.ACTIVE);
+
+        refund(payment).andExpect(status().isOk());
+        assertThat(subscription().getStatus()).isEqualTo(SubscriptionStatus.EXPIRED);
+    }
+
+    @Test
+    void 토스가_환불을_거절하면_구독을_유지한다() throws Exception {
+        Payment payment = subscribe();
+        when(toss.cancel(anyString(), anyString()))
+            .thenThrow(new TossPaymentRejectedException("NOT_CANCELABLE_PAYMENT", "취소할 수 없는 결제입니다."));
+
+        refund(payment).andExpect(status().isBadRequest());
+        assertThat(subscription().getStatus()).isEqualTo(SubscriptionStatus.ACTIVE);
+        assertThat(historyCount(payment, PaymentStatus.REFUNDED)).isZero();
+    }
+
+    @Test
+    void 내_결제와_환불_내역을_최신순으로_조회한다() throws Exception {
+        getPayments(session, "").andExpect(status().isOk()).andExpect(jsonPath("$.totalElements").value(0));
+
+        Payment payment = subscribe();
+        Subscription subscription = subscription();
+        PaymentMethod card = payment.getPaymentMethod();
+        LocalDate today = LocalDate.now();
+        savePayment(subscription, card, today.minusMonths(2), PaymentStatus.PAID);
+        savePayment(subscription, card, today.minusMonths(1), PaymentStatus.PAID);
+        savePayment(subscription, card, today.minusMonths(3), PaymentStatus.FAILED);   // 목록에 안 나온다
+
+        getPayments(session, "?size=2").andExpect(status().isOk())
+            .andExpect(jsonPath("$.totalElements").value(3))
+            .andExpect(jsonPath("$.totalPages").value(2))
+            .andExpect(jsonPath("$.items.length()").value(2))
+            .andExpect(jsonPath("$.items[0].paymentId").value(payment.getId()))
+            .andExpect(jsonPath("$.items[0].amount").value(2800))
+            .andExpect(jsonPath("$.items[0].refundable").value(true))
+            .andExpect(jsonPath("$.items[0].refundedAt").isEmpty())
+            .andExpect(jsonPath("$.items[1].approvedAt").value(containsString(today.minusMonths(1).toString())))
+            .andExpect(jsonPath("$.items[1].refundable").value(false))
+            .andExpect(content().string(not(containsString(payment.getPaymentKey()))))
+            .andExpect(content().string(not(containsString("billing-"))));
+        getPayments(session, "?size=2&page=1").andExpect(jsonPath("$.items.length()").value(1))
+            .andExpect(jsonPath("$.items[0].approvedAt").value(containsString(today.minusMonths(2).toString())));
+
+        refund(payment).andExpect(status().isOk());
+        getPayments(session, "")
+            .andExpect(jsonPath("$.items[0].status").value("REFUNDED"))
+            .andExpect(jsonPath("$.items[0].refundable").value(false))
+            .andExpect(jsonPath("$.items[0].refundedAt").value(containsString("+09:00")));
+    }
+
+    @Test
+    void 결제_내역은_내_것만_보이고_잘못된_페이지는_400() throws Exception {
+        subscribe();
+
+        getPayments(loginSession(createUser()), "").andExpect(jsonPath("$.totalElements").value(0));
+        for (String query : new String[]{"?page=-1", "?size=0", "?size=101"}) {
+            getPayments(session, query).andExpect(status().isBadRequest());
+        }
+        mvc.perform(get(URL)).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void 다른_회원의_결제는_환불할_수_없다() throws Exception {
+        Payment payment = subscribe();
+        mvc.perform(post(URL + "/{id}/refund", payment.getId()).session(loginSession(createUser())).with(csrf()))
+            .andExpect(status().isNotFound());
+        verify(toss, never()).cancel(anyString(), anyString());
+    }
+
+    @Test
     void 다른_회원의_결제는_404이고_로그인하지_않으면_401() throws Exception {
         request("auth-1");
         Integer paymentId = payment().getId();
@@ -253,6 +380,43 @@ class SubscriptionPaymentControllerTest {
     }
 
     // 결제일이 된 구독이 결제에 실패해 유예 중인 상태로 만든다. 결제일을 돌려준다
+    private Payment subscribe() throws Exception {
+        request("auth-1");
+        Integer id = payment().getId();
+        confirm(id).andExpect(status().isOk());
+        setColumn("Payment", "approvedAt", id, LocalDateTime.now());
+        return paymentRepository.findById(id).orElseThrow();
+    }
+
+    private void savePayment(Subscription subscription, PaymentMethod card, LocalDate date, PaymentStatus status) {
+        Payment payment = new Payment(subscription, card, UUID.randomUUID().toString(), 2800, date);
+        if (status == PaymentStatus.PAID) {
+            payment.approve("key-" + date, date.atTime(10, 0));
+        } else {
+            payment.fail();
+        }
+        paymentRepository.saveAndFlush(payment);
+    }
+
+    private ResultActions getPayments(MockHttpSession session, String query) throws Exception {
+        return mvc.perform(get(URL + query).session(session));
+    }
+
+    private void setColumn(String entity, String field, Integer id, LocalDateTime value) {
+        entityManager.flush();
+        entityManager.createQuery("update " + entity + " e set e." + field + " = :value where e.id = :id")
+            .setParameter("value", value).setParameter("id", id).executeUpdate();
+        entityManager.clear();
+    }
+
+    private TossPaymentResponse tossPayment(Payment payment, String status) {
+        return new TossPaymentResponse(payment.getPaymentKey(), payment.getOrderId(), status, 2800, APPROVED_AT);
+    }
+
+    private ResultActions refund(Payment payment) throws Exception {
+        return mvc.perform(login(post(URL + "/{id}/refund", payment.getId())).with(csrf()));
+    }
+
     private LocalDate startGrace() {
         Integer id = subscriptionService.prepareSubscription(me.getId()).getId();
         subscriptionService.activateSubscription(id, LocalDateTime.now().minusMonths(1));

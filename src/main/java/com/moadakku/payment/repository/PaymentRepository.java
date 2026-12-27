@@ -3,6 +3,8 @@ package com.moadakku.payment.repository;
 import com.moadakku.payment.entity.Payment;
 import com.moadakku.payment.enums.PaymentStatus;
 import jakarta.persistence.LockModeType;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
@@ -28,6 +30,9 @@ public interface PaymentRepository extends JpaRepository<Payment, Integer> {
 
     // 내 결제만 조회
     Optional<Payment> findByIdAndSubscription_User_Id(Integer id, Integer userId);
+
+    // 내 결제 내역
+    Page<Payment> findBySubscription_User_IdAndStatusIn(Integer userId, List<PaymentStatus> statuses, Pageable pageable);
 
     // 정기결제 대상: 결제일이 된 구독 중 회원. 서버가 꺼져 지난 결제일을 놓친 구독도 포함한다
     @Query("""
