@@ -11,6 +11,8 @@ public record RecoProperties(
     @DefaultValue("0.3") double themeWeight,     // 테마 유사도
     @DefaultValue("0.2") double varietyWeight,   // 문구 종류 다양성
     @DefaultValue("0.1") double recentPenalty,   // 최근 추천된 문구 하나당 감점
-    @DefaultValue("7") int recentDays            // 최근으로 보는 기간(일)
+    @DefaultValue("7") int recentDays,           // 최근으로 보는 기간(일)
+    @DefaultValue("true") boolean limitEnabled,  // 무료 회원의 하루 추천 횟수 제한 사용 (개발 중에는 false로 끌 수 있다)
+    @DefaultValue("1") int freeDailyLimit        // 무료 회원이 하루에 받을 수 있는 조합 추천 횟수
 ) {
 }
