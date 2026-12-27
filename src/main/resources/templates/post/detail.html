@@ -16,103 +16,121 @@
 <body>
 <div th:replace="~{fragments/header :: header('user')}"></div>
 
-<main class="detail">
+<!--/* SCR-POST-002 작품 상세·댓글: 왼쪽 사진·본문, 오른쪽 작성자·좋아요·댓글 패널 */-->
+<main class="detail detail--wide">
     <a class="detail__back" th:href="@{/}">← 전체 작품</a>
 
-    <article class="detail-card"
+    <article class="detail-card detail-layout"
              th:attr="data-post-id=${post.id},
                       data-like-url=@{/api/posts/{id}/likes/me(id=${post.id})},
                       data-comments-url=@{/api/posts/{id}/comments(id=${post.id})},
                       data-comment-base-url=@{/api/comments},
+                      data-reply-base-url=@{/api/replies},
                       data-login-url=@{/auth/login},
                       data-user-id=${loginUserId}">
-        <header class="detail-card__head">
-            <span class="avatar" aria-hidden="true">
-                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor"
-                     stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-                    <circle cx="12" cy="8" r="4"/><path d="M5 20c0-3.9 3.1-6 7-6s7 2.1 7 6"/>
-                </svg>
-            </span>
-            <strong class="detail-card__author" th:text="${post.authorNickname}">작성자 닉네임</strong>
-            <span class="detail-card__time" th:text="${post.timeAgo}">3분 전</span>
-        </header>
 
-        <!--/* 사진: 큰 사진 하나 + 아래 썸네일(여러 장일 때). 썸네일을 누르면 큰 사진이 바뀝니다. */-->
-        <div class="gallery">
-            <div class="gallery__main">
-                <img id="galleryMain" th:if="${!post.images.isEmpty()}"
-                     th:src="@{${post.images[0].imageUrl}}" alt="작품 사진">
-                <span class="gallery__empty" th:if="${post.images.isEmpty()}">사진이 없어요</span>
-                <span class="gallery__badge" id="galleryBadge" th:if="${post.images.size() > 1}"
-                      th:text="|1 / ${post.images.size()}|">1 / 3</span>
+        <!--/* ===== 왼쪽: 사진, 작성 시각, 스크랩·수정·삭제, 본문 ===== */-->
+        <section class="detail-main" aria-label="작품">
+            <!--/* 사진: 큰 사진 하나 + 아래 썸네일(여러 장일 때). 썸네일을 누르면 큰 사진과 "사진 저장" 대상이 바뀝니다. */-->
+            <div class="gallery">
+                <div class="gallery__main">
+                    <img id="galleryMain" th:if="${!post.images.isEmpty()}"
+                         th:src="@{${post.images[0].imageUrl}}" alt="작품 사진">
+                    <span class="gallery__empty" th:if="${post.images.isEmpty()}">사진이 없어요</span>
+                    <span class="gallery__badge" id="galleryBadge" th:if="${post.images.size() > 1}"
+                          th:text="|1 / ${post.images.size()}|">1 / 3</span>
+                </div>
+                <ul class="gallery__thumbs" th:if="${post.images.size() > 1}">
+                    <li th:each="img, stat : ${post.images}">
+                        <button type="button" class="gallery__thumb" th:classappend="${stat.first} ? 'is-selected'"
+                                th:attr="data-src=@{${img.imageUrl}}, data-index=${stat.index},
+                                         data-download-url=@{/posts/{p}/images/{i}/download(p=${post.id}, i=${img.id})}"
+                                th:aria-label="|${stat.count}번째 사진 보기|">
+                            <img th:src="@{${img.imageUrl}}" alt="" loading="lazy">
+                        </button>
+                    </li>
+                </ul>
             </div>
-            <ul class="gallery__thumbs" th:if="${post.images.size() > 1}">
-                <li th:each="img, stat : ${post.images}">
-                    <button type="button" class="gallery__thumb" th:classappend="${stat.first} ? 'is-selected'"
-                            th:attr="data-src=@{${img.imageUrl}}, data-index=${stat.index}"
-                            th:aria-label="|${stat.count}번째 사진 보기|">
-                        <img th:src="@{${img.imageUrl}}" alt="" loading="lazy">
-                    </button>
-                </li>
-            </ul>
-        </div>
 
-        <div class="detail-card__actions">
-            <div class="detail-card__counts">
-                <button type="button" id="btnLike" class="like-btn" th:classappend="${post.liked} ? 'is-liked'"
+            <div class="detail-main__bar">
+                <span class="detail-main__time" th:text="${post.timeAgo}">3분 전</span>
+                <div class="detail-main__buttons">
+                    <!--/* 작성자 본인(또는 관리자)에게만 수정·삭제 버튼이 보입니다. */-->
+                    <th:block th:if="${post.editable}">
+                        <a class="btn btn--outline btn--sm" th:href="@{/posts/{id}/edit(id=${post.id})}">수정</a>
+                        <form th:action="@{/posts/{id}/delete(id=${post.id})}" method="post" id="deleteForm">
+                            <button type="submit" class="btn btn--outline btn--sm">삭제</button>
+                        </form>
+                    </th:block>
+                    <button type="button" class="btn btn--outline btn--sm scrap-btn detail-scrap js-scrap"
+                            th:classappend="${post.scrapped} ? 'is-scrapped'"
+                            th:attr="data-scrap-url=@{/me/scraps/{id}(id=${post.id})}, aria-pressed=${post.scrapped}"
+                            th:aria-label="${post.scrapped} ? '스크랩 해제' : '스크랩'">
+                        <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="1.8"
+                             stroke-linejoin="round" aria-hidden="true">
+                            <path d="M6 4h12v16l-6-4-6 4z"/>
+                        </svg>
+                        <span aria-hidden="true">스크랩</span>
+                    </button>
+                    <!--/* 신고(SCR-REPORT-001)는 2차 확장이라 표시하지 않습니다. */-->
+                </div>
+            </div>
+
+            <p class="detail-card__content" th:text="${post.content}">작품 내용</p>
+        </section>
+
+        <!--/* ===== 오른쪽 패널: 작성자, 좋아요·댓글 수·사진 저장, 댓글 ===== */-->
+        <aside class="detail-side" aria-label="작성자와 댓글">
+            <header class="detail-side__author">
+                <span class="avatar" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor"
+                         stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="8" r="4"/><path d="M5 20c0-3.9 3.1-6 7-6s7 2.1 7 6"/>
+                    </svg>
+                </span>
+                <strong class="detail-card__author" th:text="${post.authorNickname}">작성자 닉네임</strong>
+            </header>
+
+            <div class="detail-side__stats">
+                <button type="button" id="btnLike" class="like-btn like-btn--box" th:classappend="${post.liked} ? 'is-liked'"
                         th:attr="aria-pressed=${post.liked}">
-                    <svg viewBox="0 0 24 24" width="22" height="22" stroke="currentColor"
+                    <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor"
                          stroke-width="1.8" stroke-linejoin="round" aria-hidden="true">
                         <path d="M12 20S3.5 15 3.5 9A4.5 4.5 0 0 1 12 7a4.5 4.5 0 0 1 8.5 2c0 6-8.5 11-8.5 11z"/>
                     </svg>
                     <span class="visually-hidden">좋아요</span>
                     <span id="likeCount" th:text="${post.likeCount}">0</span>
                 </button>
-                <a class="like-btn" href="#comments">
-                    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor"
-                         stroke-width="1.8" stroke-linejoin="round" aria-hidden="true">
-                        <path d="M4 20l1.3-4A8 8 0 1 1 8.5 19z"/>
+                <span class="detail-side__count">댓글 <span id="commentCount" th:text="${post.commentCount}">0</span>개</span>
+
+                <!--/* 지금 보고 있는 사진을 내려받습니다. 썸네일을 바꾸면 주소도 바뀝니다 (post-detail.js) */-->
+                <a class="btn btn--outline btn--sm detail-side__save" id="btnDownload" download
+                   th:if="${!post.images.isEmpty()}"
+                   th:href="@{/posts/{p}/images/{i}/download(p=${post.id}, i=${post.images[0].id})}">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor"
+                         stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>
                     </svg>
-                    <span class="visually-hidden">댓글</span>
-                    <span id="commentCount" th:text="${post.commentCount}">0</span>
+                    사진 저장
                 </a>
-              <button type="button" class="scrap-btn js-scrap" th:classappend="${post.scrapped} ? 'is-scrapped'"
-                      th:attr="data-scrap-url=@{/me/scraps/{id}(id=${post.id})}, aria-pressed=${post.scrapped}"
-                      th:aria-label="${post.scrapped} ? '스크랩 해제' : '스크랩'">
-                <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="1.8"
-                     stroke-linejoin="round" aria-hidden="true">
-                  <path d="M6 4h12v16l-6-4-6 4z"/>
-                </svg>
-              </button>
             </div>
 
-            <!--/* 작성자 본인(또는 관리자)에게만 수정·삭제 버튼이 보입니다. */-->
-            <div class="detail-card__owner" th:if="${post.editable}">
-                <a class="btn btn--light btn--sm" th:href="@{/posts/{id}/edit(id=${post.id})}">수정</a>
-                <form th:action="@{/posts/{id}/delete(id=${post.id})}" method="post" id="deleteForm">
-                    <button type="submit" class="btn btn--light btn--sm">삭제</button>
-                </form>
-            </div>
-        </div>
-
-        <p class="detail-card__content" th:text="${post.content}">작품 내용</p>
-
-        <!--/* 댓글: 목록은 post-detail.js 가 /api/posts/{id}/comments 에서 불러옵니다. */-->
-        <section class="comments" id="comments" aria-label="댓글">
-            <h2 class="comments__title">댓글</h2>
+            <!--/* 댓글: 목록은 post-detail.js 가 /api/posts/{id}/comments 에서 불러옵니다. 답글은 댓글마다 펼쳐서 불러옵니다. */-->
+            <section class="comments" id="comments" aria-label="댓글">
+                <h2 class="visually-hidden">댓글</h2>
+                <ul class="comment-list" id="commentList"></ul>
+                <p class="comments__empty" id="commentEmpty" hidden>아직 댓글이 없어요. 첫 댓글을 남겨 보세요.</p>
+                <div class="comments__more" id="commentMoreWrap" hidden>
+                    <button type="button" class="btn btn--light btn--sm" id="commentMore">댓글 더 보기</button>
+                </div>
+            </section>
 
             <form class="comment-form" id="commentForm" novalidate>
                 <input class="comment-form__input" type="text" id="commentInput" maxlength="300"
-                       placeholder="댓글을 입력해 주세요 (최대 300자)" autocomplete="off" aria-label="댓글 입력">
+                       placeholder="댓글 입력 (최대 300자)" autocomplete="off" aria-label="댓글 입력">
                 <button type="submit" class="btn btn--dark btn--sm">등록</button>
             </form>
-
-            <ul class="comment-list" id="commentList"></ul>
-            <p class="comments__empty" id="commentEmpty" hidden>아직 댓글이 없어요. 첫 댓글을 남겨 보세요.</p>
-            <div class="comments__more" id="commentMoreWrap" hidden>
-                <button type="button" class="btn btn--light btn--sm" id="commentMore">댓글 더 보기</button>
-            </div>
-        </section>
+        </aside>
     </article>
 </main>
 

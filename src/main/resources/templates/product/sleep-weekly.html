@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>이번 주 잠자는 문구 | 모아다꾸</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+  <link rel="stylesheet" th:href="@{/css/auth.css}">
+  <link rel="stylesheet" th:href="@{/css/product.css}">
+  <link rel="stylesheet" th:href="@{/css/sleep-weekly.css}">
+</head>
+<body class="recommend">
+<!--/* 이번 주 잠자는 문구 추천
+   cards: 이번 주 추천 문구(최대 3개)와 활용 조합(WeeklySleepCardDto: item, sessionId), moreCount: 이 밖에 잠자는 문구 수
+   inactiveDays: 미사용 기준 일수, weekdayLabel: 추천 요일 */-->
+<div th:replace="~{fragments/header :: header('user')}"></div>
+
+<main class="product sleep sleep-weekly">
+  <div class="product__top">
+    <div>
+      <h1 class="product__title">이번 주 잠자는 문구</h1>
+      <p class="product__desc" th:text="|${inactiveDays}일 넘게 쓰지 않은 문구예요. 매주 ${weekdayLabel}에 새로 골라 드려요.|">30일 넘게 쓰지 않은 문구예요.</p>
+    </div>
+    <div class="product__actions">
+      <a class="btn btn--outline" th:href="@{/recommend/sleep-setting}"><svg th:replace="~{fragments/product :: icon('calendar')}"></svg>추천 설정</a>
+    </div>
+  </div>
+
+  <ul class="sleep-weekly__list" th:unless="${cards.empty}">
+    <li class="sleep-weekly__item" th:each="card : ${cards}" th:with="item=${card.item}">
+      <a class="product-card" th:href="@{/products/{id}(id=${item.productId})}">
+        <span class="product-photo">
+          <img th:if="${item.imageUrl != null}" th:src="@{${item.imageUrl}}" alt="" loading="lazy">
+          <span th:unless="${item.imageUrl != null}" aria-label="사진 없음"><svg th:replace="~{fragments/product :: icon('image')}"></svg></span>
+          <span class="product-card__status" th:text="|${item.inactiveDays}일째|">40일째</span>
+        </span>
+        <span class="product-card__meta" th:text="${item.artistName != null ? item.artistName + ' · ' : ''} + ${item.categoryName()}">작가명 · 종류</span>
+        <span class="product-card__name" th:text="${item.name}">문구명</span>
+      </a>
+      <p class="sleep-weekly__last">
+        <span th:if="${item.neverUsed()}">사용 기록 없음</span>
+        <span th:unless="${item.neverUsed()}" th:text="|마지막 사용 ${#temporals.format(item.lastUsedDate, 'yyyy.MM.dd')}|">마지막 사용 2026.11.01</span>
+      </p>
+      <!--/* 활용 조합은 주간 추천을 열 때 함께 만들어져요. 보유 문구가 모자라 못 만든 경우에는 버튼이 없어요. */-->
+      <a class="btn btn--dark btn--block" th:if="${card.hasCombination()}" th:href="@{/recommend(session=${card.sessionId})}">
+        <svg th:replace="~{fragments/product :: icon('shuffle')}"></svg>이 문구로 만든 조합 보기
+      </a>
+      <a class="btn btn--outline btn--block sleep-weekly__sub" th:classappend="${card.hasCombination()} ? '' : 'sleep-weekly__sub--first'" th:href="@{/me/product-uses/new(productId=${item.productId})}">
+        <svg th:replace="~{fragments/product :: icon('pencil')}"></svg>사용 기록 남기기
+      </a>
+    </li>
+  </ul>
+
+  <p class="sleep-weekly__more" th:if="${moreCount > 0}" th:text="|이 밖에도 ${moreCount}개의 문구가 잠자고 있어요.|">이 밖에도 2개의 문구가 잠자고 있어요.</p>
+
+  <p class="product__empty" th:if="${cards.empty}">오래 잠든 문구가 없어요.<br>보유 중인 문구를 최근에 썼거나, 아직 기준 기간이 지나지 않았어요.</p>
+</main>
+</body>
+</html>

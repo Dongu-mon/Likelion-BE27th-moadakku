@@ -1,0 +1,16 @@
+/* 이번 주 잠자는 문구 (공통 색상·카드는 auth.css, product.css) */
+.sleep.sleep-weekly { max-width: 1000px; }
+.sleep-weekly__list {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px 20px;
+  margin: 0; padding: 0; list-style: none;
+}
+.sleep-weekly__last { margin: 4px 0 12px; font-size: 13px; color: var(--ink-soft); }
+.sleep-weekly__more { margin: 28px 0 0; text-align: center; color: var(--ink-soft); }
+@media (max-width: 860px) {
+  .sleep-weekly__list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 560px) {
+  .sleep-weekly__list { grid-template-columns: minmax(0, 1fr); }
+}
+.sleep-weekly__sub { margin-top: 8px; }
+.sleep-weekly__sub--first { margin-top: 0; }
