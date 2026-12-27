@@ -20,7 +20,7 @@ public class RecoCombination extends BaseEntity {
     @Column(nullable = false, name = "reco_session_id")
     private Integer recoSessionId;
 
-    @Column(nullable = false, name = "internal_score", precision = 6, scale = 4)
+    @Column(nullable = false, name = "internal_score", precision = 5, scale = 4)
     private BigDecimal internalScore;
 
     public RecoCombination(Integer recoSessionId, BigDecimal internalScore) {

@@ -9,7 +9,7 @@ import lombok.NoArgsConstructor;
 @Getter
 @NoArgsConstructor
 @Entity
-@Table(name = "reco_session", indexes = @Index(name = "idx_reco_session_user_created", columnList = "user_id, created_at"))
+@Table(name = "reco_session", indexes = @Index(name = "idx_reco_session_user_type_created", columnList = "user_id, reco_type, created_at"))
 public class RecoSession extends BaseEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

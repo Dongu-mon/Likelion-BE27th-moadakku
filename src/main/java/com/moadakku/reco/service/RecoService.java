@@ -72,12 +72,35 @@ public class RecoService {
     private final RecoCombinationRepository combinationRepository;
     private final RecoCombinationProductRepository combinationProductRepository;
     private final RecoProperties properties;
+    private final RecoPolicy recoPolicy;
 
     // ───────────── 이용 조건 ─────────────
 
-    // 다이어리/노트를 뺀 보유 중 문구 수와 필요한 수
+    // 조합 추천 가능 여부: 보유 문구 수와 오늘 남은 무료 횟수 (조회만 하고 횟수를 줄이지 않는다)
     public RecoEligibilityDto getEligibility(Integer userId) {
-        return new RecoEligibilityDto(findRecommendable(userId).size(), properties.minOwned());
+        int owned = findRecommendable(userId).size();
+        int min = properties.minOwned();
+        Integer remaining = recoPolicy.remainingCount(userId);
+
+        String reason = null;
+        if (owned < min) {
+            reason = "조합 추천이 불가능합니다 (현재 " + owned + "/" + min + "개)";
+        } else if (remaining != null && remaining <= 0) {
+            reason = "오늘 무료 추천 횟수를 모두 사용했어요.";
+        }
+        return new RecoEligibilityDto(reason == null, owned, remaining, recoPolicy.isPlusMember(userId), reason);
+    }
+
+    // 오늘 남은 무료 횟수. 무제한이면 null
+    public Integer getRemainingCount(Integer userId) {
+        return recoPolicy.remainingCount(userId);
+    }
+
+    // 세션의 조합 id. 없으면 null
+    public Integer getCombinationId(Integer sessionId) {
+        return combinationRepository.findFirstByRecoSessionIdOrderByIdAsc(sessionId)
+            .map(RecoCombination::getId)
+            .orElse(null);
     }
 
     // 기준 문구로 고를 수 있는 문구 (보유 중이고 다이어리/노트가 아닌 것)
@@ -97,7 +120,7 @@ public class RecoService {
     // 주간 잠자는 문구에서 쓰는 활용 조합. 만들 수 없으면 비어 있는 값을 돌려주고 오류로 보지 않는다
     @Transactional
     public Optional<Integer> createWeeklyCombination(Integer userId, Integer baseUserProductId) {
-        return create(userId, baseUserProductId, RecoType.WEEKLY_SLEEP, false);
+        return create(userId, baseUserProductId, RecoType.SLEEP, false);
     }
 
     // 저장된 추천 결과 조회. 내 추천이 아니면 404
@@ -128,7 +151,7 @@ public class RecoService {
         List<String> reasons = explain(tags.get(base.productId()),
             picks.stream().map(p -> tags.get(p.productId())).toList(), preference, userPreference);
 
-        return new RecoResultDto(sessionId, RecoItemDto.from(base),
+        return new RecoResultDto(sessionId, combination.getId(), RecoItemDto.from(base),
             picks.stream().map(RecoItemDto::from).toList(), reasons);
     }
 
@@ -160,6 +183,10 @@ public class RecoService {
             .toList();
         if (candidates.size() < PICK_COUNT) {
             return Optional.empty();
+        }
+        // 일반 조합 추천만 하루 횟수를 센다. 조건 확인을 먼저 하므로 9개 보유 회원은 횟수가 줄지 않는다 (주간 활용 조합은 제외)
+        if (type == RecoType.COMBINATION) {
+            recoPolicy.assertWithinLimit(userId);
         }
 
         Map<Integer, Tags> tags = loadTags(owned);
@@ -210,7 +237,7 @@ public class RecoService {
 
         RecoSession session = sessionRepository.save(new RecoSession(userId, base.userProductId(), type));
         RecoCombination combination = combinationRepository.save(new RecoCombination(
-            session.getId(), BigDecimal.valueOf(bestScore).setScale(4, RoundingMode.HALF_UP)));
+            session.getId(), BigDecimal.valueOf(Math.max(0.0, Math.min(1.0, bestScore))).setScale(4, RoundingMode.HALF_UP)));
         for (UserProductItemResponseDto pick : best) {
             combinationProductRepository.save(new RecoCombinationProduct(combination.getId(), pick.userProductId()));
         }
