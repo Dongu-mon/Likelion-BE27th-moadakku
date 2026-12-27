@@ -1,0 +1,36 @@
+/* 조합 추천 (공통 색상·카드·버튼은 auth.css, product.css) */
+.reco-result { margin-bottom: 48px; }
+.reco-result__title, .reco-pick__title { margin: 0 0 16px; font-size: 20px; font-weight: 700; letter-spacing: -0.02em; }
+.reco-pick__desc { margin: -8px 0 16px; font-size: 13px; color: var(--ink-soft); }
+
+.reco-result__panel { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 3fr); gap: 24px; }
+.reco-result__label { margin: 0 0 10px; font-size: 14px; font-weight: 700; color: var(--ink-soft); }
+.reco-result__list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin: 0; padding: 0; list-style: none; }
+.reco-result__reasons {
+  grid-column: 1 / -1; margin: 0; padding: 14px 18px 14px 32px; border-radius: var(--radius);
+  background: var(--light); font-size: 14px; color: var(--ink-soft); list-style: disc;
+}
+.reco-result__reasons li + li { margin-top: 4px; }
+.reco-result__panel .product-panel__actions { grid-column: 1 / -1; }
+
+/* 기준 문구 고르기: 카드 전체가 버튼이다 */
+.reco-pick__grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.reco-pick__grid form { margin: 0; }
+.reco-pick__item {
+  display: block; width: 100%; padding: 0; border: 0; background: none; font: inherit; color: inherit;
+  text-align: left; cursor: pointer;
+}
+.reco-pick__item:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.reco-pick__item.is-selected .product-photo { border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink); }
+
+@media (max-width: 860px) {
+  .reco-pick__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .reco-result__panel { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 560px) {
+  .reco-result__list { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* 추천 오류 안내 */
+.reco-message { margin: 0 0 16px; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--light); font-size: 14px; }
+.reco-pick__item:disabled { opacity: .5; cursor: progress; }
