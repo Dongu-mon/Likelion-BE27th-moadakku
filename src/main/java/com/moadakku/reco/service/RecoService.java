@@ -124,6 +124,15 @@ public class RecoService {
     }
 
     // 저장된 추천 결과 조회. 내 추천이 아니면 404
+    // 오늘 마지막으로 받은 조합 추천. 없으면 null (화면을 새로 열어도 받은 추천을 다시 보여 준다)
+    public RecoResultDto getTodayResult(Integer userId) {
+        LocalDateTime since = java.time.LocalDate.now(java.time.ZoneId.of("Asia/Seoul")).atStartOfDay();
+        return sessionRepository
+            .findFirstByUserIdAndRecoTypeAndCreatedAtGreaterThanEqualOrderByIdDesc(userId, RecoType.COMBINATION, since)
+            .map(session -> getResult(userId, session.getId()))
+            .orElse(null);
+    }
+
     public RecoResultDto getResult(Integer userId, Integer sessionId) {
         RecoSession session = sessionRepository.findByIdAndUserId(sessionId, userId)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "추천 결과를 찾을 수 없어요."));

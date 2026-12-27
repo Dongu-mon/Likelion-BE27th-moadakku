@@ -3,6 +3,7 @@ package com.moadakku.reco.controller;
 import com.moadakku.common.security.UserPrincipal;
 import com.moadakku.reco.dto.RecoEligibilityDto;
 import com.moadakku.reco.dto.RecoItemDto;
+import com.moadakku.reco.dto.RecoResultDto;
 import com.moadakku.reco.service.RecoService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -32,8 +33,10 @@ public class RecoController {
 
         model.addAttribute("eligibility", eligibility);
         model.addAttribute("bases", bases);
-        if (session != null) {
-            model.addAttribute("result", recoService.getResult(userId, session));
+        // session을 주면 그 추천, 안 주면 오늘 마지막으로 받은 추천을 보여 준다 (새로고침·재방문해도 유지)
+        RecoResultDto result = session != null ? recoService.getResult(userId, session) : recoService.getTodayResult(userId);
+        if (result != null) {
+            model.addAttribute("result", result);
         }
         return "reco/recommend";
     }
