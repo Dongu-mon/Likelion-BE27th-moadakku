@@ -174,3 +174,98 @@ button { font-family: inherit; }
   .admin-main { padding: 24px 16px 64px; }
   .stats { grid-template-columns: repeat(2, 1fr); }
 }
+
+/* ===== 상품 및 태그 관리 (SCR-ADMIN-002) ===== */
+.page-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+.btn--lg { height: 46px; padding: 0 20px; font-size: 15px; }
+.tabs { display: flex; gap: 12px; margin-bottom: 20px; }
+.tab {
+  display: inline-flex; align-items: center; height: 44px; padding: 0 22px;
+  border: 1px solid var(--line); border-radius: 8px; background: #fff;
+  font-size: 15px; font-weight: 500; color: #2f3237;
+}
+.tab:hover { background: var(--light); }
+.tab.is-active { background: var(--light); border-color: #b9bdc4; font-weight: 600; }
+.tab.is-disabled { color: var(--placeholder); cursor: not-allowed; }
+.tab.is-disabled:hover { background: #fff; }
+
+/* ===== 상품 등록 (SCR-ADMIN-002 상품 등록) ===== */
+.product-form { display: grid; grid-template-columns: minmax(0, 43fr) minmax(0, 57fr); gap: 32px; align-items: start; }
+.photo-box {
+  position: relative; aspect-ratio: 575 / 370; border: 1px solid var(--line-soft); border-radius: 8px;
+  background: var(--light); overflow: hidden; display: flex; align-items: center; justify-content: center;
+}
+.photo-box__img { width: 100%; height: 100%; object-fit: contain; background: #fff; }
+.photo-box__empty { display: flex; flex-direction: column; align-items: center; gap: 10px; color: var(--placeholder); font-size: 15px; }
+.photo-actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 22px; }
+.photo-actions .btn { height: 46px; cursor: pointer; }
+.hint { font-size: 13px; color: var(--ink-soft); }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.field { margin-bottom: 20px; }
+.field__label--lg { font-size: 15px; font-weight: 700; margin-bottom: 10px; }
+.req { color: var(--ink); }
+.field .input, .select--full { width: 100%; height: 46px; }
+.field__error, .form-error { margin: 6px 0 0; font-size: 13px; color: var(--err); }
+.form-error { margin: 0 0 12px; }
+.divider { border: 0; border-top: 1px solid var(--line-soft); margin: 4px 0 18px; }
+.tag-guide { margin: 0 0 24px; }
+.tag-guide div { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; }
+.tag-guide dt { font-size: 15px; font-weight: 700; }
+.tag-guide dd { margin: 0; font-size: 13px; color: var(--ink-soft); }
+.form-actions { display: flex; justify-content: space-between; }
+@media (max-width: 860px) {
+  .product-form { grid-template-columns: 1fr; }
+}
+
+/* ===== 상품 정보 수정 (SCR-ADMIN-003) ===== */
+.btn--block { display: flex; width: 100%; }
+.btn--danger { background: var(--err); color: #fff; }
+.btn--danger:hover { filter: brightness(.95); }
+.btn--danger-outline { background: #fff; color: #a23a3a; border-color: var(--line); margin-top: 20px; }
+.btn--danger-outline:hover { background: #fdf3f3; }
+.tag-list { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; justify-content: flex-end; }
+.color-tag { display: inline-flex; align-items: center; gap: 8px; font-size: 15px; color: var(--ink); }
+.color-dot { width: 18px; height: 18px; border-radius: 50%; border: 1px solid var(--line); background: var(--light); }
+.color-dot[data-color="레드"], .ratio-bar__seg[data-color="레드"] { background: #d9534f; }
+.color-dot[data-color="핑크"], .ratio-bar__seg[data-color="핑크"] { background: #f0a8b8; }
+.color-dot[data-color="오렌지"], .ratio-bar__seg[data-color="오렌지"] { background: #f0994d; }
+.color-dot[data-color="옐로우"], .ratio-bar__seg[data-color="옐로우"] { background: #f2d15c; }
+.color-dot[data-color="그린"], .ratio-bar__seg[data-color="그린"] { background: #8db98a; }
+.color-dot[data-color="블루"], .ratio-bar__seg[data-color="블루"] { background: #7fabd6; }
+.color-dot[data-color="퍼플"], .ratio-bar__seg[data-color="퍼플"] { background: #a78bc9; }
+.color-dot[data-color="베이지"], .ratio-bar__seg[data-color="베이지"] { background: #e6d8bd; }
+.color-dot[data-color="브라운"], .ratio-bar__seg[data-color="브라운"] { background: #94694a; }
+.color-dot[data-color="화이트"], .ratio-bar__seg[data-color="화이트"] { background: #ffffff; }
+.color-dot[data-color="그레이"], .ratio-bar__seg[data-color="그레이"] { background: #a5a9af; }
+.color-dot[data-color="블랙"], .ratio-bar__seg[data-color="블랙"] { background: #26282c; }
+.theme-chip { padding: 4px 10px; border-radius: 6px; background: var(--light); font-size: 14px; color: var(--ink); }
+.review-link { margin: 0 0 24px; height: 46px; font-weight: 500; }
+
+/* ===== 등록 문구 검수 (SCR-ADMIN-003 등록 문구 검수) ===== */
+.card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+.card-head .section-title { margin: 0; }
+.card-head .section-title .hint { margin-left: 6px; font-weight: 400; }
+.review-product { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 22px 0 10px; }
+.review-product__name { font-size: 22px; font-weight: 700; }
+.tag-table { margin-bottom: 14px; }
+.tag-row { display: grid; align-items: center; gap: 16px; margin-bottom: 12px; }
+.tag-row--head { margin-bottom: 8px; font-size: 13px; font-weight: 600; color: var(--ink-soft); }
+.color-grid { grid-template-columns: minmax(0, 2.2fr) minmax(0, 1.6fr) minmax(0, 1.4fr) 84px 28px; }
+.theme-grid { grid-template-columns: minmax(0, 1fr) 84px 28px; }
+.tag-row .select, .tag-row .input { width: 100%; height: 46px; }
+.color-select { position: relative; }
+.color-select .color-dot { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); pointer-events: none; }
+.color-select .select { padding-left: 42px; }
+.ratio-input { position: relative; display: block; }
+.ratio-input .input { padding-right: 34px; }
+.ratio-input span { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); color: var(--ink-soft); }
+.tag-source { font-size: 14px; color: var(--ink-soft); }
+.icon-btn { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px;
+  border: 0; background: none; color: var(--ink-soft); cursor: pointer; border-radius: 6px; }
+.icon-btn:hover { background: var(--light); color: var(--ink); }
+.tag-empty { margin: 4px 0 12px; }
+.ratio-bar { display: flex; height: 8px; border-radius: 4px; overflow: hidden; background: var(--light); }
+.ratio-bar__seg { height: 100%; background: var(--placeholder); }
+.ratio-summary { display: flex; justify-content: space-between; gap: 12px; margin: 10px 0 20px; font-size: 13px; color: var(--ink-soft); }
+.ratio-summary .is-warn { color: var(--err); font-weight: 600; }
+.btn:disabled { opacity: .5; cursor: not-allowed; }
