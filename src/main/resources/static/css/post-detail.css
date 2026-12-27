@@ -138,3 +138,6 @@
 .edit-card__error { margin: 6px 0 0; font-size: 12px; color: #d93a4a; }
 .edit-card__buttons { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
 .edit-card__buttons .btn { text-decoration: none; }
+
+/* 삭제된 원댓글 자리 (답글은 남음) */
+.comment__deleted { margin: 0; font-size: 13px; color: #9aa0a6; }

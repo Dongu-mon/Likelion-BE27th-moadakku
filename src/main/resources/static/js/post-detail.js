@@ -154,12 +154,26 @@
     return li;
   };
 
+  // 원댓글이 삭제·숨김 처리돼도 답글은 남습니다. 원댓글 자리는 안내 문구로 바꾸고 답글 보기만 남깁니다
+  const markDeleted = (li, message = '삭제된 댓글입니다.') => {
+    li.classList.add('is-deleted');
+    li.querySelector(':scope > .comment__meta')?.remove();
+    li.querySelector(':scope > .comment__text')?.remove();
+    li.querySelector(':scope > .comment__edit')?.remove();
+    li.querySelector(':scope > .reply-form')?.remove();
+    const actions = li.querySelector(':scope > .comment__actions');
+    actions?.querySelector('.comment__own')?.remove();
+    actions?.querySelector('.js-write-reply')?.remove();
+    if (actions) actions.hidden = false;
+    li.prepend(el('p', 'comment__deleted', message));
+  };
+
   // 댓글 한 개 + 답글 영역(답글 N개 펼치기, 답글 쓰기)
   const buildComment = (c) => {
     const li = buildItem({ id: c.commentId, author: c.author, content: c.content, createdAt: c.createdAt }, 'comment');
     const actions = li.querySelector('.comment__actions');
 
-    const writeBtn = button('comment__btn', '답글 쓰기');
+    const writeBtn = button('comment__btn js-write-reply', '답글 쓰기');
     actions.prepend(writeBtn);
 
     const replies = el('ul', 'reply-list');
@@ -224,6 +238,9 @@
     moreBtn.addEventListener('click', loadReplies);
 
     writeBtn.addEventListener('click', () => openReplyForm(li, c.commentId, replies, state, openReplies, renderToggle));
+    // 서버가 "삭제·숨김됐지만 답글이 남은 원댓글"로 내려준 경우 (status: DELETED / HIDDEN)
+    if (c.status === 'HIDDEN') markDeleted(li, '숨겨진 댓글입니다.');
+    else if (c.status === 'DELETED') markDeleted(li, '삭제된 댓글입니다.');
     return li;
   };
 
@@ -233,7 +250,15 @@
       state.count = Math.max(0, state.count - 1);
       changeCount(-1);   // 댓글 수에는 답글도 포함됩니다
       // 목록에서 빠진 뒤에 문구를 다시 계산합니다
-      setTimeout(renderToggle);
+      setTimeout(() => {
+        // 삭제·숨김된 원댓글 아래 답글이 하나도 안 남으면 안내 자리도 지웁니다 (새로고침해도 서버가 안 내려줌)
+        if (parentLi.classList.contains('is-deleted') && state.count === 0) {
+          parentLi.remove();
+          refreshEmpty();
+          return;
+        }
+        renderToggle();
+      });
     });
     return li;
   };
@@ -344,7 +369,7 @@
     });
   };
 
-  // 댓글·답글 삭제. 원댓글을 지우면 그 아래 답글도 함께 삭제되므로 댓글 수에서 같이 뺍니다
+  // 댓글·답글 삭제. 원댓글을 지워도 답글은 남으므로 댓글 수에서는 지운 1개만 뺍니다
   const removeItem = async (li, url, kind) => {
     if (!confirm(kind === 'reply' ? '이 답글을 삭제할까요?' : '이 댓글을 삭제할까요?')) return;
     try {
@@ -353,10 +378,16 @@
       if (res.status === 403) { showError(li, '본인이 쓴 글만 삭제할 수 있어요.'); return; }
       if (!res.ok && res.status !== 404) throw new Error(res.status);
 
-      li.dispatchEvent(new CustomEvent('item-removed'));
-      li.remove();
-      if (kind === 'comment') {
-        changeCount(-(1 + (Number(li.dataset.replyCount) || 0)));
+      if (kind === 'reply') {
+        li.dispatchEvent(new CustomEvent('item-removed'));   // 댓글 수 -1, 원댓글의 답글 수 -1 (buildReply)
+        li.remove();
+        return;
+      }
+      changeCount(-1);
+      if ((Number(li.dataset.replyCount) || 0) > 0) {
+        markDeleted(li);   // 답글이 남아 있으면 자리를 남깁니다
+      } else {
+        li.remove();
         refreshEmpty();
       }
     } catch (e) {
