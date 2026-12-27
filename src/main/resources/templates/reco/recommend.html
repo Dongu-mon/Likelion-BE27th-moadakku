@@ -81,7 +81,7 @@
     <ul class="product__grid reco-pick__grid">
       <li th:each="item : ${bases}">
         <!-- th:action 이 CSRF 토큰을 자동으로 넣어 줘요 -->
-        <form th:action="@{/recommend}" method="post">
+        <form th:action="@{/api/me/recommendations/combinations}" method="post">
           <input type="hidden" name="base" th:value="${item.userProductId}">
           <button type="submit" class="product-card reco-pick__item" th:classappend="${result != null and item.userProductId == result.base.userProductId} ? 'is-selected'">
             <span class="product-photo">
