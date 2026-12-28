@@ -98,4 +98,28 @@ public class Subscription extends BaseEntity {
         this.nextPaymentDate = null;
     }
 
+    // 해지 예약: 다음 결제만 멈추고 종료일까지 이용한다   ← 여기부터 추가
+    public void cancel() {
+        this.status = SubscriptionStatus.CANCEL_SCHEDULED;
+        this.autoRenew = false;
+    }
+    // 이용 기간이나 유예 기간이 끝났는지
+    public boolean isOverdue(LocalDateTime now) {
+        return switch (status) {
+            case CANCEL_SCHEDULED -> !endAt.isAfter(now);
+            case GRACE -> !graceEndAt.isAfter(now);
+            default -> false;
+        };
+    }
+    // 결제 후 유료 기능을 처음 쓴 시각만 남긴다 (환불 판단용)
+    public void recordPlusUse(LocalDateTime usedAt) {
+        if (canUsePlus() && firstUsedAt == null) {
+            this.firstUsedAt = usedAt;
+        }
+    }
 }
+
+
+
+
+

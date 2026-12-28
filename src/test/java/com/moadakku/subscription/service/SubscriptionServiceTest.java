@@ -70,6 +70,68 @@ class SubscriptionServiceTest {
             .isInstanceOf(ResponseStatusException.class);
     }
     @Test
+    @DisplayName("해지해도 종료일까지 플러스를 쓰고, 두 번 해지해도 결과가 같다")
+    void cancelSubscription() {
+        User user = saveUser();
+        Subscription subscription = saveActiveSubscription(user);
+
+        subscriptionService.cancelSubscription(user.getId());
+        subscriptionService.cancelSubscription(user.getId());
+
+        assertThat(subscription.getStatus()).isEqualTo(SubscriptionStatus.CANCEL_SCHEDULED);
+        assertThat(subscription.isAutoRenew()).isFalse();
+        assertThat(subscription.canUsePlus()).isTrue();
+        assertThat(subscriptionService.getSubscription(user.getId()).nextChargeAt()).isNull();
+    }
+    @Test
+    @DisplayName("해지한 구독은 종료일 다음 날 0시에 만료된다")
+    void expireCanceledSubscription() {
+        User user = saveUser();
+        Subscription subscription = saveActiveSubscription(user);   // 종료일 2027-02-28
+        subscriptionService.cancelSubscription(user.getId());
+
+        LocalDateTime lastDay = LocalDateTime.of(2027, 2, 28, 0, 0);
+        LocalDateTime nextDay = LocalDateTime.of(2027, 3, 1, 0, 0);
+
+        assertThat(subscriptionService.findOverdueIds(lastDay)).doesNotContain(subscription.getId());
+        assertThat(subscriptionService.findOverdueIds(nextDay)).contains(subscription.getId());
+        assertThat(subscriptionService.expireOverdueSubscription(subscription.getId(), nextDay)).isTrue();
+        assertThat(subscription.getStatus()).isEqualTo(SubscriptionStatus.EXPIRED);
+    }
+    @Test
+    @DisplayName("유료 기능은 처음 쓴 시각만 남고, 새로 결제하면 비워진다")
+    void recordPlusUse() {
+        User user = saveUser();
+        assertThat(subscriptionService.canUsePlus(user.getId())).isFalse();
+
+        Subscription subscription = saveActiveSubscription(user);
+        assertThat(subscriptionService.canUsePlus(user.getId())).isTrue();
+
+        subscriptionService.recordPlusUse(user.getId());
+        LocalDateTime firstUsedAt = subscription.getFirstUsedAt();
+        subscriptionService.recordPlusUse(user.getId());
+
+        assertThat(firstUsedAt).isNotNull();
+        assertThat(subscription.getFirstUsedAt()).isEqualTo(firstUsedAt);
+
+        subscriptionService.renewSubscription(subscription.getId());
+        assertThat(subscription.getFirstUsedAt()).isNull();
+    }
+
+    @Test
+    @DisplayName("유예 중인 구독은 4일째 0시에 만료되고, 그 전에는 유지된다")
+    void expireGraceSubscription() {
+        Subscription subscription = saveActiveSubscription(saveUser());
+        subscriptionService.startGracePeriod(subscription.getId());   // 결제일 2027-02-28
+
+        assertThat(subscriptionService.expireOverdueSubscription(
+            subscription.getId(), LocalDateTime.of(2027, 3, 2, 23, 59))).isFalse();
+        assertThat(subscriptionService.expireOverdueSubscription(
+            subscription.getId(), LocalDateTime.of(2027, 3, 3, 0, 0))).isTrue();
+        assertThat(subscription.canUsePlus()).isFalse();
+    }
+
+    @Test
     @DisplayName("2월 말일에 갱신하면 다음 결제일은 3월 31일로 돌아온다")
     void renewSubscription() {
         Subscription subscription = saveActiveSubscription(saveUser());
