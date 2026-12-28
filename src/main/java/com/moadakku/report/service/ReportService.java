@@ -8,6 +8,10 @@ import com.moadakku.comment.repository.CommentRepository;
 import com.moadakku.post.entity.Post;
 import com.moadakku.post.enums.PostStatus;
 import com.moadakku.post.repository.PostRepository;
+import com.moadakku.product.entity.Product;
+import com.moadakku.product.enums.ProductSource;
+import com.moadakku.product.enums.ProductStatus;
+import com.moadakku.product.repository.ProductRepository;
 import com.moadakku.report.dto.ReportCreateRequestDto;
 import com.moadakku.report.dto.ReportTarget;
 import com.moadakku.report.entity.Report;
@@ -39,6 +43,7 @@ public class ReportService {
     private final ChatMsgRepository chatMsgRepository;
     private final UserRepository userRepository;
     private final BlockRepository blockRepository;
+    private final ProductRepository productRepository;
 
     // 신고 접수 (작품/댓글/채팅 공통)
     @Transactional
@@ -77,7 +82,20 @@ public class ReportService {
             case POST -> postTarget(targetId, userId);
             case COMMENT -> commentTarget(targetId, userId);
             case CHAT_MSG -> chatMsgTarget(targetId, userId);
+            case PRODUCT -> productTarget(targetId);
         };
+    }
+
+    // 회원이 등록해 공개 중인 문구만 신고할 수 있다. 크롤링·관리자 등록 문구는 등록한 회원이 없어 대상이 아니다
+    private ReportTarget productTarget(Integer productId) {
+        Product product = productRepository.findById(productId)
+            .filter(p -> p.getStatus() == ProductStatus.ACTIVE && p.getSource() == ProductSource.USER
+                && p.getRegisterId() != null)
+            .orElseThrow(this::notFound);
+        String name = product.getArtistName() == null ? product.getName()
+            : product.getName() + " · " + product.getArtistName();
+        return new ReportTarget(ReportTargetType.PRODUCT, productId, product.getRegisterId(),
+            preview(name), "/products/" + productId);
     }
 
     private ReportTarget postTarget(Integer postId, Integer userId) {
