@@ -5,6 +5,12 @@ import com.moadakku.admin.enums.AutoTagTargetType;
 import com.moadakku.admin.service.AdminService;
 import com.moadakku.common.security.UserPrincipal;
 import com.moadakku.product.exception.InvalidProductImageException;
+import com.moadakku.admin.dto.AdminReportHandleRequest;
+import com.moadakku.admin.dto.AdminReportHandleResponse;
+import com.moadakku.admin.dto.AdminReportResponse;
+import com.moadakku.report.enums.ReportStatus;
+import com.moadakku.report.enums.ReportTargetType;
+import com.moadakku.admin.service.AdminReportService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -24,6 +30,7 @@ import java.util.Map;
 @RequiredArgsConstructor
 public class AdminApiController {
     private final AdminService adminService;
+    private final AdminReportService adminReportService;
 
     // 회원 상태 변경
     @PatchMapping("/users/{userId}/status")
@@ -98,6 +105,25 @@ public class AdminApiController {
                                           @PathVariable Integer targetId,
                                           @Valid @RequestBody AutoTagUpdateRequest request) {
         return adminService.updateAutoTags(targetType, targetId, request);
+    }
+
+
+    // 관리자 신고 내역 조회
+    @GetMapping("/reports")
+    public PageResponseDto<AdminReportResponse> getReports(
+        @RequestParam(required = false) ReportTargetType targetType,
+        @RequestParam(required = false) ReportStatus status,
+        @RequestParam(defaultValue = "0") int page,
+        @RequestParam(defaultValue = "20") int size) {
+        return PageResponseDto.from(adminReportService.getReports(targetType, status, page, size));
+    }
+
+    // 관리자 신고 내역 처리
+    @PatchMapping("/reports/{reportId}")
+    public AdminReportHandleResponse handleReport(@PathVariable Integer reportId,
+                                                  @Valid @RequestBody AdminReportHandleRequest request,
+                                                  @AuthenticationPrincipal UserPrincipal principal) {
+        return adminReportService.handle(reportId, request, principal.getUserId());
     }
 
 

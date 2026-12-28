@@ -100,7 +100,9 @@ app:
   payment:
     # 테스트 결제 모드와 연동용 API 키.
     mode: test
-    api-key: ${PAYMENT_TEST_API_KEY}
+    client-key: ${TOSS_CLIENT_KEY:}
+    secret-key: ${TOSS_SECRET_KEY:}
+    base-url: https://api.tosspayments.com
   scheduler:
     # 정기결제와 주간 추천의 실행 시각에 적용할 시간대.
     time-zone: Asia/Seoul

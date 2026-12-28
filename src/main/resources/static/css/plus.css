@@ -1,0 +1,19 @@
+/* 모아다꾸 - 모꾸 플러스 구독 화면 (공통 색상과 버튼은 auth.css) */
+.plus { max-width: 480px; margin: 0 auto; padding: 56px 20px 96px; }
+.plus__title { margin: 0 0 8px; font-size: 28px; font-weight: 700; }
+.plus__price { margin: 0 0 24px; color: var(--ink-soft); font-size: 16px; }
+.plus__price strong { color: var(--ink); font-size: 24px; }
+.plus__benefits {
+  margin: 0 0 24px; padding: 20px 20px 20px 38px;
+  border: 1px solid var(--line); border-radius: var(--radius); font-size: 15px; line-height: 2;
+}
+.plus__message { margin: 0 0 16px; padding: 14px; border-radius: var(--radius); background: var(--light); text-align: center; }
+.plus__notice { margin: 16px 0 0; color: var(--ink-soft); font-size: 13px; line-height: 1.6; }
+.plus [hidden] { display: none; }
+.plus__history { margin-top: 40px; }
+.plus__subtitle { margin: 0 0 8px; font-size: 18px; font-weight: 700; }
+.plus__payments { margin: 0 0 16px; padding: 0; list-style: none; }
+.plus__payment { display: flex; align-items: center; gap: 12px; padding: 14px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+.plus__payment-date { flex: 1; }
+.plus__payment-status { min-width: 56px; color: var(--ink-soft); text-align: right; }
+.plus__payment--refunded .plus__payment-amount { color: var(--ink-soft); text-decoration: line-through; }

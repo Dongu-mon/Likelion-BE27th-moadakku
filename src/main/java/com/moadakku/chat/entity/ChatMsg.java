@@ -46,4 +46,12 @@ public class ChatMsg extends BaseEntity {
         this.sender = sender;
         this.content = content;
     }
+
+    public void hide() {
+        this.status = ChatMsgStatus.HIDDEN;
+    }
+
+    public void delete() {
+        this.status = ChatMsgStatus.DELETED;
+    }
 }
