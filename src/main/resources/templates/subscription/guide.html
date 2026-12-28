@@ -3,6 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!--/* 카드 인증 값이 담긴 주소를 다른 사이트에 넘기지 않음 */-->
+  <meta name="referrer" content="same-origin">
   <meta name="_csrf" th:if="${_csrf}" th:content="${_csrf.token}">
   <meta name="_csrf_header" th:if="${_csrf}" th:content="${_csrf.headerName}">
   <title>모꾸 플러스 | 모아다꾸</title>
@@ -14,7 +16,8 @@
 
 <div th:replace="~{fragments/header :: header('user')}"></div>
 
-<main class="plus">
+<main class="plus" id="plusBox"
+      th:attr="data-api-url=@{/api/me/subscription-payments}, data-manage-url=@{/plus/manage}, data-plus-url=@{/plus}, data-client-key=${tossClientKey}, data-customer-key=${customerKey}">
   <!--/* 결제 진행·성공 / 실패 메시지 */-->
   <p class="form-notice" id="plusMessage" role="status" hidden></p>
   <p class="form-error" id="plusError" role="alert" hidden></p>
@@ -39,9 +42,13 @@
       <li><span>잠자는 문구 추천</span><span class="plus__badge">주 1회</span></li>
     </ul>
 
-    <button type="button" class="btn btn--dark btn--block" id="subscribeButton" disabled>월 2,800원으로 구독하기</button>
+    <button type="button" class="btn btn--dark btn--block" id="subscribeButton">월 2,800원으로 구독하기</button>
+    <button type="button" class="btn btn--dark btn--block" id="confirmRetryButton" hidden>결제 결과 다시 확인</button>
     <p class="plus__hint plus__note">승인 후 6시간 이내에 유료 기능을 사용하지 않은 경우 환불할 수 있어요.</p>
   </section>
 </main>
+
+<script src="https://js.tosspayments.com/v2/standard"></script>
+<script th:src="@{/js/plus.js}" defer></script>
 </body>
 </html>

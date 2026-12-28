@@ -6,7 +6,7 @@
   const subscribeButton = document.getElementById('subscribeButton');
   if (!box) return;
 
-  const { apiUrl, plusUrl, clientKey, customerKey } = box.dataset;
+  const { apiUrl, plusUrl, manageUrl, clientKey, customerKey } = box.dataset;
   const csrfToken = document.querySelector('meta[name="_csrf"]')?.content;
   const csrfHeader = document.querySelector('meta[name="_csrf_header"]')?.content;
 
@@ -28,6 +28,19 @@
     messageBox.hidden = true;
   };
 
+  // 관리 화면으로 옮긴 뒤에도 완료 메시지 표시
+  const MESSAGE_KEY = 'plusMessage';
+  const moveToManage = (text) => {
+    sessionStorage.setItem(MESSAGE_KEY, text);
+    window.location.replace(manageUrl);
+  };
+
+  const savedMessage = sessionStorage.getItem(MESSAGE_KEY);
+  if (savedMessage) {
+    sessionStorage.removeItem(MESSAGE_KEY);
+    showMessage(savedMessage);
+  }
+
   const post = async (url, body) => {
     const headers = { 'Content-Type': 'application/json', Accept: 'application/json' };
     if (csrfToken && csrfHeader) headers[csrfHeader] = csrfToken;
@@ -46,6 +59,7 @@
   // 결제 내역
   const PAGE_SIZE = 10;
   const historyBox = document.getElementById('paymentHistory');
+  const emptyText = document.getElementById('paymentEmpty');
   const paymentList = document.getElementById('paymentList');
   const moreButton = document.getElementById('paymentMoreButton');
   let nextPage = 0;
@@ -83,16 +97,19 @@
       paymentList.append(...data.items.map(createPaymentItem));
       nextPage = page + 1;
       historyBox.hidden = data.totalElements === 0;
+      emptyText.hidden = data.totalElements > 0;
       moreButton.hidden = nextPage >= data.totalPages;
     } catch (error) {
-      if (page > 0) showError('결제 내역을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.');
+      showError('결제 내역을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.');
     } finally {
       moreButton.disabled = false;
     }
   };
 
-  moreButton.addEventListener('click', () => loadPayments(nextPage));
-  loadPayments(0);
+  if (historyBox) {
+    moreButton.addEventListener('click', () => loadPayments(nextPage));
+    loadPayments(0);
+  }
 
   // 유예 중 수동결제: 등록한 카드로 바로 결제한다
   const manualPayButton = document.getElementById('manualPayButton');
@@ -102,9 +119,7 @@
     try {
       const result = await post(`${apiUrl}/manual`);
       const end = new Date(result.periodEnd).toLocaleDateString('ko-KR');
-      document.getElementById('plusGrace').hidden = true;
-      showMessage(`결제가 완료되었어요! ${end}까지 이용할 수 있어요.`);
-      loadPayments(0);
+      moveToManage(`결제가 완료되었어요! ${end}까지 이용할 수 있어요.`);
     } catch (error) {
       showError(error.message);
       manualPayButton.disabled = false;
@@ -119,17 +134,14 @@
     showMessage('환불하고 있어요. 창을 닫지 말고 잠시만 기다려 주세요.');
     try {
       await post(`${apiUrl}/${refundButton.dataset.paymentId}/refund`);
-      document.getElementById('plusRefund').hidden = true;
-      document.getElementById('plusActive').hidden = true;
-      showMessage('환불이 완료되었어요. 모꾸 플러스 이용이 종료되었어요.');
-      loadPayments(0);
+      moveToManage('환불이 완료되었어요. 모꾸 플러스 이용이 종료되었어요.');
     } catch (error) {
       showError(error.message);
       refundButton.disabled = false;
     }
   });
 
-  if (!subscribeButton) return;   // 이미 구독 중이면 구독 버튼이 없다
+  if (!subscribeButton) return;   // 구독 버튼은 안내 화면에만 있음
 
   // 구독 버튼: 토스 카드 등록창을 연다. 끝나면 토스가 successUrl이나 failUrl로 보내 준다
   const openCardWindow = async () => {
@@ -159,8 +171,7 @@
     try {
       const result = await post(`${apiUrl}/${paymentId}/confirm`);
       const end = new Date(result.periodEnd).toLocaleDateString('ko-KR');
-      showMessage(`구독이 시작되었어요! ${end}까지 이용할 수 있어요.`);
-      loadPayments(0);
+      moveToManage(`구독이 시작되었어요! ${end}까지 이용할 수 있어요.`);
     } catch (error) {
       showError(error.message);
       // 400·409는 결제 실패가 확정된 것이라 카드 등록부터, 나머지는 결과를 모르니 같은 결제를 다시 확인한다
