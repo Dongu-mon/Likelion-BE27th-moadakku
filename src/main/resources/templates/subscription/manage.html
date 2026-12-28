@@ -25,12 +25,11 @@
   <section class="plus__card plus__card--head" th:switch="${subscription.status.name()}">
     <th:block th:case="'ACTIVE'">
       <div>
-        <h2 class="plus__subtitle">모꾸 플러스 <span class="plus__badge">이용 중</span></h2>
-        <p class="plus__hint plus__note"
-           th:text="|다음 결제 ${#temporals.format(subscription.nextChargeAt, 'yyyy. MM. dd.')} 오전 10시 · 2,800원|">다음 결제</p>
+        <h2 class="plus__subtitle">모꾸 플러스 <span class="plus__badge plus__badge--active">구독 중</span></h2>
+        <p class="plus__meta"
+           th:text="|다음 결제일 ${#temporals.format(subscription.nextChargeAt, 'yyyy.MM.dd')}|">다음 결제일</p>
+        <p class="plus__meta" th:text="|월 ${#numbers.formatInteger(price, 1, 'COMMA')}원|">월 2,800원</p>
       </div>
-      <button type="button" class="btn btn--light btn--sm" id="cancelButton"
-              th:attr="data-cancel-url=@{/api/me/subscription/cancel}, data-login-url=@{/auth/login}">구독 해지</button>
     </th:block>
 
     <div th:case="'CANCEL_SCHEDULED'">
@@ -56,6 +55,18 @@
       <a class="btn btn--dark btn--sm" th:href="@{/plus}">다시 구독하기</a>
     </th:block>
   </section>
+
+  <section class="plus__card" aria-labelledby="card-title" th:if="${card != null}">
+    <h2 class="plus__subtitle" id="card-title">등록된 결제 수단</h2>
+    <div class="plus__method">
+      <span class="card-icon card-icon--lg" aria-hidden="true"></span>
+      <div>
+        <strong th:text="${card.company}">신한카드</strong>
+        <p class="plus__method-number" th:text="|•••• •••• •••• ${card.lastNumber}|">•••• •••• •••• 1234</p>
+      </div>
+    </div>
+  </section>
+
   <!--/* 환불. denyReason이 없으면 환불 가능 */-->
   <section class="plus__card" id="plusRefund" aria-labelledby="refund-title"
            th:if="${refundGuide != null and subscription.status.name() != 'GRACE'}">
@@ -79,6 +90,10 @@
     </div>
     <p class="plus__hint plus__note">매월 첫 결제일과 같은 날짜에 결제돼요. 해당 날짜가 없으면 말일에 결제돼요.</p>
   </section>
+
+  <button type="button" class="btn btn--line btn--block" id="cancelButton"
+          th:if="${subscription.status.name() == 'ACTIVE'}"
+          th:attr="data-cancel-url=@{/api/me/subscription/cancel}, data-login-url=@{/auth/login}">구독 해지</button>
 </main>
 
 <script th:src="@{/js/plus.js}" defer></script>

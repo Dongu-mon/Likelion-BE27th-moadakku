@@ -2,9 +2,10 @@ package com.moadakku.payment.controller;
 
 import com.moadakku.comment.dto.PageResponseDto;
 import com.moadakku.common.security.UserPrincipal;
+import com.moadakku.payment.dto.PaymentCardDto;
+import com.moadakku.payment.dto.PaymentCardRequestDto;
 import com.moadakku.payment.dto.SubscriptionPaymentConfirmResponseDto;
 import com.moadakku.payment.dto.SubscriptionPaymentHistoryDto;
-import com.moadakku.payment.dto.SubscriptionPaymentRequestDto;
 import com.moadakku.payment.dto.SubscriptionPaymentResponseDto;
 import com.moadakku.payment.dto.SubscriptionRefundResponseDto;
 import com.moadakku.payment.service.PaymentRecordService;
@@ -58,14 +59,21 @@ public class SubscriptionPaymentController {
             paymentRecordService.getPayments(user.getUserId(), page, size, now)));
     }
 
-    // 카드 등록 + 결제 대기 생성
-    @PostMapping
-    public ResponseEntity<SubscriptionPaymentResponseDto> requestPayment(
-        @Valid @RequestBody SubscriptionPaymentRequestDto request,
+    // 카드 등록 (결제는 하지 않음)
+    @PostMapping("/card")
+    public ResponseEntity<PaymentCardDto> registerCard(
+        @Valid @RequestBody PaymentCardRequestDto request,
         @AuthenticationPrincipal UserPrincipal user
     ) {
         return ResponseEntity.status(HttpStatus.CREATED)
-            .body(subscriptionPaymentService.requestPayment(user.getUserId(), request));
+            .body(subscriptionPaymentService.registerCard(user.getUserId(), request));
+    }
+
+    // 등록한 카드로 결제 대기 생성
+    @PostMapping
+    public ResponseEntity<SubscriptionPaymentResponseDto> requestPayment(@AuthenticationPrincipal UserPrincipal user) {
+        return ResponseEntity.status(HttpStatus.CREATED)
+            .body(subscriptionPaymentService.requestPayment(user.getUserId()));
     }
 
     // 결제 승인 + 구독 시작

@@ -2,7 +2,9 @@ package com.moadakku.payment.service;
 
 import com.moadakku.notification.enums.NotificationTypeCode;
 import com.moadakku.notification.event.NotificationEvent;
+import com.moadakku.payment.dto.PaymentCardDto;
 import com.moadakku.payment.dto.PaymentCharge;
+import com.moadakku.payment.dto.PaymentReceiptDto;
 import com.moadakku.payment.dto.PaymentRefundTarget;
 import com.moadakku.payment.dto.RefundGuideDto;
 import com.moadakku.payment.dto.SubscriptionPaymentConfirmResponseDto;
@@ -90,14 +92,35 @@ public class PaymentRecordService {
 
 
     @Transactional
-    public SubscriptionPaymentResponseDto createFirstPayment(Integer userId, TossBillingKeyResponse billing) {
+    public PaymentCardDto saveCard(Integer userId, TossBillingKeyResponse billing) {
+        Subscription subscription = prepareSubscription(userId);
+        checkNoReadyPayment(subscription);
+        return PaymentCardDto.from(replaceCard(subscription, billing));
+    }
+
+
+    // 등록된 결제 수단
+    public Optional<PaymentCardDto> findCard(Integer userId) {
+        return findActiveCard(userId).map(PaymentCardDto::from);
+    }
+
+
+    // 결제 완료 화면용. 구독 중인 내 결제만 조회
+    public Optional<PaymentReceiptDto> findReceipt(Integer userId, Integer paymentId) {
+        return paymentRepository.findByIdAndSubscription_User_Id(paymentId, userId)
+            .filter(payment -> payment.getStatus() == PaymentStatus.PAID)
+            .filter(payment -> payment.getSubscription().getStatus() == SubscriptionStatus.ACTIVE)
+            .map(PaymentReceiptDto::from);
+    }
+
+
+    @Transactional
+    public SubscriptionPaymentResponseDto createFirstPayment(Integer userId) {
 
         Subscription subscription = prepareSubscription(userId);
-        if (findReadyPayment(subscription).isPresent()) {
-            throw conflict("이미 진행 중인 결제가 있습니다. 잠시 후 다시 시도해 주세요.");
-        }
+        checkNoReadyPayment(subscription);
 
-        PaymentMethod card = replaceCard(subscription, billing);
+        PaymentMethod card = findActiveCard(userId).orElseThrow(() -> conflict("등록된 카드가 없습니다."));
         String orderId = UUID.randomUUID().toString();
         LocalDate today = LocalDate.now(SEOUL);
 
@@ -188,8 +211,7 @@ public class PaymentRecordService {
             return Optional.empty();
         }
 
-        PaymentMethod card = paymentMethodRepository
-            .findByUser_IdAndStatus(subscription.getUser().getId(), PaymentMethodStatus.ACTIVE)
+        PaymentMethod card = findActiveCard(subscription.getUser().getId())
             .orElseThrow(() -> conflict("등록된 카드가 없습니다."));
         String orderId = UUID.randomUUID().toString();
         LocalDate billingDate = subscription.getNextPaymentDate();
@@ -337,10 +359,18 @@ public class PaymentRecordService {
     }
 
 
+    private void checkNoReadyPayment(Subscription subscription) {
+        if (findReadyPayment(subscription).isPresent()) {
+            throw conflict("이미 진행 중인 결제가 있습니다. 잠시 후 다시 시도해 주세요.");
+        }
+    }
+
+    private Optional<PaymentMethod> findActiveCard(Integer userId) {
+        return paymentMethodRepository.findByUser_IdAndStatus(userId, PaymentMethodStatus.ACTIVE);
+    }
+
     private PaymentMethod replaceCard(Subscription subscription, TossBillingKeyResponse billing) {
-        paymentMethodRepository
-            .findByUser_IdAndStatus(subscription.getUser().getId(), PaymentMethodStatus.ACTIVE)
-            .ifPresent(PaymentMethod::deactivate);
+        findActiveCard(subscription.getUser().getId()).ifPresent(PaymentMethod::deactivate);
 
         TossBillingKeyResponse.Card card = billing.card();
         return paymentMethodRepository.save(new PaymentMethod(

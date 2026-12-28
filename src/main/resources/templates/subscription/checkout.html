@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="_csrf" th:if="${_csrf}" th:content="${_csrf.token}">
+  <meta name="_csrf_header" th:if="${_csrf}" th:content="${_csrf.headerName}">
+  <title>결제 정보 확인 | 모아다꾸</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+  <link rel="stylesheet" th:href="@{/css/auth.css}">
+  <link rel="stylesheet" th:href="@{/css/subscription.css}">
+</head>
+<body>
+<div th:replace="~{fragments/header :: header('user')}"></div>
+
+<main class="plus" id="plusBox" th:with="priceText=${#numbers.formatInteger(price, 1, 'COMMA')}"
+      th:attr="data-api-url=@{/api/me/subscription-payments}, data-complete-url=@{/plus/complete}">
+  <h1 class="plus__page-title">결제 정보 확인</h1>
+
+  <!--/* 결제 진행 / 실패 메시지 */-->
+  <p class="form-notice" id="plusMessage" role="status" hidden></p>
+  <p class="form-error" id="plusError" role="alert" hidden></p>
+
+  <section class="plus__card plus__card--head">
+    <h2 class="plus__subtitle">모꾸 플러스</h2>
+    <strong th:text="|월 ${priceText}원|">월 2,800원</strong>
+  </section>
+
+  <dl class="plus__card pay-info">
+    <div>
+      <dt>결제 수단</dt>
+      <dd><span class="card-icon" aria-hidden="true"></span><span th:text="|${card.company} •••• ${card.lastNumber}|">신한카드 •••• 1234</span></dd>
+    </div>
+    <div>
+      <dt>다음 결제일</dt>
+      <dd th:text="${#temporals.format(nextPaymentDate, 'yyyy.MM.dd')}">2027.01.28</dd>
+    </div>
+    <div class="pay-info__total">
+      <dt>오늘 결제 금액</dt>
+      <dd th:text="|${priceText}원|">2,800원</dd>
+    </div>
+  </dl>
+
+  <label class="check pay-agree">
+    <input type="checkbox" id="agreeCheck" autocomplete="off">
+    <span class="check__box"></span>
+    <span th:text="|매월 ${priceText}원 자동 결제에 동의합니다.|">매월 2,800원 자동 결제에 동의합니다.</span>
+  </label>
+
+  <div class="pay-buttons">
+    <a class="btn btn--line" id="checkoutCancel" th:href="@{/plus}">취소</a>
+    <button type="button" class="btn btn--dark" id="payButton" disabled th:text="|${priceText}원 결제하기|">2,800원 결제하기</button>
+    <button type="button" class="btn btn--dark" id="confirmRetryButton" hidden>결제 결과 다시 확인</button>
+  </div>
+</main>
+
+<script th:src="@{/js/plus.js}" defer></script>
+</body>
+</html>

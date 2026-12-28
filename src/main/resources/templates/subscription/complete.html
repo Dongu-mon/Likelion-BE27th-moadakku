@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="_csrf" th:if="${_csrf}" th:content="${_csrf.token}">
+  <meta name="_csrf_header" th:if="${_csrf}" th:content="${_csrf.headerName}">
+  <title>결제 완료 | 모아다꾸</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+  <link rel="stylesheet" th:href="@{/css/auth.css}">
+  <link rel="stylesheet" th:href="@{/css/subscription.css}">
+</head>
+<body>
+<div th:replace="~{fragments/header :: header('user')}"></div>
+
+<main class="plus">
+  <div class="pay-done">
+    <svg width="64" height="64" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+      <circle cx="32" cy="32" r="32" fill="currentColor"/>
+      <path d="M19 33l9 9 17-18" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+    <h1 class="pay-done__title">결제가 완료됐어요</h1>
+    <p class="pay-done__text">모꾸 플러스 구독이 시작됐어요.</p>
+  </div>
+
+  <dl class="plus__card pay-info pay-info--lined">
+    <div>
+      <dt>결제 금액</dt>
+      <dd><strong th:text="|${#numbers.formatInteger(receipt.amount, 1, 'COMMA')}원|">2,800원</strong></dd>
+    </div>
+    <div>
+      <dt>결제 수단</dt>
+      <dd><span class="card-icon" aria-hidden="true"></span><span th:text="|${receipt.card.company} •••• ${receipt.card.lastNumber}|">신한카드 •••• 1234</span></dd>
+    </div>
+    <div>
+      <dt>결제일</dt>
+      <dd th:text="${#temporals.format(receipt.paidDate, 'yyyy.MM.dd')}">2026.12.28</dd>
+    </div>
+    <div>
+      <dt>다음 결제일</dt>
+      <dd th:text="${#temporals.format(receipt.nextPaymentDate, 'yyyy.MM.dd')}">2027.01.28</dd>
+    </div>
+  </dl>
+
+  <a class="btn btn--dark btn--block" th:href="@{/plus/manage}">구독 관리로 이동</a>
+  <a class="pay-done__home" th:href="@{/}">홈으로</a>
+</main>
+</body>
+</html>
