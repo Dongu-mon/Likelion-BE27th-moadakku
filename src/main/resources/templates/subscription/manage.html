@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="_csrf" th:if="${_csrf}" th:content="${_csrf.token}">
+  <meta name="_csrf_header" th:if="${_csrf}" th:content="${_csrf.headerName}">
+  <title>구독 및 결제 관리 | 모아다꾸</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+  <link rel="stylesheet" th:href="@{/css/auth.css}">
+  <link rel="stylesheet" th:href="@{/css/subscription.css}">
+</head>
+<body>
+<!--/* 화면 설계서 SCR-SUB-002 구독 상태/결제 관리 */-->
+<div th:replace="~{fragments/header :: header('user')}"></div>
+
+<main class="plus">
+  <h1 class="plus__page-title">구독 및 결제 관리</h1>
+
+  <section class="plus__card plus__card--head" th:switch="${subscription.status.name()}">
+    <th:block th:case="'ACTIVE'">
+      <div>
+        <h2 class="plus__subtitle">모꾸 플러스 <span class="plus__badge">이용 중</span></h2>
+        <p class="plus__hint plus__note"
+           th:text="|다음 결제 ${#temporals.format(subscription.nextChargeAt, 'yyyy. MM. dd.')} 오전 10시 · 2,800원|">다음 결제</p>
+      </div>
+      <button type="button" class="btn btn--light btn--sm" id="cancelButton"
+              th:attr="data-cancel-url=@{/api/me/subscription/cancel}, data-login-url=@{/auth/login}">구독 해지</button>
+    </th:block>
+
+    <div th:case="'CANCEL_SCHEDULED'">
+      <h2 class="plus__subtitle">모꾸 플러스 <span class="plus__badge">해지 예약</span></h2>
+      <p class="plus__hint plus__note"
+         th:text="|이용 종료일 ${#temporals.format(subscription.periodEnd, 'yyyy. MM. dd.')} · 그날까지 이용할 수 있어요.|">이용 종료일</p>
+    </div>
+
+    <th:block th:case="'GRACE'">
+      <div>
+        <h2 class="plus__subtitle">모꾸 플러스 <span class="plus__badge">결제 대기(유예)</span></h2>
+        <p class="plus__hint plus__note"
+           th:text="|${#temporals.format(subscription.graceUntil, 'yyyy. MM. dd. H시')}까지 결제하지 않으면 이용이 정지돼요.|">유예 종료</p>
+      </div>
+      <!--/* 수동결제가 연결되면 disabled를 지움 */-->
+      <button type="button" class="btn btn--dark btn--sm" id="manualPayButton" disabled>지금 결제</button>
+    </th:block>
+
+    <th:block th:case="*">
+      <div>
+        <h2 class="plus__subtitle">모꾸 플러스 <span class="plus__badge">만료</span></h2>
+        <p class="plus__hint plus__note">구독이 만료됐어요. 다시 이용하려면 재구독해 주세요.</p>
+      </div>
+      <a class="btn btn--dark btn--sm" th:href="@{/plus}">다시 구독하기</a>
+    </th:block>
+  </section>
+
+  <section class="plus__card" aria-labelledby="payment-title">
+    <h2 class="plus__subtitle" id="payment-title">결제 내역</h2>
+    <!--/* 결제 내역(payment)은 이 안에 연결 */-->
+    <div id="paymentHistory"><p class="plus__hint plus__note">표시할 결제 내역이 없어요.</p></div>
+    <p class="plus__hint plus__note">매월 첫 결제일과 같은 날짜에 결제돼요. 해당 날짜가 없으면 말일에 결제돼요.</p>
+  </section>
+</main>
+
+<script th:src="@{/js/subscription-manage.js}"></script>
+</body>
+</html>

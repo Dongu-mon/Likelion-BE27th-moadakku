@@ -22,3 +22,5 @@
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
   padding: 12px 0; border-bottom: 1px solid var(--line-soft);
 }
+
+.plus__page-title { margin: 0 0 16px; font-size: 22px; font-weight: 700; }
