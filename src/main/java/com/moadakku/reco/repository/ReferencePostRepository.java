@@ -19,6 +19,7 @@ public interface ReferencePostRepository extends Repository<PostImage, Integer> 
         JOIN pi.post p
         WHERE p.status = com.moadakku.post.enums.PostStatus.ACTIVE
           AND pi.sortOrder = 0
+          AND p.user.id <> :userId
           AND p.user.status = com.moadakku.user.enums.UserStatus.ACTIVE
           AND NOT EXISTS (
               SELECT 1 FROM block b
