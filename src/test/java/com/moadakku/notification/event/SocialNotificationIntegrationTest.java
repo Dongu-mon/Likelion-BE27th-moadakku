@@ -7,6 +7,7 @@ import com.moadakku.user.enums.SignupType;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.RepeatedTest;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -17,6 +18,11 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -77,6 +83,29 @@ class SocialNotificationIntegrationTest {
 
         assertNotification(other, me.getId(), "CHAT", chatId, me.getNickname() + "님이 메시지를 보냈어요.");
         assertThat(countUnread(me)).isZero();
+    }
+
+    // 서로 동시에 보내도 교착 없이 각자 하나씩만 저장
+    @RepeatedTest(5)
+    void 메시지를_동시에_보내도_안_읽은_채팅_알림은_하나다() throws Exception {
+        Integer chatId = chatService.openRoom(me.getId(), other.getId()).chatId();
+        CountDownLatch start = new CountDownLatch(1);
+        List<Future<?>> results = new ArrayList<>();
+
+        try (ExecutorService executor = Executors.newFixedThreadPool(4)) {
+            for (User sender : List.of(me, me, other, other)) {
+                results.add(executor.submit(() -> {
+                    start.await();
+                    return chatService.sendMessage(chatId, sender.getId(), "안녕");
+                }));
+            }
+            start.countDown();
+            for (Future<?> result : results) {
+                result.get(20, TimeUnit.SECONDS);
+            }
+        }
+
+        assertThat(List.of(countUnread(me), countUnread(other))).containsExactly(1, 1);
     }
 
     @Test
