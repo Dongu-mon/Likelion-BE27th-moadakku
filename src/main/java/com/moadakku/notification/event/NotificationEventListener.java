@@ -1,7 +1,9 @@
 package com.moadakku.notification.event;
 
+import com.moadakku.chat.repository.ChatRepository;
 import com.moadakku.notification.dto.NotificationResponseDto;
 import com.moadakku.notification.entity.Notification;
+import com.moadakku.notification.enums.NotificationTypeCode;
 import com.moadakku.notification.service.NotificationService;
 import com.moadakku.notification.support.SsePublisher;
 import com.moadakku.user.entity.User;
@@ -18,12 +20,14 @@ public class NotificationEventListener {
 
     private final NotificationService notificationService;
     private final UserRepository userRepository;
+    private final ChatRepository chatRepository;
     private final SsePublisher ssePublisher;
 
     public NotificationEventListener(NotificationService notificationService, UserRepository userRepository,
-                                     SsePublisher ssePublisher) {
+                                     ChatRepository chatRepository, SsePublisher ssePublisher) {
         this.notificationService = notificationService;
         this.userRepository = userRepository;
+        this.chatRepository = chatRepository;
         this.ssePublisher = ssePublisher;
     }
 
@@ -31,6 +35,11 @@ public class NotificationEventListener {
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void handle(NotificationEvent event) {
+        // 같은 방 알림의 중복 저장 방지. 다른 조회보다 먼저 잠가야 앞에서 저장된 알림이 보임
+        if (event.code() == NotificationTypeCode.CHAT) {
+            chatRepository.findByIdForUpdate(event.sourceId());
+        }
+
         User receiver = getUser(event.receiverId());
         // 시스템 알림은 보낸 사람이 없음
         User sender = event.senderId() == null ? null : getUser(event.senderId());

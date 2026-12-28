@@ -41,6 +41,11 @@ public class NotificationService {
         if (!isEnabled(receiver.getId(), code)) {
             return;
         }
+        // 채팅 알림은 방마다 안 읽은 것 하나만 유지
+        if (code == NotificationTypeCode.CHAT && notificationRepository
+            .existsByReceiverIdAndNotificationTypeCodeAndSourceIdAndReadFalse(receiver.getId(), code, sourceId)) {
+            return;
+        }
 
         NotificationType type = notificationTypeRepository.findByCode(code)
             .orElseThrow(() -> new IllegalStateException("등록되지 않은 알림 유형입니다: " + code));
@@ -89,6 +94,12 @@ public class NotificationService {
     @Transactional
     public void markAllAsRead(Integer userId) {
         notificationRepository.markAllAsReadByReceiverId(userId);
+    }
+
+    // 채팅방을 읽을 때 그 방의 알림도 읽음 처리
+    @Transactional
+    public void markChatAsRead(Integer userId, Integer chatId) {
+        notificationRepository.markAsReadBySource(userId, NotificationTypeCode.CHAT, chatId);
     }
 
     // 최신순 페이지 요청. 같은 시각에 만들어진 알림은 id가 큰 것(나중 것)을 먼저 보여 준다

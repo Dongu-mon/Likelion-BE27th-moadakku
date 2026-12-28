@@ -89,7 +89,10 @@
   // 화면을 보고 있을 때만 읽음 처리한다
   const markAsRead = () => {
     if (document.hidden) return;
-    fetch(root.dataset.readUrl, { method: 'PATCH', headers: { [csrfHeader]: csrfToken } }).catch(() => {});
+    fetch(root.dataset.readUrl, { method: 'PATCH', headers: { [csrfHeader]: csrfToken } })
+      // 헤더 알림 수 갱신
+      .then((res) => { if (res.ok) document.dispatchEvent(new CustomEvent('notification:read')); })
+      .catch(() => {});
   };
 
   // 최근 대화 불러오기

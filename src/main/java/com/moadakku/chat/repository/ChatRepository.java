@@ -5,9 +5,11 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.data.jpa.repository.Modifying;
+import jakarta.persistence.LockModeType;
 import java.time.LocalDateTime;
 
 import java.util.Optional;
@@ -37,6 +39,10 @@ public interface ChatRepository extends JpaRepository<Chat, Integer> {
     @EntityGraph(attributePaths = {"user1", "user2"})
     @Query("select c from Chat c where c.id = :chatId")
     Optional<Chat> findWithMembersById(@Param("chatId") Integer chatId);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select c from Chat c where c.id = :chatId")
+    Optional<Chat> findByIdForUpdate(@Param("chatId") Integer chatId);
 
     // 마지막 메시지와 수정 일시 변경
     @Modifying
