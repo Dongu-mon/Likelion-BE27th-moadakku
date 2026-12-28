@@ -10,6 +10,7 @@ pipeline {
 
         stage('Verify') {
             environment {
+                TZ = 'Asia/Seoul'
                 DB_URL = 'jdbc:mysql://127.0.0.1:3307/moadakku'
                 SMTP_HOST = 'localhost'
                 SMTP_USERNAME = 'ci-placeholder'
