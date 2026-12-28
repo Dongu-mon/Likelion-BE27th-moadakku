@@ -46,4 +46,31 @@ public interface ProductRepository extends JpaRepository<Product, Integer> {
                                            @Param("colorId") Integer colorId,
                                            @Param("themeId") Integer themeId,
                                            Pageable pageable);
+
+
+    // 관리자 상품 목록: 공용 상품(텐바이텐, 트웬티, 관리자 등록)만 조회.
+    // keyword, category가 null이면 조건에서 빠진다
+    @Query("""
+          SELECT p FROM Product p
+          WHERE p.status = :status
+            AND p.source <> :excludedSource
+            AND (:keyword IS NULL
+                 OR p.name LIKE CONCAT('%', :keyword, '%')
+                 OR p.artistName LIKE CONCAT('%', :keyword, '%'))
+            AND (:category IS NULL OR p.category = :category)
+          """)
+    Page<Product> searchPublicProducts(@Param("status") ProductStatus status,
+                                       @Param("excludedSource") ProductSource excludedSource,
+                                       @Param("keyword") String keyword,
+                                       @Param("category") ProductCategory category,
+                                       Pageable pageable);
+
+    // ACTIVE 상태인 같은 상품명 + 작가명의 상품이 있는지 확인
+    boolean existsByNameAndArtistNameAndSourceNotAndStatus(String name, String artistName,
+                                                           ProductSource source, ProductStatus status);
+
+    // 수정할 때 중복 확인: 자기 자신과 숨긴 상품은 제외
+    boolean existsByNameAndArtistNameAndSourceNotAndIdNotAndStatus(String name, String artistName,
+                                                                   ProductSource source, Integer id,
+                                                                   ProductStatus status);
 }

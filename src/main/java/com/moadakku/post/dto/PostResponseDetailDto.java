@@ -18,7 +18,7 @@ public class PostResponseDetailDto {
     private final boolean liked;
     private final boolean scrapped;     // 내가 스크랩했는지
     private final boolean editable;     // 작성자 본인(또는 관리자)인지 - 수정/삭제 버튼 표시용
-    private final long commentCount;    // 댓글 수(대댓글 제외)
+    private final long commentCount;    // 댓글 수(대댓글 포함)
 
     public PostResponseDetailDto(
         Integer id,

@@ -4,10 +4,12 @@ import com.moadakku.common.security.UserPrincipal;
 import com.moadakku.post.dto.PostLikeResponseDto;
 import com.moadakku.post.dto.PostRequestDto;
 import com.moadakku.post.dto.PostResponseDetailDto;
-import com.moadakku.post.dto.PostSummaryDto;
+import com.moadakku.post.entity.Post;
+import com.moadakku.post.exception.InvalidPostImageException;
 import com.moadakku.post.service.PostService;
+import com.moadakku.sns.exception.BlockedUserException;
+import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.core.io.Resource;
-import org.springframework.data.domain.Page;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -39,19 +41,15 @@ public class PostController {
         return "redirect:/";
     }
 
-    @GetMapping("/posts/me")
-    public String getMyPosts(@RequestParam(name = "page", defaultValue = "0") int page,
-                             Authentication authentication,
-                             Model model) {
-        Page<PostSummaryDto> posts = postService.getMyPostSummaries(requireUserId(authentication), page);
-        model.addAttribute("posts", posts);
-        return "post/list";
-    }
-
     @GetMapping("/posts/{postId}")
     public String getPost(@PathVariable Integer postId, Authentication authentication, Model model) {
         Integer loginUserId = findUserId(authentication);
-        model.addAttribute("post", postService.getPostDetail(postId, loginUserId));
+        try {
+            model.addAttribute("post", postService.getPostDetail(postId, loginUserId));
+        } catch (BlockedUserException exception) {
+            // 차단한 사이면 작품 대신 안내가 있는 프로필로 보낸다
+            return "redirect:/profile/" + exception.getUserId();
+        }
         model.addAttribute("loginUserId", loginUserId);
         return "post/detail";
     }
@@ -65,13 +63,20 @@ public class PostController {
     }
 
     @PostMapping("/posts")
-    public String createPost(@ModelAttribute PostRequestDto dto, Authentication authentication, Model model) {
+    public String createPost(@ModelAttribute PostRequestDto dto, Authentication authentication,
+                             Model model, HttpServletResponse response) {
         if (isContentTooLong(dto)) {
             model.addAttribute("errorMessage", CONTENT_TOO_LONG_MESSAGE);
             return "post/write";
         }
-        postService.createPost(requireUserId(authentication), dto);
-        return "redirect:/";
+        try {
+            Post post = postService.createPost(requireUserId(authentication), dto);
+            return "redirect:/posts/" + post.getId();
+        } catch (InvalidPostImageException exception) {
+            response.setStatus(HttpStatus.BAD_REQUEST.value());
+            model.addAttribute("errorMessage", exception.getMessage());
+            return "post/write";
+        }
     }
 
     @GetMapping("/posts/{postId}/edit")
@@ -122,9 +127,10 @@ public class PostController {
     @GetMapping("posts/{postId}/images/{imageId}/download")
     public ResponseEntity<Resource> downloadImage(
         @PathVariable Integer postId,
-        @PathVariable Integer imageId
+        @PathVariable Integer imageId,
+        Authentication authentication
     ) {
-        PostService.DownloadedImage downloaded = postService.downloadImage(postId, imageId);
+        PostService.DownloadedImage downloaded = postService.downloadImage(postId, imageId, requireUserId(authentication));
 
         ContentDisposition disposition = ContentDisposition.attachment()
             .filename(downloaded.downloadFilename(), StandardCharsets.UTF_8)

@@ -11,10 +11,13 @@ import com.moadakku.post.dto.PostLikeResponseDto;
 import com.moadakku.post.entity.PostImage;
 import com.moadakku.post.entity.PostLike;
 import com.moadakku.post.enums.PostStatus;
+import com.moadakku.post.exception.InvalidPostImageException;
 import com.moadakku.post.repository.PostImageRepository;
 import com.moadakku.post.repository.PostLikeRepository;
 import com.moadakku.post.repository.PostRepository;
 import com.moadakku.sns.entity.PostScrap;
+import com.moadakku.sns.exception.BlockedUserException;
+import com.moadakku.sns.repository.BlockRepository;
 import com.moadakku.sns.repository.PostScrapRepository;
 import com.moadakku.user.entity.User;
 import com.moadakku.user.enums.UserStatus;
@@ -62,6 +65,7 @@ public class PostService {
     private final UserRepository userRepository;
     private final CommentRepository commentRepository;
     private final PostScrapRepository scrapRepository;
+    private final BlockRepository blockRepository;
     private final ApplicationEventPublisher eventPublisher;
     private final Path uploadDir;
     private final int maxFiles;
@@ -73,6 +77,7 @@ public class PostService {
         UserRepository userRepository,
         CommentRepository commentRepository,
         PostScrapRepository scrapRepository,
+        BlockRepository blockRepository,
         ApplicationEventPublisher eventPublisher,
         @Value("${app.upload.dir:uploads/posts}") String uploadDir,
         @Value("${app.upload.max-files:10}") int maxFiles
@@ -83,6 +88,7 @@ public class PostService {
         this.userRepository = userRepository;
         this.commentRepository = commentRepository;
         this.scrapRepository = scrapRepository;
+        this.blockRepository = blockRepository;
         this.eventPublisher = eventPublisher;
         this.uploadDir = Paths.get(uploadDir).toAbsolutePath().normalize();
         this.maxFiles = maxFiles;
@@ -96,7 +102,7 @@ public class PostService {
         User author = findActiveUser(userId);
         List<PostRequestDto.ImageItem> validItems = normalizeImageItems(requestDto.getItems());
         if (validItems.isEmpty()) {
-            throw new IllegalArgumentException("작품 사진은 최소 1장 이상 업로드해야 합니다.");
+            throw new InvalidPostImageException("작품 사진은 최소 1장 이상 업로드해야 합니다.");
         }
         validateImageItems(validItems);
 
@@ -153,7 +159,7 @@ public class PostService {
     @Transactional
     public PostLikeResponseDto like(Integer postId, Integer userId) {
         User user = lockUser(userId);
-        Post post = findLikeTarget(postId);
+        Post post = findViewablePost(postId, userId);
 
         if (!postLikeRepository.existsByPostIdAndUserId(postId, userId)) {
             PostLike postLike = postLikeRepository.save(new PostLike(post, user));
@@ -167,7 +173,7 @@ public class PostService {
     @Transactional
     public PostLikeResponseDto unlike(Integer postId, Integer userId) {
         lockUser(userId);
-        findLikeTarget(postId);
+        findActivePost(postId);
 
         postLikeRepository.findByPostIdAndUserId(postId, userId).ifPresent(postLikeRepository::delete);
         return new PostLikeResponseDto(postId, false, postLikeRepository.countByPostId(postId));
@@ -179,9 +185,19 @@ public class PostService {
         return findActiveUser(userId);
     }
 
-    private Post findLikeTarget(Integer postId) {
+    private Post findActivePost(Integer postId) {
         return postRepository.findByIdAndStatusAndUser_Status(postId, PostStatus.ACTIVE, UserStatus.ACTIVE)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "존재하지 않는 작품입니다."));
+    }
+
+    // 차단한 사이인 회원의 작품은 볼 수 없고 좋아요도 누를 수 없다
+    private Post findViewablePost(Integer postId, Integer userId) {
+        Post post = findActivePost(postId);
+        Integer authorId = post.getUser().getId();
+        if (blockRepository.existsBetween(userId, authorId)) {
+            throw new BlockedUserException(authorId);
+        }
+        return post;
     }
 
     public Page<Post> getPostsByMonth(int page) {
@@ -196,8 +212,7 @@ public class PostService {
     }
 
     public PostResponseDetailDto getPostDetail(Integer postId, Integer userId) {
-        Post post = postRepository.findByIdAndStatusAndUser_Status(postId, PostStatus.ACTIVE, UserStatus.ACTIVE)
-            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "존재하지 않는 작품입니다."));
+        Post post = findViewablePost(postId, userId);
 
         List<PostResponseDetailDto.PostImageResponseDto> images =
             postImageRepository.findAllByPostIdOrderBySortOrderAscIdAsc(postId)
@@ -214,8 +229,7 @@ public class PostService {
         boolean editable = userId != null && (post.isOwnedBy(userId)
             || userRepository.findById(userId).map(User::isAdmin).orElse(false));
 
-        long commentCount = commentRepository
-            .countByPost_IdAndParentIsNullAndStatus(postId, CommentStatus.ACTIVE);
+        long commentCount = commentRepository.countByPost_IdAndStatus(postId, CommentStatus.ACTIVE);
 
         String nickname = post.getUser() != null ? post.getUser().getNickname() : "알 수 없음";
         return new PostResponseDetailDto(
@@ -328,9 +342,8 @@ public class PostService {
         });
     }
 
-    public DownloadedImage downloadImage(Integer postId, Integer imageId) {
-        postRepository.findByIdAndStatusAndUser_Status(postId, PostStatus.ACTIVE, UserStatus.ACTIVE)
-            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "존재하지 않는 작품입니다."));
+    public DownloadedImage downloadImage(Integer postId, Integer imageId, Integer userId) {
+        findViewablePost(postId, userId);
 
         PostImage postImage = postImageRepository.findByIdAndPostId(imageId, postId)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "이미지가 존재하지 않습니다"));
@@ -412,10 +425,10 @@ public class PostService {
 
     private void validateImageItems(List<PostRequestDto.ImageItem> items) {
         if (items.isEmpty()) {
-            throw new IllegalArgumentException("사진을 1장 이상 등록해 주세요.");
+            throw new InvalidPostImageException("사진을 1장 이상 등록해 주세요.");
         }
         if (items.size() > maxFiles) {
-            throw new IllegalArgumentException("사진은 최대 " + maxFiles + "장까지 올릴 수 있습니다.");
+            throw new InvalidPostImageException("사진은 최대 " + maxFiles + "장까지 올릴 수 있습니다.");
         }
         for (PostRequestDto.ImageItem item : items) {
             validateImage(item.getFile());
@@ -424,10 +437,10 @@ public class PostService {
 
     private void validateImage(MultipartFile imageFile) {
         if (imageFile == null || imageFile.isEmpty()) {
-            throw new IllegalArgumentException("사진을 등록해 주세요.");
+            throw new InvalidPostImageException("사진을 등록해 주세요.");
         }
         if (imageFile.getSize() > MAX_IMAGE_SIZE_BYTES) {
-            throw new IllegalArgumentException("10MB 이하의 jpg, png, webp만 올릴 수 있습니다.");
+            throw new InvalidPostImageException("10MB 이하의 jpg, png, webp만 올릴 수 있습니다.");
         }
 
         String extension = extractExtension(imageFile.getOriginalFilename());
@@ -437,7 +450,7 @@ public class PostService {
             && ALLOWED_CONTENT_TYPES.contains(contentType.toLowerCase(Locale.ROOT));
 
         if (!isAllowedExtension || !isAllowedContentType) {
-            throw new IllegalArgumentException("10MB 이하의 jpg, png, webp만 올릴 수 있습니다.");
+            throw new InvalidPostImageException("10MB 이하의 jpg, png, webp만 올릴 수 있습니다.");
         }
     }
 
