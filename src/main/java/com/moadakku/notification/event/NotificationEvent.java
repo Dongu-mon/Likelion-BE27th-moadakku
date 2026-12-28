@@ -5,6 +5,7 @@ import com.moadakku.notification.enums.NotificationTypeCode;
 import com.moadakku.post.entity.PostLike;
 import com.moadakku.user.entity.User;
 import com.moadakku.subscription.entity.Subscription;
+import com.moadakku.subscription.entity.Subscription;
 
 // 알림 생성에 필요한 데이터 전달
 public record NotificationEvent(
@@ -70,4 +71,8 @@ public record NotificationEvent(
             "모꾸 플러스 구독이 만료됐어요."
         );
     }
+
+
+
+
 }

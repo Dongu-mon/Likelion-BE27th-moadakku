@@ -18,6 +18,8 @@ import java.util.List;
 import java.time.LocalDateTime;
 import com.moadakku.notification.event.NotificationEvent;
 import org.springframework.context.ApplicationEventPublisher;
+import com.moadakku.notification.event.NotificationEvent;
+import org.springframework.context.ApplicationEventPublisher;
 
 @Service
 @RequiredArgsConstructor
@@ -55,7 +57,8 @@ public class SubscriptionService {
 
         subscription.activate(approvedAt);
         subscriptionHistoryRepository.save(new SubscriptionHistory(subscription));
-        eventPublisher.publishEvent(NotificationEvent.subscribe(subscription));   // 추가
+        eventPublisher.publishEvent(NotificationEvent.subscribe(subscription)); // 추가
+
     }
 
     // 정기결제나 유예 중 결제 성공
