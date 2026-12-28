@@ -1,104 +1,185 @@
-# 모아다꾸 (모꾸) — 3팀
+# 모아다꾸 (모꾸) · 응용 3팀
 
-- Frontend: Thymeleaf 3.1.7.RELEASE
-- Backend: Java 25 / Spring Boot 4.2.1
-- Auth: Spring Security 7.2.1 (세션 로그인, 로그인 유지 최대 14일, 카카오 OAuth 2.0)
-- DB: MySQL / Spring Data JPA 4.2.1
-- Scheduler: Spring Framework 7.1.1 (`Asia/Seoul`)
-- AI: Spring AI 2.1.1 (Ollama, `spring-ai-bom`)
-- 이미지 처리: OpenCV 4.9.0-0 (`org.openpnp:opencv`)
-- 실시간: Spring WebSocket 7.1.1 (Boot 관리)
-- 화면 보안: Thymeleaf Extras Spring Security 6 3.1.7.RELEASE (Boot 관리)
-- DB 드라이버: MySQL Connector/J 26.10.0 (Boot 관리)
-- 모니터링: Spring Boot Actuator 4.2.1 / Micrometer Prometheus 1.18.1 (Boot 관리)
-- 기타: Lombok 1.18.48 (Boot 관리), Spring Boot DevTools 4.2.1
-- 브랜치/커밋: `<유형>-<작업명>`, `<접두사>: <영문 작업 내용>`
+모아다꾸는 보유한 문구를 관리하고, 다이어리 꾸미기 작품을 공유하는 서비스입니다. 문구를 검색하거나 직접 등록해 내 문구함에 담고, 보유한 문구로 조합을 추천받을 수 있습니다. 게시글과 댓글로 작품을 공유하고, 팔로우·스크랩·채팅으로 다른 사용자와 소통할 수 있습니다.
 
-## 초기 구현 패키지 구조
+## 주요 기능
 
-기본 패키지는 `com.moadakku`이고, 도메인(기능)별로 폴더를 나눕니다. 초기 범위는 common·user·post·comment·admin입니다.
+| 기능 | 설명 | 화면 경로 |
+| --- | --- | --- |
+| 회원가입·로그인 | 이메일 인증 기반 회원가입, 일반 로그인, 카카오 로그인, 계정 복구 | `/auth/signup`, `/auth/login` |
+| 마이페이지·프로필 | 내 프로필과 게시글 확인, 프로필 및 선호 색상·테마 수정, 다른 회원 프로필 조회 | `/users/me`, `/profile/{userId}` |
+| 홈 | 전체 작품과 팔로잉 작품 목록 | `/` |
+| 게시글·댓글 | 작품 작성·조회·수정·삭제, [AI 자동 태깅](#ai-자동-태깅)으로 색상·테마 선택, 상세 화면에서 댓글·답글 작성과 사진 다운로드 | `/posts/new`, `/posts/{postId}` |
+| 문구 검색·문구함 | 문구 검색과 상세 조회, 보유 문구 관리 및 사용 기록 | `/products`, `/me/product` |
+| 문구 직접 등록 | 사진을 올려 문구 등록, [AI 자동 태깅](#ai-자동-태깅)으로 색상·테마 선택 | `/me/product/custom` |
+| 추천 | 보유 문구 조합 추천, 오래 쓰지 않은 문구 추천 | `/recommend`, `/recommend/sleep` |
+| 소셜 | 팔로우, 차단, 게시글 스크랩 | `/users/{userId}/follows`, `/users/me/blocked`, `/me/scraps` |
+| 채팅·알림 | 채팅은 WebSocket/STOMP, 활동 알림 스트림은 SSE 사용 | `/chats`, `/me/notifications` |
+| 관리자 | 회원 관리, 문구 관리와 태그 검수 | `/admin`, `/admin/users`, `/admin/products` |
 
-```text
-src/main/java/com/moadakku/
-├── MoadakkuApplication.java
-├── common/   config · controller · entity · exception · security · util
-├── user/     controller · service · repository · entity · enums · dto · exception
-├── post/     controller · service · repository · entity · enums · dto
-├── comment/  controller · service · repository · entity · enums · dto
-└── admin/    controller · service · dto
-src/main/resources/
-├── templates/  fragments · user · post · admin
-├── static/     css · js · images
-├── db/         schema.sql · data.sql
-├── application.yaml
-└── application-local.yaml
+## 기술 스택
+
+| 영역 | 기술 |
+| --- | --- |
+| 백엔드·빌드 | Java 25, Spring Boot 4.2.1, Maven Wrapper |
+| 화면 | Thymeleaf |
+| 데이터베이스 | MySQL, Spring Data JPA |
+| 인증 | Spring Security, 세션 로그인, 카카오 OAuth 2.0 |
+| 실시간 통신 | Spring WebSocket/STOMP, SSE |
+| AI·이미지 | Spring AI 2.1.1, Ollama(`gemma4:e4b`), OpenCV 4.9.0-0 |
+| 모니터링 | Spring Boot Actuator, Micrometer Prometheus |
+
+## 로컬 실행
+
+### 1. 실행 환경 설정
+
+Java 25와 MySQL 8.0.16 이상을 준비합니다. 프로젝트 루트에서 [.env.example](.env.example)을 복사한 뒤 값을 채웁니다. IntelliJ 실행 설정의 환경변수로 지정해도 됩니다.
+
+```bash
+cp .env.example .env
 ```
 
-**왜 도메인형인가**
-- 도메인이 많고, 이후 product·recommendation·sns·notification·subscription·report가 더 추가됩니다.
-- 담당자가 도메인별로 나뉘어 있어, 각자 자기 폴더에서 작업하면 충돌이 줄어듭니다.
-- 한 기능의 controller부터 entity까지 한곳에 모여 있어 찾기 쉽습니다. 계층형은 파일이 늘면 한 폴더에 수십 개가 섞입니다.
+| 설정 | 환경변수 |
+| --- | --- |
+| MySQL | `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` |
+| 이메일 인증·계정 복구 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD` |
+| 카카오 로그인 | `KAKAO_CLIENT_ID`, `KAKAO_CLIENT_SECRET` |
+| 카카오 연결 해제 | `KAKAO_ADMIN_KEY` |
+| AI 자동 태깅(Ollama) | `OLLAMA_BASE_URL`, `OLLAMA_MODEL` |
+| 업로드 이미지 저장 위치 | `UPLOAD_DIR` |
+| 테스트 결제 설정 | `PAYMENT_TEST_API_KEY` |
 
-**도메인 하위 폴더**
-- `controller`: 요청을 받고 화면(또는 응답)을 반환
-- `service`: 업무 로직과 트랜잭션 처리
-- `dto`: DB 접근(Spring Data JPA)
-- `entity`: DB 테이블과 매핑되는 클래스. `common/entity`의 `BaseEntity`를 상속해 created_at·updated_at을 자동으로 기록합니다.
-- `enums`: 그 도메인에서만 쓰는 enum(상태값 등). `enum`은 자바 예약어라 폴더 이름으로 쓸 수 없습니다.
-- `dto`: 화면·요청과 주고받는 데이터. 화면 폼·요청 객체도 여기에 둡니다(`form` 폴더는 따로 만들지 않습니다).
+`.env`에는 비밀번호와 API 키가 들어가므로 커밋하지 않습니다. 기본값과 적용 범위는 [공통 설정](src/main/resources/application.yaml)과 [로컬 설정](src/main/resources/application-local.yaml)에서 확인할 수 있습니다.
 
-**common 하위 폴더** (여러 도메인이 함께 쓰는 것)
-- `config`: Spring Security, Spring MVC, JPA Auditing 등 프로젝트 설정
-- `entity`: created_at·updated_at처럼 모든 엔티티가 상속하는 공통 부모 엔티티
-- `exception`: 에러 코드, 커스텀 예외, 전역 예외 처리
-- `security`: 로그인한 회원 정보, 로그인 처리, 카카오 로그인, 로그인 성공·실패 후처리
-- `util`: 여러 곳에서 쓰는 도우미 기능
+### 2. 로컬 DB 초기화
 
-**참고**
-- `comment`는 댓글·대댓글 기능이 커서 따로 개발·관리할 수 있도록 `post`와 분리합니다. 댓글 목록과 입력 폼은 게시글 상세 화면에 배치합니다.
-- `admin`은 자기 테이블이 없어 entity·repository 없이 다른 도메인(user 등)의 service를 사용합니다.
-- 새 도메인은 같은 하위 폴더 구조로 추가하고, 여러 도메인이 함께 쓰는 것만 `common`에 둡니다. enum도 여러 도메인이 같이 쓰는 것만 `common`에 둡니다.
-- `.gitkeep`: git은 파일만 기록하고 빈 폴더는 올리지 않습니다. 그래서 빈 폴더에 내용 없는 `.gitkeep` 파일을 넣어 두면 pull했을 때 같은 폴더 구조가 생깁니다.
-  이 이름은 git 기능이 아니라 관례이며, 그 폴더에 실제 파일(클래스 등)을 만들면 `.gitkeep`은 지웁니다.
+1. 초기화해도 되는 로컬 MySQL에 [schema.sql](src/main/resources/db/schema.sql)을 적용합니다. **기존 테이블과 데이터가 삭제되므로 보존할 데이터가 있는 DB에는 적용하지 않습니다.**
+2. [data.sql](src/main/resources/db/data.sql)을 파일 전체로 한 번 적용해 색상·테마와 시연용 데이터를 넣습니다. 다시 넣으려면 `schema.sql`부터 적용합니다.
 
-## 로컬 실행 방법
+기본 프로필은 `local`입니다. Hibernate는 `ddl-auto: validate`로 스키마를 검사하며, SQL 초기화 스크립트는 수동으로 적용합니다.
 
-1. Java 25와 로컬 MySQL 8.0.16 이상을 준비합니다.
-2. 프로젝트 루트에서 `cp .env.example .env`를 실행하고 DB, SMTP, 카카오 등 실행에 필요한 값을 채웁니다. IntelliJ 실행 설정에 환경변수를 지정하는 방법도 사용할 수 있습니다. 비밀번호와 키가 포함된 `.env`는 커밋하지 않습니다.
-3. 초기화 가능한 로컬 MySQL에 [schema.sql](src/main/resources/db/schema.sql)을 적용합니다. 이 스크립트는 `moadakku` DB를 준비하고 기존 테이블을 삭제한 뒤 다시 생성하므로, 보존해야 할 데이터가 있는 DB에는 실행하지 않습니다. 이어서 색상·테마 목록과 시연용 데이터가 든 [data.sql](src/main/resources/db/data.sql)을 `--force` 없이 파일 전체로 한 번 적용합니다. 다시 넣으려면 `schema.sql`부터 실행합니다.
-4. 프로젝트 루트에서 `./mvnw spring-boot:run`을 실행하거나 IntelliJ에서 `MoadakkuApplication`을 실행합니다. 기본 프로필은 `local`이며 공통 설정 `application.yaml`과 로컬 설정 `application-local.yaml`을 읽습니다. JPA는 `ddl-auto: validate`로 스키마를 검사하고, SQL 초기화 스크립트는 자동 실행하지 않습니다.
-5. [로그인 화면](http://localhost:8080/auth/login)이나 [회원가입 화면](http://localhost:8080/auth/signup)을 엽니다.
+### 3. 서버 실행
 
-## 로그인 및 계정
+```bash
+./mvnw spring-boot:run
+```
+
+IntelliJ에서는 `MoadakkuApplication`을 실행합니다. 서버가 뜨면 [로그인 화면](http://localhost:8080/auth/login)을 엽니다.
+
+시연용 일반 계정은 `seedauthor`, 관리자 계정은 `seedadmin`입니다. 로컬 테스트 비밀번호는 [data.sql](src/main/resources/db/data.sql) 상단에서 확인할 수 있습니다.
+
+## AI 자동 태깅
+
+문구를 직접 등록하거나 작품을 등록할 때 사진을 분석해 색상과 테마를 자동으로 골라 줍니다. 색상과 비율은 서버가 OpenCV로 계산하고, 테마는 내 컴퓨터에서 실행하는 Ollama 모델(`gemma4:e4b`)이 고릅니다. 사진을 외부 AI 서비스로 보내지 않습니다. 작품은 첫 번째 사진(대표 사진)만 분석하고, 태그도 그 사진에 저장합니다.
+
+책상이나 이불 같은 배경이 섞이지 않도록 분석할 범위를 먼저 정합니다.
+
+1. 배경이 한 가지 색이면 색상은 배경색을 빼고 계산하고, 테마는 사진 전체로 분석합니다.
+2. 그렇지 않으면 Ollama가 다이어리나 문구의 위치를 찾고, OpenCV가 기울어진 테두리를 맞춥니다. 색상과 테마 모두 그 안쪽만 분석합니다.
+3. 범위를 찾지 못하거나 사진에 꽉 차 있으면 색상은 사진의 가운데 80%, 테마는 사진 전체로 분석합니다.
+
+### Ollama 준비
+
+1. [Ollama](https://ollama.com/download)를 설치합니다.
+2. 터미널에서 서버를 켭니다. 이 창은 닫지 않고 그대로 둡니다. Ollama 앱을 실행해 두었다면 이 단계는 건너뜁니다.
+
+   ```bash
+   ollama serve
+   ```
+
+3. 새 터미널 창에서 모델을 받고 답이 나오는지 확인합니다. 모델은 처음 한 번만 받으면 됩니다.
+
+   ```bash
+   ollama pull gemma4:e4b
+   ollama run gemma4:e4b "안녕"
+   ```
+
+4. 프로젝트 루트의 `.env`에 아래 값을 넣고 앱을 다시 실행합니다. `OLLAMA_MODEL`을 빈 값으로 두면 태깅이 항상 실패합니다.
+
+   ```dotenv
+   OLLAMA_BASE_URL=http://localhost:11434
+   OLLAMA_MODEL=gemma4:e4b
+   ```
+
+### 사용 방법
+
+1. 로그인한 뒤 [문구 직접 등록 화면](http://localhost:8080/me/product/custom)이나 [작품 등록 화면](http://localhost:8080/posts/new)을 엽니다.
+2. 사진을 고르고 **AI 자동 태깅**을 누릅니다.
+3. 자동으로 선택된 색상과 테마를 확인하고, 필요하면 직접 바꿉니다.
+4. 나머지 내용을 입력하고 등록합니다.
+
+문구와 작품 모두 색상은 1~5개, 테마는 1~3개를 골라야 등록할 수 있습니다.
+
+작품의 태그와 색상 비율은 작품 상세 화면에서 볼 수 있고, 작품 수정 화면에서 직접 바꿀 수 있습니다.
+
+### 참고
+
+- 분석에 실패하면 서버가 자동으로 다시 시도합니다. 등록 1건당 총 3회까지이며, 모두 실패하면 태그를 직접 고르면 됩니다.
+- Ollama의 답은 한 번에 최대 30초까지 기다립니다. 모델을 처음 불러올 때는 평소보다 오래 걸립니다.
+- 질문과 답, 분석 결과는 서버 로그의 `범위 분석`, `사진 색상 분석`, `AI 테마 분석`에서 확인합니다.
+
+| 증상 | 확인할 것 |
+| --- | --- |
+| 태그를 만들지 못했다는 안내가 나옴 | Ollama가 켜져 있는지, `ollama list`에 `gemma4:e4b`가 있는지 확인 |
+| 로그에 `model cannot be null or empty` | `.env`의 `OLLAMA_MODEL` 값을 채우고 앱을 다시 실행 |
+| 읽을 수 없는 사진이라는 안내가 나옴 | 다른 사진 파일로 다시 시도 |
+
+## 로그인과 외부 연동
 
 ### 일반 로그인과 로그인 유지
 
-- 세션은 30분 동안 활동이 없으면 만료됩니다.
-- 일반 로그인에서 로그인 유지(`persistentLogin`)를 선택하면 `persistent_login` 쿠키가 발급됩니다. 서버는 `persistent_login_token` 테이블에 토큰 해시와 만료 시각을 저장합니다.
-- 세션이 만료된 뒤에도 토큰이 유효하면 새 세션이 만들어집니다. 토큰 유효기간은 발급 후 최대 14일이며 세션을 복원해도 연장되지 않습니다.
-- 로그아웃 시 현재 브라우저의 토큰을 폐기합니다. 비밀번호 재설정과 회원 탈퇴 시에는 해당 사용자의 로그인 유지 토큰을 모두 폐기합니다.
+- 로컬 세션은 30분간 활동이 없으면 만료됩니다.
+- 일반 로그인에서 **로그인 유지**를 선택하면 `persistent_login` 쿠키가 발급됩니다. 서버는 `persistent_login_token` 테이블에 토큰 해시와 만료 시각을 저장합니다.
+- 세션이 만료된 뒤에도 토큰이 유효하면 새 세션을 생성합니다. 토큰 유효기간은 발급 후 최대 14일이고, 세션을 복원해도 연장되지 않습니다.
+- 로그아웃 시 현재 브라우저의 토큰을 폐기합니다. 비밀번호 재설정이나 회원 탈퇴 시 해당 회원의 토큰을 모두 폐기합니다.
 
-### 이메일 인증 메일(SMTP) 설정
+### 이메일 인증
 
-SMTP는 일반 회원가입의 이메일 인증, 아이디 찾기, 비밀번호 재설정에 필요한 메일을 보낼 때 사용합니다. 일반 로그인은 아이디와 비밀번호로 진행합니다.
-
-프로젝트 루트의 `.env` 에 아래 값을 설정한 뒤 앱을 다시 실행합니다. 아래는 Gmail을 발신 계정으로 쓰는 예시입니다.
-
-```dotenv
-SMTP_HOST=smtp.gmail.com
-SMTP_PORT=587
-SMTP_USERNAME=your-account@gmail.com
-SMTP_PASSWORD=<Gmail 앱 비밀번호>
-```
-
-- `SMTP_USERNAME`은 메일을 보내는 계정의 전체 이메일 주소입니다. 인증 메일을 받는 주소는 가입 또는 계정 복구 화면에서 입력합니다.
-- Gmail에서 앱 비밀번호를 사용할 수 있는 계정이라면, Google 계정에서 2단계 인증을 켜고 앱 비밀번호를 발급해 `SMTP_PASSWORD`에 입력합니다. 실제 값은 로컬 실행 환경에만 저장합니다. [Gmail SMTP 설정](https://support.google.com/mail/answer/7104828) · [Google 앱 비밀번호 안내](https://support.google.com/mail/answer/185833)
-- 프로젝트의 `application.yaml`은 SMTP 인증과 STARTTLS를 활성화하고 기본 포트를 `587`로 설정합니다. 다른 메일 서비스를 사용한다면 해당 서비스의 STARTTLS 서버 주소, 포트, 인증 정보를 넣습니다.
-- 실행 후 [회원가입 화면](http://localhost:8080/auth/signup)에서 받을 이메일 주소를 입력하고 **코드 발송**을 눌러 메일 수신을 확인합니다.
+SMTP는 회원가입 이메일 인증, 아이디 찾기, 비밀번호 재설정에 사용합니다. Gmail을 발신 계정으로 사용한다면 `SMTP_HOST=smtp.gmail.com`, `SMTP_PORT=587`로 설정합니다. `SMTP_USERNAME`에는 발신 이메일 주소를, `SMTP_PASSWORD`에는 해당 계정에서 발급한 [앱 비밀번호](https://support.google.com/mail/answer/185833)를 지정합니다. 설정 후 회원가입 화면에서 인증 코드가 수신되는지 확인합니다.
 
 ### 카카오 로그인
 
-- 카카오 설정은 `application.yaml`에 있습니다. 실행 환경에 `KAKAO_CLIENT_ID`와 `KAKAO_CLIENT_SECRET`을 지정하고, 카카오 개발자 콘솔에 로컬 콜백 주소 `http://localhost:8080/login/oauth2/code/kakao`를 등록합니다. 동의 항목은 `profile_nickname`과 `account_email`을 사용합니다.
-- 카카오에서 확인된 이메일과 사용 가능한 닉네임을 받으면 자동 가입 후 로그인합니다. 사용할 수 있는 닉네임이 없으면 닉네임을 입력받고, 확인된 이메일이 없으면 이메일 인증을 요청합니다. 카카오 회원은 자체 로그인 아이디와 비밀번호 없이 가입합니다.
-- 기존 계정과 동일한 이메일이면 기존 계정에 로그인한 뒤 카카오를 연결하도록 안내합니다. 연결 시작 경로는 `GET /auth/kakao/link`, 연결 해제는 `POST /users/me/kakao/unlink`, 회원 탈퇴는 `POST /users/me/withdraw`입니다. 현재 브랜치에는 연결 결과가 이동하는 `GET /users/me` 화면 구현이 없습니다.
-- 카카오 로그인과 가입은 일반 세션을 발급합니다. 로그인 유지 쿠키는 일반 로그인의 선택 항목입니다.
+- 카카오 개발자 콘솔에 로컬 콜백 주소 `http://localhost:8080/login/oauth2/code/kakao`를 등록합니다. 동의 항목은 `profile_nickname`, `account_email`을 사용합니다.
+- 카카오에서 인증된 이메일과 사용 가능한 닉네임을 받으면 자동 가입합니다. 닉네임이 없거나 중복이면 닉네임을 입력받고, 인증된 이메일이 없으면 이메일 인증을 진행합니다.
+- 같은 이메일의 기존 계정이 있으면 기존 계정으로 로그인한 뒤 카카오 계정을 연결합니다. 연결은 `GET /auth/kakao/link`에서 시작하고, 결과는 마이페이지(`/users/me`)에서 확인할 수 있습니다.
+
+## 프로젝트 구조
+
+```text
+src/main/
+├── java/com/moadakku/
+│   ├── MoadakkuApplication.java
+│   ├── common/          # 공통 설정, 보안, 엔티티
+│   ├── user/            # 회원가입, 로그인, 마이페이지
+│   ├── profile/         # 사용자 프로필 조회
+│   ├── post/            # 게시글
+│   ├── comment/         # 댓글
+│   ├── admin/           # 관리자
+│   ├── product/         # 문구, 문구함, 사용 기록
+│   ├── tag/             # 태그 목록 조회, AI 자동 태깅
+│   ├── color/           # 색상
+│   ├── theme/           # 테마
+│   ├── reco/            # 문구 조합 추천
+│   ├── sns/             # 팔로우, 차단, 스크랩
+│   ├── chat/            # 채팅
+│   ├── notification/    # 알림
+│   └── subscription/    # 구독 상태
+└── resources/
+    ├── templates/       # Thymeleaf 화면
+    ├── static/          # CSS, JavaScript, 이미지
+    ├── db/              # schema.sql, data.sql
+    ├── application.yaml
+    └── application-local.yaml
+```
+
+기능마다 도메인 패키지를 두고 필요한 계층을 구성합니다. `controller`는 요청과 응답을 처리하고, `service`는 업무 로직과 트랜잭션을 담당합니다. `repository`는 DB에 접근하고, `entity`는 테이블에 매핑됩니다. 화면·요청·응답에서 주고받는 데이터는 `dto`에 둡니다.
+
+## 테스트와 협업
+
+```bash
+./mvnw test
+```
+
+테스트도 로컬 MySQL에 연결하므로 [로컬 DB 초기화](#2-로컬-db-초기화)까지 마친 뒤 실행합니다.
+
+작업 브랜치는 `<유형>-<작업명>`, 커밋 메시지는 `<접두사>: <영문 작업 내용>` 형식을 사용합니다. 하나의 커밋에는 하나의 변경 목적을 담습니다. PR은 `develop`을 대상으로 만들고, 변경 이유와 검증 결과는 [PR 템플릿](.github/pull_request_template.md)에 맞춰 작성합니다.

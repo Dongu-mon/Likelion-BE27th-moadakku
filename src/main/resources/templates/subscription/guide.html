@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!--/* 카드 인증 값이 담긴 주소를 다른 사이트에 넘기지 않음 */-->
+  <meta name="referrer" content="same-origin">
+  <meta name="_csrf" th:if="${_csrf}" th:content="${_csrf.token}">
+  <meta name="_csrf_header" th:if="${_csrf}" th:content="${_csrf.headerName}">
+  <title>모꾸 플러스 | 모아다꾸</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+  <link rel="stylesheet" th:href="@{/css/auth.css}">
+  <link rel="stylesheet" th:href="@{/css/subscription.css}">
+</head>
+<body>
+
+<div th:replace="~{fragments/header :: header('user')}"></div>
+
+<main class="plus" id="plusBox"
+      th:attr="data-api-url=@{/api/me/subscription-payments}, data-manage-url=@{/plus/manage}, data-plus-url=@{/plus}, data-client-key=${tossClientKey}, data-customer-key=${customerKey}">
+  <!--/* 결제 진행·성공 / 실패 메시지 */-->
+  <p class="form-notice" id="plusMessage" role="status" hidden></p>
+  <p class="form-error" id="plusError" role="alert" hidden></p>
+
+  <section class="plus__card plus__card--head">
+    <div>
+      <p class="plus__label">월간 이용권</p>
+      <h1 class="plus__title">모꾸 플러스 구독</h1>
+    </div>
+    <strong class="plus__price">월 2,800원</strong>
+  </section>
+
+  <section class="plus__card" aria-labelledby="benefit-title">
+    <div class="plus__row">
+      <h2 class="plus__subtitle" id="benefit-title">구독 혜택</h2>
+      <span class="plus__hint">매월 자동 결제 · 테스트 결제</span>
+    </div>
+    <ul class="benefit-list">
+      <li><span>문구 조합 추천</span><span class="plus__badge">무제한</span></li>
+      <li><span>같은 종류의 대체 문구</span><span class="plus__badge">교체 가능</span></li>
+      <li><span>비슷한 작품 추천</span><span class="plus__badge">조합별 제공</span></li>
+      <li><span>잠자는 문구 추천</span><span class="plus__badge">주 1회</span></li>
+    </ul>
+
+    <button type="button" class="btn btn--dark btn--block" id="subscribeButton">월 2,800원으로 구독하기</button>
+    <button type="button" class="btn btn--dark btn--block" id="confirmRetryButton" hidden>결제 결과 다시 확인</button>
+    <p class="plus__hint plus__note">승인 후 6시간 이내에 유료 기능을 사용하지 않은 경우 환불할 수 있어요.</p>
+  </section>
+</main>
+
+<script src="https://js.tosspayments.com/v2/standard"></script>
+<script th:src="@{/js/plus.js}" defer></script>
+</body>
+</html>

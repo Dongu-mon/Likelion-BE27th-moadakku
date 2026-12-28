@@ -107,7 +107,7 @@
     };
   }
 
-  // ---------- 테마 행 (최대 1개) ----------
+  // ---------- 테마 행 (최대 3개) ----------
   function addThemeRow(theme) {
     const row = document.createElement('div');
     row.className = 'tag-row theme-grid';
@@ -164,7 +164,7 @@
 
     colorEmpty.hidden = colors.length > 0;
     themeEmpty.hidden = themeRows.children.length > 0;
-    addThemeButton.disabled = themeRows.children.length >= 1;
+    addThemeButton.disabled = themeRows.children.length >= 3;
   }
 
   // ---------- 저장 전 검사 (서버와 같은 기준) ----------
@@ -175,7 +175,7 @@
     if (colors.length > 0 && colors.filter((c) => c.colorType === 'MAIN').length !== 1) return '대표색은 1개만 고를 수 있어요.';
     if (colors.reduce((sum, c) => sum + c.permille, 0) > 1000) return '색상 비율의 합계는 100%를 넘을 수 없어요.';
     if (themeIds.some((id) => id == null)) return '테마를 선택해 주세요.';
-    if (themeIds.length > 1) return '테마는 1개까지 고를 수 있어요.';
+    if (themeIds.length > 3) return '테마는 3개까지 고를 수 있어요.';
     return '';
   }
 
@@ -219,7 +219,7 @@
     refresh();
   });
   addThemeButton.addEventListener('click', () => {
-    if (themeRows.children.length >= 1) return;
+    if (themeRows.children.length >= 3) return;
     addThemeRow(null);
     refresh();
   });

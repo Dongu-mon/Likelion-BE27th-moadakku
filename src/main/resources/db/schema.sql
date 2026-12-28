@@ -475,7 +475,7 @@ CREATE TABLE product_color (
 
 CREATE TABLE product_theme (
     id         INT        NOT NULL AUTO_INCREMENT COMMENT '문구별 테마 ID',
-    product_id INT        NOT NULL COMMENT '문구 ID(구조상 여러 개, 실제로는 문구당 1개)',
+    product_id INT        NOT NULL COMMENT '문구 ID(문구당 테마 최대 3개)',
     theme_id   INT        NOT NULL COMMENT '테마 ID',
     is_ai      TINYINT(1) NOT NULL DEFAULT 0 COMMENT 'AI 태그 여부: 1 AI / 0 직접 입력',
     created_at DATETIME   NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '생성 일시',

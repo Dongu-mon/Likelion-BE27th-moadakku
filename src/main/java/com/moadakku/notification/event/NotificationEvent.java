@@ -4,6 +4,8 @@ import com.moadakku.comment.entity.Comment;
 import com.moadakku.notification.enums.NotificationTypeCode;
 import com.moadakku.post.entity.PostLike;
 import com.moadakku.user.entity.User;
+import com.moadakku.subscription.entity.Subscription;
+import com.moadakku.subscription.entity.Subscription;
 
 // 알림 생성에 필요한 데이터 전달
 public record NotificationEvent(
@@ -48,4 +50,29 @@ public record NotificationEvent(
             sender.getNickname() + "님이 회원님의 작품을 좋아해요."
         );
     }
+    // 구독 시작 알림. 시스템 알림이라 보낸 사람과 발생지가 없다
+    public static NotificationEvent subscribe(Subscription subscription) {
+        return new NotificationEvent(
+            subscription.getUser().getId(),
+            null,
+            NotificationTypeCode.SUBSCRIBE,
+            null,
+            "모꾸 플러스 구독이 시작됐어요."
+        );
+    }
+
+    // 구독 만료 알림
+    public static NotificationEvent subscriptionExpire(Subscription subscription) {
+        return new NotificationEvent(
+            subscription.getUser().getId(),
+            null,
+            NotificationTypeCode.SUBSCRIPTION_EXPIRE,
+            null,
+            "모꾸 플러스 구독이 만료됐어요."
+        );
+    }
+
+
+
+
 }

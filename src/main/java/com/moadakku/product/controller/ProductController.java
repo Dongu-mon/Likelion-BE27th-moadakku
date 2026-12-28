@@ -14,6 +14,7 @@ import com.moadakku.reco.service.RecoService;
 import com.moadakku.product.service.SleepProductService;
 import com.moadakku.product.service.UsageRecordService;
 import com.moadakku.product.service.UserProductService;
+import com.moadakku.tag.service.TagAnalysisService;
 import com.moadakku.user.service.PreferenceService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -50,6 +51,7 @@ public class ProductController {
     private final RecoService recoService;
     private final SleepProductService sleepProductService;
     private final PreferenceService preferenceService;
+    private final TagAnalysisService tagAnalysisService;
 
     // 내 문구함
     @GetMapping("/me/product")
@@ -118,7 +120,8 @@ public class ProductController {
                                 HttpServletResponse response) {
         if (!bindingResult.hasErrors()) {
             try {
-                userProductService.createProduct(user.getUserId(), request);
+                userProductService.createProduct(user.getUserId(), request,
+                    tagAnalysisService.getAnalyzedTags(request.getAnalysisId(), httpRequest.getSession()));
             } catch (InvalidProductImageException exception) {
                 bindingResult.rejectValue("image", "invalid", exception.getMessage());
             }

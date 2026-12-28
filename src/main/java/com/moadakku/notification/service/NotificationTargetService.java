@@ -43,9 +43,8 @@ public class NotificationTargetService {
         NotificationSourceType sourceType = notification.getNotificationType().getSourceType();
         Integer sourceId = notification.getSourceId();
 
-        // 구독 알림은 발생지가 없다. 구독 관리 화면이 생기면 주소를 바꾼다
         if (sourceType == null) {
-            return Optional.of("/plus");
+            return Optional.of("/plus/manage");
         }
         return switch (sourceType) {
             case POST -> findPostPath(sourceId);
@@ -57,10 +56,10 @@ public class NotificationTargetService {
             case USER -> userRepository.findById(sourceId)
                 .filter(user -> user.getStatus() == UserStatus.ACTIVE)
                 .map(user -> "/profile/" + user.getId());
-            case PAYMENT -> Optional.of("/plus");
-            case RECO_SESSION -> Optional.of(
-                notification.getNotificationType().getCode() == NotificationTypeCode.WEEKLY_SLEEP_RECO
-                    ? "/recommend/sleep" : "/recommend");
+             case PAYMENT -> Optional.of("/plus/manage");
+             case RECO_SESSION -> Optional.of(
+                  notification.getNotificationType().getCode() == NotificationTypeCode.WEEKLY_SLEEP_RECO
+                      ? "/recommend/sleep" : "/recommend");
             // 채팅 화면이 아직 없어서 알림함에 머문다. 화면이 생기면 주소를 바꾼다
             case CHAT_ROOM -> Optional.of("/chats/" + sourceId);
         };

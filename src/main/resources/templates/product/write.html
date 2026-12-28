@@ -3,6 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="_csrf" th:if="${_csrf}" th:content="${_csrf.token}">
+  <meta name="_csrf_header" th:if="${_csrf}" th:content="${_csrf.headerName}">
   <title>문구 직접 등록 | 모아다꾸</title>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
   <link rel="stylesheet" th:href="@{/css/auth.css}">
@@ -11,7 +13,7 @@
 </head>
 <body>
 <!--/* 화면 설계서 SCR-BOX-003 문구 직접 등록
-   보내는 값: image, name, artistName, category, colorIds(여러 개), themeId(1개), status */-->
+   보내는 값: image, name, artistName, category, colorIds(5개까지), themeIds(3개까지), status, analysisId(AI 자동 태깅을 했을 때만) */-->
 <div th:replace="~{fragments/header :: header('user')}"></div>
 
 <main class="product">
@@ -20,11 +22,13 @@
       <h1 class="product__title">문구 직접 등록</h1>
       <p class="product__desc">직접 등록한 문구는 내 문구함에서만 보여요.</p>
     </div>
-    <button type="button" class="btn btn--light" disabled title="AI 자동 태깅은 준비 중이에요."><svg th:replace="~{fragments/product :: icon('shuffle')}"></svg>AI 자동 태깅</button>
+    <button type="button" class="btn btn--light" data-ai-tag data-target-type="PRODUCT" th:data-url="@{/api/ai/tag-analyses}"><svg th:replace="~{fragments/product :: icon('shuffle')}"></svg><span>AI 자동 태깅</span></button>
   </div>
+  <p class="msg product__message" role="status" data-ai-message></p>
 
   <form class="product-panels product-panels--write" th:action="@{/me/product/custom}" method="post" enctype="multipart/form-data"
         th:object="${productForm}" data-write>
+    <input type="hidden" name="analysisId">
     <section class="product-panel" aria-labelledby="image-title">
       <h2 class="product-panel__title" id="image-title">문구 사진</h2>
       <div class="product-photo product-photo--write" id="image-preview"><span><svg th:replace="~{fragments/product :: icon('image')}"></svg>문구 사진</span></div>
@@ -69,35 +73,10 @@
         <p class="msg is-error" role="alert" th:text="${#fields.hasErrors('category')} ? '종류를 골라 주세요.'"></p>
       </div>
 
-      <!--/* 고른 태그만 보이고, "변경"을 누르면 전체 목록이 펼쳐집니다(product.js). */-->
-      <div class="product-tag" data-tag-picker th:attr="data-selected=${productForm.colorIds == null ? '' : #strings.listJoin(productForm.colorIds, ',')}">
-        <div class="product-tag__head">
-          <h2 id="color-title">색상</h2><span class="msg">여러 개 선택 가능 · 처음 고른 색이 대표색</span>
-          <button type="button" class="btn btn--outline btn--sm" aria-expanded="false" aria-controls="color-list"><svg th:replace="~{fragments/product :: icon('pencil')}"></svg>변경</button>
-        </div>
-        <div class="product-tag__selected"></div>
-        <div class="preference__list" id="color-list" role="group" aria-labelledby="color-title" hidden>
-          <label class="preference__item" th:each="color : ${options.colors}">
-            <input type="checkbox" data-name="colorIds" th:value="${color.id}">
-            <span class="preference__chip"><i class="preference__dot" th:attr="data-color=${color.name}"></i><th:block th:text="${color.name}">색상</th:block></span>
-          </label>
-        </div>
-        <p class="msg is-error" role="alert" data-required="색상을 골라 주세요." th:text="${#fields.hasErrors('colorIds')} ? '색상을 골라 주세요.'"></p>
-      </div>
-      <div class="product-tag" data-tag-picker>
-        <div class="product-tag__head">
-          <h2 id="theme-title">테마</h2><span class="msg">1개 선택</span>
-          <button type="button" class="btn btn--outline btn--sm" aria-expanded="false" aria-controls="theme-list"><svg th:replace="~{fragments/product :: icon('pencil')}"></svg>변경</button>
-        </div>
-        <div class="product-tag__selected"></div>
-        <div class="preference__list" id="theme-list" role="group" aria-labelledby="theme-title" hidden>
-          <label class="preference__item" th:each="theme : ${options.themes}">
-            <input type="radio" name="themeId" th:value="${theme.id}" th:checked="${theme.id == productForm.themeId}">
-            <span class="preference__chip" th:text="${theme.name}">테마</span>
-          </label>
-        </div>
-        <p class="msg is-error" role="alert" data-required="테마를 골라 주세요." th:text="${#fields.hasErrors('themeId')} ? '테마를 골라 주세요.'"></p>
-      </div>
+      <!--/* 작품 등록과 같은 태그 선택란. 고른 태그만 보이고, "변경"을 누르면 전체 목록이 펼쳐집니다. */-->
+      <div th:replace="~{fragments/preference :: tags(${options}, *{colorIds}, *{themeIds})}"></div>
+      <p class="msg is-error" role="alert" th:if="${#fields.hasErrors('colorIds')}" th:text="${#fields.errors('colorIds')[0]}"></p>
+      <p class="msg is-error" role="alert" th:if="${#fields.hasErrors('themeIds')}" th:text="${#fields.errors('themeIds')[0]}"></p>
 
       <div class="product-panel__actions">
         <a class="btn btn--outline" th:href="@{/me/product}">취소</a>

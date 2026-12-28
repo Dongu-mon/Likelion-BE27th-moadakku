@@ -9,6 +9,7 @@
     <title>작품 상세 | 모아다꾸</title>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
     <link rel="stylesheet" th:href="@{/css/auth.css}">
+    <link rel="stylesheet" th:href="@{/css/preference.css}">
     <link rel="stylesheet" th:href="@{/css/post-detail.css}">
   <link rel="stylesheet" th:href="@{/css/scrap.css}">
 
@@ -27,6 +28,7 @@
                       data-comment-base-url=@{/api/comments},
                       data-reply-base-url=@{/api/replies},
                       data-login-url=@{/auth/login},
+                      data-report-url=@{/reports/new},
                       data-user-id=${loginUserId}">
 
         <!--/* ===== 왼쪽: 사진, 작성 시각, 스크랩·수정·삭제, 본문 ===== */-->
@@ -72,11 +74,28 @@
                         </svg>
                         <span aria-hidden="true">스크랩</span>
                     </button>
-                    <!--/* 신고(SCR-REPORT-001)는 2차 확장이라 표시하지 않습니다. */-->
+                    <!--/* 신고(SCR-REPORT-001): 본인(또는 관리자)이 아닐 때만 보입니다 */-->
+                    <a class="btn btn--outline btn--sm detail-report" th:unless="${post.editable}"
+                       th:href="@{/reports/new(targetType='POST', targetId=${post.id})}">신고</a>
                 </div>
             </div>
 
             <p class="detail-card__content" th:text="${post.content}">작품 내용</p>
+
+            <!--/* 태그: 대표 사진의 색상(비율이 큰 순서)과 테마 */-->
+            <dl class="detail-tags" th:unless="${post.colors.isEmpty() and post.themes.isEmpty()}">
+                <div th:unless="${post.colors.isEmpty()}">
+                    <dt>색상</dt>
+                    <dd th:each="color : ${post.colors}">
+                        <i class="preference__dot" th:attr="data-color=${color.name}"></i>
+                        <th:block th:text="|${color.name} ${#numbers.formatPercent(color.colorRatio, 1, 0)}|">초록 60%</th:block>
+                    </dd>
+                </div>
+                <div th:unless="${post.themes.isEmpty()}">
+                    <dt>테마</dt>
+                    <dd th:each="theme : ${post.themes}" th:text="${theme.name}">빈티지</dd>
+                </div>
+            </dl>
         </section>
 
         <!--/* ===== 오른쪽 패널: 작성자, 좋아요·댓글 수·사진 저장, 댓글 ===== */-->

@@ -176,7 +176,9 @@
         chip.className = 'product-tag__item';
         const remove = document.createElement('span');
         remove.textContent = '×';
-        chip.append(...option.nextElementSibling.cloneNode(true).childNodes, remove);
+        // AI가 추천한 색상은 사진에서 계산한 비율을 함께 보여준다
+        const ratio = option.dataset.ratio ? [` ${option.dataset.ratio}%`] : [];
+        chip.append(...option.nextElementSibling.cloneNode(true).childNodes, ...ratio, remove);
         chip.setAttribute('aria-label', `${option.nextElementSibling.textContent.trim()} 빼기`);
         chip.addEventListener('click', () => {
           option.checked = false;
@@ -201,23 +203,23 @@
       button.setAttribute('aria-expanded', String(!list.hidden));
     });
     list.addEventListener('change', render);
+    // AI가 추천한 태그로 바꾼다. 받은 순서대로 골라서 첫 번째 색상이 대표색이 된다
+    picker.addEventListener('pick', (event) => {
+      options.forEach((option) => {
+        const tag = event.detail.find(({ id }) => option.value === String(id));
+        option.checked = Boolean(tag);
+        option.dataset.ratio = tag?.colorRatio == null ? '' : Math.round(tag.colorRatio * 100);
+      });
+      picked = event.detail.map(({ id }) => options.find((option) => option.value === String(id))).filter(Boolean);
+      render();
+    });
     render();
   });
 
-  // 문구 직접 등록: 색상·테마를 골랐는지 확인하고, 두 번 전송되지 않게 버튼을 잠근다
+  // 문구 직접 등록: 두 번 전송되지 않게 버튼을 잠근다. 태그를 골랐는지는 태그 선택란(preference.html)에서 먼저 확인한다
   const writeForm = document.querySelector('form[data-write]');
   writeForm?.addEventListener('submit', (event) => {
-    const missing = [...writeForm.querySelectorAll('[data-tag-picker]')]
-      .filter((picker) => !picker.querySelector('.preference__list input:checked'));
-    missing.forEach((picker) => {
-      const error = picker.querySelector('[data-required]');
-      error.textContent = error.dataset.required;
-    });
-    if (missing.length) {
-      event.preventDefault();
-      missing[0].querySelector('.product-tag__head button').focus();
-      return;
-    }
+    if (event.defaultPrevented) return;
     writeForm.querySelector('button[type="submit"]').disabled = true;
   });
   // 뒤로 가기로 돌아오면 잠긴 버튼을 다시 푼다
@@ -233,11 +235,70 @@
   const error = document.getElementById('image-error');
   let url;
 
+  // AI 자동 태깅: 고른 사진을 분석해 색상·테마를 자동으로 고른다. 결과는 회원이 바꿀 수 있다
+  const aiButton = document.querySelector('[data-ai-tag]');
+  const aiMessage = document.querySelector('[data-ai-message]');
+  const aiLabel = aiButton.querySelector('span');
+  const analysisField = writeForm.elements.analysisId;
+  let analysisId;
+  const pickTags = (type, tags) => document.getElementById(`${type.toLowerCase()}-list`).closest('[data-tag-picker]')
+    .dispatchEvent(new CustomEvent('pick', { detail: tags.filter((tag) => tag.type === type) }));
+
+  aiButton.addEventListener('click', async () => {
+    const file = input.files[0];
+    if (!file) {
+      aiMessage.textContent = '문구 사진을 먼저 골라 주세요.';
+      return;
+    }
+
+    const body = new FormData();
+    body.append('image', file);
+    body.append('targetType', aiButton.dataset.targetType);
+    if (analysisId) body.append('analysisId', analysisId);
+
+    let retryAllowed = true;
+    aiButton.disabled = true;
+    aiLabel.textContent = '분석 중…';
+    aiMessage.textContent = '사진을 분석하고 있어요. 최대 1분 30초쯤 걸릴 수 있어요.';
+    try {
+      const response = await fetch(aiButton.dataset.url, {
+        method: 'POST', headers: { Accept: 'application/json', [csrfHeader]: csrfToken }, body,
+      });
+      const result = await response.json().catch(() => ({}));
+      analysisId = result.analysisId || analysisId;
+      retryAllowed = result.retryAllowed ?? true;
+      if (input.files[0] !== file) {
+        aiMessage.textContent = '사진이 바뀌어서 분석 결과를 넣지 않았어요.';
+      } else if (response.ok) {
+        pickTags('COLOR', result.tags);
+        pickTags('THEME', result.tags);
+        analysisField.value = analysisId;
+        aiMessage.textContent = '색상과 테마를 골랐어요. 확인하고 바꿀 수 있어요.';
+      } else {
+        aiMessage.textContent = result.analysisId ? result.message
+          : { 400: '읽을 수 없는 사진이에요. 다른 사진을 골라 주세요.' }[response.status]
+            || ERROR_MESSAGES[response.status] || '태그를 만들지 못했어요. 태그를 직접 골라 주세요.';
+      }
+    } catch {
+      aiMessage.textContent = '인터넷 연결을 확인한 뒤 다시 시도해 주세요.';
+    } finally {
+      aiLabel.textContent = 'AI 자동 태깅';
+      aiButton.disabled = !retryAllowed;
+    }
+  });
+
   input.addEventListener('change', () => {
     URL.revokeObjectURL(url);
     url = undefined;
     error.textContent = '';
     preview.innerHTML = placeholder;
+    // 사진이 바뀌면 전 사진에서 추천한 태그를 지운다
+    if (analysisField.value) {
+      analysisField.value = '';
+      pickTags('COLOR', []);
+      pickTags('THEME', []);
+      aiMessage.textContent = '';
+    }
 
     const file = input.files[0];
     if (!file) return;

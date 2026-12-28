@@ -19,7 +19,7 @@ public record ProductDetailResponseDto(
     ProductCategory category,
     String imageUrl,
     List<ProductColorResponseDto> colors,
-    String themeName,
+    List<String> themeNames,
     Integer userProductId,               // 내 문구함에 없으면 null
     UserProductStatus userProductStatus, // 내 문구함에 없으면 null
     int usageCount,
@@ -29,7 +29,7 @@ public record ProductDetailResponseDto(
 
     // userProduct는 내 문구함에 없으면 null로 넘긴다
     public static ProductDetailResponseDto of(Product product, UserProduct userProduct,
-                                              List<ProductColorResponseDto> colors, String themeName,
+                                              List<ProductColorResponseDto> colors, List<String> themeNames,
                                               List<UsageHistoryResponseDto> usages) {
         boolean registered = userProduct != null;
 
@@ -40,7 +40,7 @@ public record ProductDetailResponseDto(
             product.getCategory(),
             product.getImageUrl(),
             colors,
-            themeName,
+            themeNames,
             registered ? userProduct.getId() : null,
             registered ? userProduct.getStatus() : null,
             registered ? userProduct.getUsageCount() : 0,
@@ -49,7 +49,7 @@ public record ProductDetailResponseDto(
         );
     }
 
-    // 아래 네 값은 API 응답에만 쓴다. 색상은 대표 색상이 맨 앞에 온다
+    // 아래 네 값은 API 응답에만 쓴다. 색상은 대표 색상, 테마는 처음 고른 테마가 맨 앞에 온다
     @JsonProperty("color")
     public String color() {
         return colors.isEmpty() ? null : colors.getFirst().name();
@@ -57,7 +57,7 @@ public record ProductDetailResponseDto(
 
     @JsonProperty("theme")
     public String theme() {
-        return themeName;
+        return themeNames.isEmpty() ? null : themeNames.getFirst();
     }
 
     @JsonProperty("owned")

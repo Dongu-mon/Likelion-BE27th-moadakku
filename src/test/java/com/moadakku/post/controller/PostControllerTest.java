@@ -63,7 +63,7 @@ class PostControllerTest {
     void createPostRedirectsToDetail() throws Exception {
         MockMultipartFile png = new MockMultipartFile("items[0].file", "a.png", "image/png", new byte[]{1});
 
-        mvc.perform(multipart("/posts").file(png).param("content", "봄 다이어리").session(session).with(csrf()))
+        mvc.perform(multipart("/posts").file(png).param("content", "봄 다이어리").param("colorIds", "1").param("themeIds", "1").session(session).with(csrf()))
             .andExpect(status().is3xxRedirection())
             .andExpect(redirectedUrlPattern("/posts/*"));
     }

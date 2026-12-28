@@ -28,6 +28,11 @@
 }
 .message--mine .message__text { background: #dfe7f5; }
 .message__time { flex: none; font-size: 11px; color: var(--ink-soft); }
+/* 상대 메시지 신고: 말풍선에 마우스를 올리거나 키보드로 이동하면 보입니다 */
+.message__report { flex: none; font-size: 11px; color: var(--ink-soft); opacity: 0; transition: opacity .15s; }
+.message:hover .message__report, .message__report:focus { opacity: 1; }
+.message__report:hover { color: var(--err, #d64545); text-decoration: underline; }
+@media (hover: none) { .message__report { opacity: 1; } }
 
 /* ---------- 채팅 목록 ---------- */
 .chat__title { margin: 0 0 20px; font-size: 26px; font-weight: 700; letter-spacing: -0.02em; }

@@ -92,7 +92,8 @@ class BillingSchedulerTest {
         assertThat(subscription.getStatus()).isEqualTo(SubscriptionStatus.ACTIVE);
         assertThat(subscription.getNextPaymentDate()).isEqualTo(LocalDate.of(2001, 3, 31));
         assertThat(historyCount(PaymentStatus.PAID)).isEqualTo(1);
-        assertThat(notices(NotificationTypeCode.SUBSCRIBE)).isEmpty();
+        // setUp에서 구독할 때 보낸 것뿐
+        assertThat(notices(NotificationTypeCode.SUBSCRIBE)).hasSize(1);
     }
 
     @Test

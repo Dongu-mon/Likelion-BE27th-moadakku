@@ -12,9 +12,13 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
-
+import com.moadakku.notification.enums.NotificationTypeCode;
+import com.moadakku.notification.event.NotificationEvent;
+import org.springframework.test.context.event.ApplicationEvents;
+import org.springframework.test.context.event.RecordApplicationEvents;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -22,6 +26,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @SpringBootTest
 @Transactional
+@RecordApplicationEvents
 class SubscriptionServiceTest {
 
     @Autowired
@@ -32,6 +37,9 @@ class SubscriptionServiceTest {
 
     @Autowired
     private EntityManager entityManager;
+
+    @Autowired
+    private ApplicationEvents applicationEvents;
 
     @Test
     @DisplayName("구독을 두 번 준비해도 PENDING 구독은 하나다")
@@ -69,6 +77,22 @@ class SubscriptionServiceTest {
         assertThatThrownBy(() -> subscriptionService.prepareSubscription(user.getId()))
             .isInstanceOf(ResponseStatusException.class);
     }
+
+    @Test
+    @DisplayName("구독이 시작되고 만료될 때 알림을 한 번씩 보낸다")
+    void sendSubscriptionNotifications() {
+        User user = saveUser();
+        Subscription subscription = saveActiveSubscription(user);
+        subscriptionService.cancelSubscription(user.getId());
+
+        LocalDateTime nextDay = LocalDateTime.of(2027, 3, 1, 0, 0);
+        subscriptionService.expireOverdueSubscription(subscription.getId(), nextDay);
+        subscriptionService.expireOverdueSubscription(subscription.getId(), nextDay);   // 다시 실행해도 한 번만
+
+        assertThat(applicationEvents.stream(NotificationEvent.class).map(NotificationEvent::code))
+            .containsExactly(NotificationTypeCode.SUBSCRIBE, NotificationTypeCode.SUBSCRIPTION_EXPIRE);
+    }
+
     @Test
     @DisplayName("해지해도 종료일까지 플러스를 쓰고, 두 번 해지해도 결과가 같다")
     void cancelSubscription() {
@@ -175,6 +199,22 @@ class SubscriptionServiceTest {
         assertThat(prepared.getId()).isEqualTo(subscription.getId());
         assertThat(prepared.getNextPaymentDate()).isEqualTo(LocalDate.of(2027, 6, 10));
         assertThat(prepared.isAutoRenew()).isTrue();
+    }
+    @Test
+    @DisplayName("유예 중에 탈퇴하면 결제를 멈추고 다음 0시에 만료된다")
+    void cancelForWithdrawal() {
+        User user = saveUser();
+        Subscription subscription = saveActiveSubscription(user);
+        subscriptionService.startGracePeriod(subscription.getId());
+        long before = subscriptionService.countSubscribers();
+
+        subscriptionService.cancelForWithdrawal(user.getId());
+        assertThat(subscription.getStatus()).isEqualTo(SubscriptionStatus.CANCEL_SCHEDULED);
+        assertThat(subscription.isAutoRenew()).isFalse();
+
+        subscriptionService.expireOverdueSubscription(subscription.getId(), LocalDateTime.of(2027, 3, 1, 0, 0));
+        assertThat(subscription.getStatus()).isEqualTo(SubscriptionStatus.EXPIRED);
+        assertThat(subscriptionService.countSubscribers()).isEqualTo(before - 1);
     }
 
     // 1월 31일에 결제한 구독 (다음 결제일 2월 28일)

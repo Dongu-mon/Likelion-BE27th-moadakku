@@ -93,7 +93,7 @@ class NotificationViewControllerTest {
     @Test
     void 팔로우는_프로필로_구독은_모꾸_플러스로_이동한다() throws Exception {
         expectTarget(save(me, NotificationTypeCode.FOLLOW, other.getId()), "/profile/" + other.getId());
-        expectTarget(save(me, NotificationTypeCode.SUBSCRIBE, null), "/plus");
+        expectTarget(save(me, NotificationTypeCode.SUBSCRIBE, null), "/plus/manage");
     }
 
     @Test

@@ -6,6 +6,7 @@
     <title>작품 수정 | 모아다꾸</title>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
     <link rel="stylesheet" th:href="@{/css/auth.css}">
+    <link rel="stylesheet" th:href="@{/css/preference.css}">
     <link rel="stylesheet" th:href="@{/css/post-detail.css}">
 </head>
 <body>
@@ -17,19 +18,25 @@
     <form class="edit-card" th:action="@{/posts/{id}/edit(id=${post.id})}" method="post" id="editForm" novalidate>
         <h1 class="edit-card__title">작품 수정</h1>
 
-        <!--/* 사진은 수정할 수 없고, 내용만 고칠 수 있습니다. */-->
+        <!--/* 사진은 수정할 수 없고, 내용과 태그만 고칠 수 있습니다. */-->
         <ul class="edit-card__photos" th:if="${!post.images.isEmpty()}">
             <li th:each="img : ${post.images}">
                 <img th:src="@{${img.imageUrl}}" alt="">
             </li>
         </ul>
-        <p class="edit-card__hint">사진은 수정할 수 없어요. 작품 설명만 고칠 수 있어요.</p>
+        <p class="edit-card__hint">사진은 수정할 수 없어요. 작품 설명과 태그를 고칠 수 있어요.</p>
 
         <label class="edit-card__label" for="content">작품 설명 · 최대 1,000자 <span class="req">*</span></label>
         <textarea class="edit-card__textarea" id="content" name="content" rows="8" maxlength="1000"
                   required th:text="${post.content}"></textarea>
         <p class="edit-card__error" id="editError" role="alert" th:if="${error}" th:text="${error}">내용을 입력해 주세요.</p>
         <p class="edit-card__error" id="editErrorJs" role="alert" hidden>작품 설명을 입력해 주세요.</p>
+
+        <!--/* 태그는 첫 번째 사진에 붙으므로 사진이 있는 작품에만 보입니다. */-->
+        <div class="edit-card__tags" th:if="${!post.images.isEmpty()}">
+            <h2 class="edit-card__label">태그 · 색상과 테마 각각 1개 이상 <span class="req">*</span></h2>
+            <div th:replace="~{fragments/preference :: tags(${options}, ${post.colors.![colorId]}, ${post.themes.![themeId]})}"></div>
+        </div>
 
         <div class="edit-card__buttons">
             <a class="btn btn--light" th:href="@{/posts/{id}(id=${post.id})}">취소</a>
@@ -38,6 +45,7 @@
     </form>
 </main>
 
+<script th:src="@{/js/product.js}"></script>
 <script>
     (function () {
         var form = document.getElementById('editForm');

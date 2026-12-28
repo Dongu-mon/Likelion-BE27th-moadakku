@@ -4,6 +4,7 @@
 .product__title { margin: 0; font-size: 26px; font-weight: 700; letter-spacing: -0.02em; }
 .product__desc { margin: 4px 0 0; color: var(--ink-soft); }
 .product__actions { display: flex; gap: 10px; }
+.product__message { margin: -14px 0 14px; text-align: right; }
 .product__empty { margin: 0; padding: 100px 0; text-align: center; color: var(--ink-soft); }
 
 .product .btn--outline { border-color: var(--line); background: #fff; color: #2f3237; }
@@ -61,18 +62,6 @@ body:not(.recommend) .gnb a[href^="/me/product"]::after, .recommend .gnb a[href^
 .product-panel__status { margin: 8px 0 0; }
 .product-panel__actions { display: flex; justify-content: space-between; margin-top: 20px; }
 .product-panel__buttons { display: flex; gap: 10px; }
-
-.product-tag { padding: 14px 0; border-top: 1px solid var(--line); }
-.product-tag__head { display: flex; align-items: center; gap: 10px; }
-.product-tag__head h2 { margin: 0; font-size: 16px; font-weight: 700; }
-.product-tag__head .msg { margin: 0; }
-.product-tag__head .btn { margin-left: auto; }
-.product-tag__selected { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; color: var(--ink-soft); }
-.product-tag__item {
-  display: inline-flex; align-items: center; gap: 8px; padding: 7px 12px; border: 0;
-  border-radius: var(--radius); background: var(--light); color: var(--ink); font-size: 14px; cursor: pointer;
-}
-.product-tag__item:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 
 .product-badge { flex: none; padding: 3px 8px; border-radius: var(--radius); background: var(--light); color: #2f3237; font-size: 13px; }
 .product-info__name { display: flex; align-items: center; gap: 12px; margin: 18px 0 14px; }

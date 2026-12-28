@@ -269,3 +269,45 @@ button { font-family: inherit; }
 .ratio-summary { display: flex; justify-content: space-between; gap: 12px; margin: 10px 0 20px; font-size: 13px; color: var(--ink-soft); }
 .ratio-summary .is-warn { color: var(--err); font-weight: 600; }
 .btn:disabled { opacity: .5; cursor: not-allowed; }
+
+/* ===== 신고 처리 (SCR-ADMIN-004) ===== */
+.status-chip--report-pending { background: #fff4e0; color: #a5620c; }
+.status-chip--report-hidden,
+.status-chip--report-deleted { background: #fdeeee; color: var(--err); }
+.status-chip--report-rejected { color: var(--ink-soft); }
+.status-chip--target-hidden,
+.status-chip--target-deleted { background: #fdeeee; color: var(--err); }
+
+.page-title__sub { margin-left: 8px; font-size: 18px; font-weight: 600; color: var(--ink-soft); }
+.report-review { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: start; margin-bottom: 20px; }
+.report-review .card, .report-handle { margin-top: 0; }
+.kv { margin: 0 0 12px; }
+.kv div { display: grid; grid-template-columns: 96px 1fr; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line-soft); font-size: 14px; }
+.kv dt { color: var(--ink-soft); font-weight: 600; }
+.kv dd { margin: 0; color: var(--ink); }
+.kv__text { white-space: pre-wrap; word-break: break-word; }
+.report-review__content {
+  margin: 4px 0 16px; padding: 14px 16px; border-radius: 6px; background: var(--light);
+  font-size: 14px; line-height: 1.6; white-space: pre-wrap; word-break: break-word;
+}
+
+.report-actions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 0 0 20px; padding: 0; border: 0; }
+.report-action {
+  display: flex; align-items: flex-start; gap: 10px; padding: 16px; border: 1px solid var(--line);
+  border-radius: 8px; cursor: pointer;
+}
+.report-action:has(input:checked) { border-color: var(--ink); background: var(--light); }
+.report-action:has(input:disabled) { opacity: .5; cursor: not-allowed; }
+.report-action input { margin: 3px 0 0; accent-color: var(--dark); }
+.report-action span { display: flex; flex-direction: column; gap: 4px; }
+.report-action strong { font-size: 15px; }
+.report-action em { font-style: normal; font-size: 13px; color: var(--ink-soft); }
+.textarea {
+  width: 100%; box-sizing: border-box; padding: 10px 12px; border: 1px solid var(--line);
+  border-radius: var(--radius); font: inherit; font-size: 14px; resize: vertical;
+}
+.report-handle .hint { margin: 0 0 12px; }
+
+@media (max-width: 860px) {
+  .report-review, .report-actions { grid-template-columns: 1fr; }
+}
