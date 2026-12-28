@@ -1,6 +1,8 @@
 package com.moadakku.tag.service;
 
 import nu.pattern.OpenCV;
+import org.opencv.core.Core;
+import org.opencv.core.CvType;
 import org.opencv.core.Mat;
 import org.opencv.core.MatOfByte;
 import org.opencv.core.Size;
@@ -19,9 +21,11 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.IntStream;
 
 // 사진의 대표 색상과 비율을 구한다(OpenCV)
-// 초기 상품 데이터를 만든 crawlingData/scripts/features_1_extract_item_colors.py의 opencv 방식과 기준이 같다
+// 초기 상품 데이터를 만든 crawlingData/scripts/features_1_extract_item_colors.py의 opencv 방식에
+// 밝기 맞추기와 연한 색(파스텔) 기준을 더하고, 그늘진 종이도 화이트로 보게 했다
 @Service
 public class ColorAnalysisService {
 
@@ -31,6 +35,11 @@ public class ColorAnalysisService {
     private static final double MIN_RATIO = 0.05;
     private static final double MIN_CHROMATIC_RATIO = 0.15;
     private static final int MAX_COLOR_COUNT = 5;
+    private static final double WHITE_BRIGHTNESS = 245;
+    private static final double MAX_SCALE = 2;
+    private static final double MAX_SHADOW_SCALE = 1.5;
+    private static final int PASTEL_CHROMA = 12;
+    private static final int PASTEL_BLUE_CHROMA = 22;
     private static final Set<String> NEUTRAL_COLORS = Set.of("화이트", "그레이", "블랙");
 
     static {
@@ -38,20 +47,25 @@ public class ColorAnalysisService {
     }
 
     // 색상 이름과 비율(0~1). 첫 번째가 대표 색상이고 나머지는 비율이 큰 순서다
+    // 어둡게 찍은 사진은 밝기를 맞추고, 연한 색(파스텔)도 같은 계열의 색으로 센다
     public Map<String, BigDecimal> analyze(byte[] image) {
         Mat bgr = read(image);
         int width = bgr.cols();
         int height = bgr.rows();
         byte[] lab = convert(bgr, Imgproc.COLOR_BGR2Lab);
-        byte[] hsv = convert(bgr, Imgproc.COLOR_BGR2HSV);
         boolean[] mask = findSubject(lab, width, height);
+        brighten(bgr);
+        byte[] hsv = convert(bgr, Imgproc.COLOR_BGR2HSV);
 
         Map<String, Integer> counts = new HashMap<>();
         int total = 0;
         for (int i = 0; i < mask.length; i++) {
             if (mask[i]) {
-                counts.merge(toColorName(hsv[i * 3] & 0xFF, hsv[i * 3 + 1] & 0xFF, hsv[i * 3 + 2] & 0xFF),
-                    1, Integer::sum);
+                int h = hsv[i * 3] & 0xFF;
+                int s = hsv[i * 3 + 1] & 0xFF;
+                int v = hsv[i * 3 + 2] & 0xFF;
+                String pastel = toPastelName(h, s, v);
+                counts.merge(pastel != null ? pastel : toColorName(h, s, v), 1, Integer::sum);
                 total++;
             }
         }
@@ -75,12 +89,16 @@ public class ColorAnalysisService {
     private byte[] convert(Mat bgr, int code) {
         Mat converted = new Mat();
         Imgproc.cvtColor(bgr, converted, code);
-        byte[] pixels = new byte[converted.cols() * converted.rows() * 3];
-        converted.get(0, 0, pixels);
+        return toBytes(converted);
+    }
+
+    private byte[] toBytes(Mat mat) {
+        byte[] pixels = new byte[mat.cols() * mat.rows() * mat.channels()];
+        mat.get(0, 0, pixels);
         return pixels;
     }
 
-    // 배경을 뺀 부분만 true. 테두리가 한 가지 색이면 그 색을 배경으로 보고, 아니면 가운데 70%만 쓴다
+    // 배경을 뺀 부분만 true. 테두리가 한 가지 색이면 그 색을 배경으로 보고, 아니면 가운데 80%만 쓴다
     private boolean[] findSubject(byte[] lab, int width, int height) {
         List<Integer> border = new ArrayList<>();
         for (int i = 0; i < width * height; i++) {
@@ -109,8 +127,8 @@ public class ColorAnalysisService {
             }
         }
 
-        int marginX = (int) (width * 0.15);
-        int marginY = (int) (height * 0.15);
+        int marginX = (int) (width * 0.1);
+        int marginY = (int) (height * 0.1);
         for (int i = 0; i < mask.length; i++) {
             int x = i % width;
             int y = i / width;
@@ -134,6 +152,46 @@ public class ColorAnalysisService {
         return Math.sqrt(sum);
     }
 
+    // 밝은 쪽 5% 지점(보통 흰 종이나 배경)이 흰색 밝기가 되게 사진 전체를 밝히고, 그늘진 곳은 1.5배까지 더 밝힌다
+    // 회색·검정 문구를 화이트로 바꾸지 않도록 배경까지 포함해서 재고, 모두 합쳐 2배까지만 밝힌다
+    private void brighten(Mat bgr) {
+        Mat brightness = new Mat();
+        Imgproc.cvtColor(bgr, brightness, Imgproc.COLOR_BGR2HSV);
+        Core.extractChannel(brightness, brightness, 2);
+        byte[] values = toBytes(brightness);
+        int[] sorted = IntStream.range(0, values.length).map(i -> values[i] & 0xFF).sorted().toArray();
+        double scale = getScale(sorted[(int) ((sorted.length - 1) * 0.95)], 1, MAX_SCALE);
+
+        // 글씨와 그림 선을 지우고 흐리게 해서 자리마다 종이가 얼마나 밝은지 구한다
+        Mat paper = new Mat();
+        Imgproc.morphologyEx(brightness, paper, Imgproc.MORPH_CLOSE, Mat.ones(25, 25, CvType.CV_8U));
+        Imgproc.GaussianBlur(paper, paper, new Size(0, 0), 20);
+        byte[] paperValues = toBytes(paper);
+
+        byte[] pixels = toBytes(bgr);
+        for (int i = 0; i < pixels.length; i++) {
+            double pixelScale = getScale(paperValues[i / 3] & 0xFF, scale, Math.min(MAX_SCALE, scale * MAX_SHADOW_SCALE));
+            pixels[i] = (byte) Math.min(255, (int) ((pixels[i] & 0xFF) * pixelScale));
+        }
+        bgr.put(0, 0, pixels);
+    }
+
+    private double getScale(int brightness, double min, double max) {
+        return Math.clamp(WHITE_BRIGHTNESS / Math.max(1, brightness), min, max);
+    }
+
+    // toColorName()이 화이트·그레이로 볼 연한 색 중 핑크·퍼플·그린·블루 계열을 찾는다. 아니면 null
+    // 흰 종이도 노란빛이나 푸른빛이 돌기 때문에 노란 계열은 찾지 않고, 블루는 더 진해야 인정한다
+    private String toPastelName(int h, int s, int v) {
+        if (s >= 32 || v < 48) return null;
+        double chroma = s * v / 255.0;      // 가장 큰 RGB 값과 가장 작은 값의 차이
+        if (h >= 9 && h < 36) return null;
+        if (h >= 84 && h < 129) return chroma >= PASTEL_BLUE_CHROMA ? "블루" : null;
+        if (chroma < PASTEL_CHROMA) return null;
+        if (h < 9 || h >= 150) return "핑크";
+        return h < 84 ? "그린" : "퍼플";
+    }
+
     // OpenCV의 HSV 값(H 0~179, S·V 0~255)을 color 테이블의 색상 이름 12개로 바꾼다
     private String toColorName(int h, int s, int v) {
         // 상품 데이터를 만들 때처럼 비슷한 색을 한 칸으로 묶어서 판단한다
@@ -142,9 +200,9 @@ public class ColorAnalysisService {
         v = v / 8 * 8 + 4;
 
         if (v < 50) return "블랙";
-        if (s < 30) return v > 215 ? "화이트" : "그레이";
+        if (s < 30) return v > 175 ? "화이트" : "그레이";
         if (s < 70 && v > 190) {
-            if (h < 8 || h >= 160) return "핑크";
+            if (h < 8 || h >= 150) return "핑크";
             if (h < 25) return "베이지";
             if (h < 35) return "옐로우";
             if (h < 85) return "그린";
