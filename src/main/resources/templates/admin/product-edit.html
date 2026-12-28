@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>상품 정보 수정 | 모아다꾸 관리자</title>
+  <!--/* 수정 PATCH, 삭제 DELETE 요청에 CSRF 토큰을 실어 보내기 위해 사용 (admin-product-edit.js) */-->
+  <meta name="_csrf" th:if="${_csrf}" th:content="${_csrf.token}">
+  <meta name="_csrf_header" th:if="${_csrf}" th:content="${_csrf.headerName}">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+  <link rel="stylesheet" th:href="@{/css/admin.css}">
+</head>
+<body>
+<header th:replace="~{fragments/admin-header :: header('products')}"></header>
+
+<!--/* SCR-ADMIN-003 상품 정보 수정 및 색상·테마 검수 */-->
+<main class="admin-main">
+  <h1 class="page-title">상품 정보 수정</h1>
+  <p class="breadcrumb">상품 정보와 사진을 저장한 뒤 색상과 테마를 검수할 수 있어요.</p>
+
+  <form class="product-form" id="productForm" novalidate
+        th:attr="data-api-url=@{/api/admin/products/{id}(id=${product.productId})}, data-list-url=@{/admin/products}">
+
+    <!--/* 왼쪽: 문구 사진 + 삭제 */-->
+    <section class="card">
+      <h2 class="section-title">문구 사진</h2>
+      <div class="photo-box">
+        <img class="photo-box__img" id="photoPreview" alt="문구 사진"
+             th:src="${product.imageUrl}" th:hidden="${product.imageUrl == null}">
+        <div class="photo-box__empty" id="photoEmpty" th:hidden="${product.imageUrl != null}">
+          <svg viewBox="0 0 24 24" width="44" height="44" fill="none" stroke="currentColor"
+               stroke-width="1.4" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3.5" y="4.5" width="17" height="15" rx="2"/><circle cx="9" cy="10" r="1.5"/><path d="M4 17l5-4 4 3 3-2 4 3"/>
+          </svg>
+          <span>문구 사진</span>
+        </div>
+      </div>
+      <div class="photo-actions">
+        <label class="btn btn--outline" for="image">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor"
+               stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3.5" y="5.5" width="13" height="13" rx="2"/><path d="M6 16l3-3 2 2 2-2 3 3"/><path d="M19 3v6M16 6h6"/>
+          </svg>
+          사진 변경
+        </label>
+        <!--/* 사진은 선택. 고르지 않으면 기존 사진 유지 */-->
+        <input class="visually-hidden" type="file" id="image" name="image"
+               accept="image/jpeg,image/png,image/webp">
+        <span class="hint">JPG, PNG, WEBP · 최대 10MB</span>
+      </div>
+      <p class="field__error" id="imageError" hidden></p>
+
+      <button class="btn btn--danger-outline btn--lg btn--block" type="button" id="deleteOpen">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor"
+             stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/>
+        </svg>
+        상품 삭제
+      </button>
+    </section>
+
+    <!--/* 오른쪽: 상품 정보 + 색상·테마 */-->
+    <section class="card">
+      <div class="field">
+        <label class="field__label field__label--lg" for="name">상품명 <span class="req">*</span></label>
+        <input class="input" type="text" id="name" name="name" maxlength="100" th:value="${product.name}">
+        <p class="field__error" id="nameError" hidden></p>
+      </div>
+      <div class="field">
+        <label class="field__label field__label--lg" for="artistName">작가명 <span class="req">*</span></label>
+        <input class="input" type="text" id="artistName" name="artistName" maxlength="30" th:value="${product.artistName}">
+        <p class="field__error" id="artistNameError" hidden></p>
+      </div>
+      <div class="field">
+        <label class="field__label field__label--lg" for="category">종류 <span class="req">*</span></label>
+        <select class="select select--full" id="category" name="category">
+          <option th:each="c : ${categories}" th:value="${c.name()}" th:text="${c.displayName}"
+                  th:selected="${c == product.category}">씰스티커</option>
+        </select>
+        <p class="field__error" id="categoryError" hidden></p>
+      </div>
+
+      <hr class="divider">
+      <dl class="tag-guide">
+        <div>
+          <dt>색상</dt>
+          <dd class="tag-list">
+            <span th:if="${product.colors.isEmpty()}">검수 전</span>
+            <span class="color-tag" th:each="color : ${product.colors}">
+              <span class="color-dot" th:data-color="${color}" aria-hidden="true"></span>
+              <span th:text="${color}">그린</span>
+            </span>
+          </dd>
+        </div>
+        <div>
+          <dt>테마</dt>
+          <dd class="tag-list">
+            <span th:if="${product.themes.isEmpty()}">검수 전</span>
+            <span class="theme-chip" th:each="theme : ${product.themes}" th:text="${theme}">자연</span>
+          </dd>
+        </div>
+      </dl>
+      <!--/* 등록 문구 검수 화면(색상·테마 수정)은 다음 작업 */-->
+      <a class="btn btn--outline btn--block review-link"
+         th:href="@{/admin/products/{id}/tags(id=${product.productId})}">검수 화면 열기</a>
+
+      <p class="form-error" id="formError" role="alert" hidden></p>
+
+      <div class="form-actions">
+        <a class="btn btn--outline btn--lg" th:href="@{/admin/products}">취소</a>
+        <button class="btn btn--dark btn--lg" type="submit" id="submitButton">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor"
+               stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>
+          저장
+        </button>
+      </div>
+    </section>
+  </form>
+</main>
+
+<!--/* 삭제 확인 */-->
+<dialog class="modal" id="deleteModal" aria-labelledby="deleteTitle">
+  <div class="modal__body">
+    <h2 class="modal__title" id="deleteTitle">상품을 삭제할까요?</h2>
+    <p class="modal__desc">
+      <strong th:text="${product.name}">숲속 친구들</strong> 상품이 목록과 검색에서 사라져요.
+      이미 회원 문구함에 담긴 기록은 그대로 남아요.
+    </p>
+    <p class="modal__error" id="deleteError" role="alert" hidden></p>
+    <div class="modal__actions">
+      <button class="btn btn--outline" type="button" id="deleteCancel">취소</button>
+      <button class="btn btn--danger" type="button" id="deleteConfirm">삭제</button>
+    </div>
+  </div>
+</dialog>
+
+<script th:src="@{/js/admin-product-edit.js}"></script>
+</body>
+</html>
