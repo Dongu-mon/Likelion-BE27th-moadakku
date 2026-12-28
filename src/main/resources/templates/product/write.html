@@ -20,7 +20,8 @@
   <div class="product__top">
     <div>
       <h1 class="product__title">문구 직접 등록</h1>
-      <p class="product__desc">직접 등록한 문구는 내 문구함에서만 보여요.</p>
+      <!--/* 화면 설계서 SCR-BOX-003: 등록 전에 전체 공개임을 알린다 */-->
+      <p class="product__desc">등록한 문구 정보와 사진은 모든 회원에게 공개돼요. 이미 있는 문구는 검색해서 담아 주세요.</p>
     </div>
     <button type="button" class="btn btn--light" data-ai-tag data-target-type="PRODUCT" th:data-url="@{/api/ai/tag-analyses}"><svg th:replace="~{fragments/product :: icon('shuffle')}"></svg><span>AI 자동 태깅</span></button>
   </div>

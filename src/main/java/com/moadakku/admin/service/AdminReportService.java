@@ -9,6 +9,8 @@ import com.moadakku.comment.entity.Comment;
 import com.moadakku.comment.repository.CommentRepository;
 import com.moadakku.post.entity.Post;
 import com.moadakku.post.repository.PostRepository;
+import com.moadakku.product.entity.Product;
+import com.moadakku.product.repository.ProductRepository;
 import com.moadakku.report.entity.Report;
 import com.moadakku.report.enums.ReportAction;
 import com.moadakku.report.enums.ReportStatus;
@@ -38,6 +40,7 @@ public class AdminReportService {
     private final UserRepository userRepository;
     private final EntityManager entityManager;
     private final ChatRepository chatRepository;
+    private final ProductRepository productRepository;
 
     public Page<AdminReportResponse> getReports(ReportTargetType targetType, ReportStatus status, int page, int size) {
         return reportRepository.findForAdmin(targetType, status, PageRequest.of(page, size))
@@ -119,6 +122,11 @@ public class AdminReportService {
                 yield new TargetActions(m.getStatus().name(), m::hide, m::delete,
                     () -> chatRepository.refreshLastMessage(chatId));
             }
+            case PRODUCT -> {
+                // 문구는 회원 문구함에서 쓰고 있을 수 있어 삭제도 숨김으로 처리한다 (FUNC-ADMIN-009)
+                Product product = lock(Product.class, targetId);
+                yield new TargetActions(product.getStatus().name(), product::hide, product::hide, () -> {});
+            }
         };
     }
 
@@ -143,7 +151,17 @@ public class AdminReportService {
                 .map(m -> new AdminReportTarget(true, m.getSender().getNickname(), m.getContent(),
                     m.getStatus().name(), null))   // 관리자는 채팅방에 들어갈 수 없어서 원문만 보여 준다
                 .orElseGet(AdminReportTarget::missing);
+            case PRODUCT -> productRepository.findById(targetId)
+                .map(p -> new AdminReportTarget(true, registerNickname(p.getRegisterId()),
+                    p.getArtistName() == null ? p.getName() : p.getName() + " · " + p.getArtistName(),
+                    p.getStatus().name(), "/products/" + p.getId()))
+                .orElseGet(AdminReportTarget::missing);
         };
+    }
+
+    private String registerNickname(Integer registerId) {
+        return registerId == null ? "관리자 등록" : userRepository.findById(registerId)
+            .map(User::getNickname).orElse("알 수 없음");
     }
 
     private ResponseStatusException notFound() {

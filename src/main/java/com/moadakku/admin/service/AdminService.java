@@ -5,11 +5,15 @@ package com.moadakku.admin.service;
 import com.moadakku.admin.dto.*;
 import com.moadakku.admin.enums.AutoTagTargetType;
 import com.moadakku.color.entity.Color;
+import com.moadakku.post.entity.PostImage;
+import com.moadakku.post.service.PostImageTagService;
 import com.moadakku.post.service.PostService;
 import com.moadakku.product.entity.Product;
 import com.moadakku.product.enums.ProductCategory;
+import com.moadakku.product.enums.ProductSource;
 import com.moadakku.product.service.ProductService;
 import com.moadakku.product.service.ProductTagService;
+import com.moadakku.subscription.service.SubscriptionService;
 import com.moadakku.theme.entity.Theme;
 import com.moadakku.user.entity.User;
 import com.moadakku.user.service.UserService;
@@ -35,12 +39,14 @@ public class AdminService{
     private final PostService postService;
     private final ProductService productService;
     private final ProductTagService productTagService;
+    private final SubscriptionService subscriptionService;
+    private final PostImageTagService postImageTagService;
 
     public AdminDashboardResponse getDashboard() {
         long totalUsers = userService.countUsersExcludingWithdrawn();
         long todaySignups = userService.countSignupsSince(LocalDate.now().atStartOfDay());
         long totalPosts = postService.countPosts();
-        long activeSubscribers = 0; // TODO: 구독 기능 구현 후 연결 (2차)
+        long activeSubscribers = subscriptionService.countSubscribers();
 
         return new AdminDashboardResponse(totalUsers, todaySignups, totalPosts, activeSubscribers);
     }
@@ -86,15 +92,15 @@ public class AdminService{
         return new AdminUserStatusResponse(user.getId(), user.getStatus().name());
     }
 
-    //관리자 상품 조회
-    public Page<AdminProductResponse> getProducts(String keyword, String category, int page, int size) {
+    //관리자 상품 조회. source가 USER면 회원이 등록한 문구만 (등록 문구 검수 탭)
+    public Page<AdminProductResponse> getProducts(String keyword, String category, String source, int page, int size) {
         Pageable pageable = PageRequest.of(
             Math.max(page, 0),
             Math.min(Math.max(size, 1), 100),
             Sort.by(Sort.Order.desc("createdAt"), Sort.Order.desc("id"))   // 최근 등록 순
         );
-        Page<Product> products = productService.searchPublicProducts(
-            normalizeKeyword(keyword), parseCategory(category), pageable);
+        Page<Product> products = productService.searchAdminProducts(
+            normalizeKeyword(keyword), parseCategory(category), parseSource(source), pageable);
 
         // 이 페이지 상품들의 색상/테마를 한 번에 조회 (N+1 방지)
         List<Integer> ids = products.getContent().stream().map(Product::getId).toList();
@@ -105,6 +111,38 @@ public class AdminService{
             p,
             colors.getOrDefault(p.getId(), List.of()),
             themes.getOrDefault(p.getId(), List.of())));
+    }
+
+    // 출처 필터 - 비었거나 잘못된 값이면 null(전체)
+    private ProductSource parseSource(String source) {
+        if (!StringUtils.hasText(source)) {
+            return null;
+        }
+        try {
+            return ProductSource.valueOf(source);
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
+    }
+
+    // 작품 사진 검수 목록. aiOnly면 AI 태그가 남아 있는 사진만
+    public Page<AdminPostImageResponse> getPostImages(boolean aiOnly, int page) {
+        Page<PostImage> images = postImageTagService.getRepresentativeImages(aiOnly, PageRequest.of(Math.max(page, 0), 20));
+        List<Integer> ids = images.getContent().stream().map(PostImage::getId).toList();
+        Map<Integer, List<String>> colors = postImageTagService.getColorNames(ids);
+        Map<Integer, List<String>> themes = postImageTagService.getThemeNames(ids);
+        return images.map(image -> AdminPostImageResponse.from(image,
+            colors.getOrDefault(image.getId(), List.of()),
+            themes.getOrDefault(image.getId(), List.of())));
+    }
+
+    // 작품 사진 검수 화면의 사진 정보
+    public AdminPostImageResponse getPostImage(Integer postImageId) {
+        PostImage image = postImageTagService.getImage(postImageId);
+        List<Integer> ids = List.of(postImageId);
+        return AdminPostImageResponse.from(image,
+            postImageTagService.getColorNames(ids).getOrDefault(postImageId, List.of()),
+            postImageTagService.getThemeNames(ids).getOrDefault(postImageId, List.of()));
     }
 
     // 문구 종류 필터 - 비었거나 잘못된 값이면 null(전체)
@@ -149,8 +187,12 @@ public class AdminService{
     }
 
 
+    // 태그 검수 대상 조회. 문구(PRODUCT)와 작품 사진(POST_IMAGE)
     public AutoTagResponse getAutoTags(AutoTagTargetType targetType, Integer targetId) {
-        requireProductTarget(targetType);
+        if (targetType == AutoTagTargetType.POST_IMAGE) {
+            return new AutoTagResponse(targetType, targetId,
+                postImageTagService.getColorTags(targetId), postImageTagService.getThemeTags(targetId));
+        }
         return new AutoTagResponse(targetType, targetId,
             productTagService.getColorTags(targetId), productTagService.getThemeTags(targetId));
     }
@@ -158,8 +200,11 @@ public class AdminService{
     //태그 검수 결과 업데이트
     public AutoTagResponse updateAutoTags(AutoTagTargetType targetType, Integer targetId,
                                           AutoTagUpdateRequest request) {
-        requireProductTarget(targetType);
-        productTagService.replaceTags(targetId, request.colors(), request.themeIds());
+        if (targetType == AutoTagTargetType.POST_IMAGE) {
+            postImageTagService.replaceTags(targetId, request.colors(), request.themeIds());
+        } else {
+            productTagService.replaceTags(targetId, request.colors(), request.themeIds());
+        }
         return getAutoTags(targetType, targetId);   // 저장된 결과(isAi 포함)를 다시 조회해서 응답
     }
 
@@ -171,12 +216,6 @@ public class AdminService{
         return productTagService.getThemeOptions();
     }
 
-    // 작품 사진(POST_IMAGE)은 image_color·image_theme 엔티티 구현 후 연결
-    private void requireProductTarget(AutoTagTargetType targetType) {
-        if (targetType != AutoTagTargetType.PRODUCT) {
-            throw new ResponseStatusException(HttpStatus.NOT_IMPLEMENTED, "작품 사진 검수는 아직 준비 중이에요.");
-        }
-    }
 
 
 }

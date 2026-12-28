@@ -1,5 +1,7 @@
 package com.moadakku.product.service;
 
+import com.moadakku.user.repository.UserRepository;
+import com.moadakku.user.enums.UserStatus;
 import com.moadakku.color.entity.Color;
 import com.moadakku.color.repository.ColorRepository;
 import com.moadakku.product.dto.*;
@@ -53,6 +55,7 @@ public class ProductService {
     private final ThemeRepository themeRepository;
     private final UsageRecordProductRepository usageRecordProductRepository;
     private final ProductImageStorage productImageStorage;
+    private final UserRepository userRepository;
 
     // 내 문구함 조회. status가 null이면 삭제한 문구를 뺀 전체를 찾는다
     public Page<UserProductItemResponseDto> getUserProducts(Integer userId, UserProductStatus status, String keyword,
@@ -67,7 +70,7 @@ public class ProductService {
         return userProductRepository.countByUserIdAndStatus(userId, status);
     }
 
-    // 전체 문구 검색. 숨긴 문구와 회원이 직접 등록한 문구는 나오지 않는다. 검색어는 비우거나 2자 이상이어야 한다
+    // 전체 문구 검색. 숨긴 문구는 나오지 않는다. 검색어는 비우거나 2자 이상이어야 한다
     // available이 true면 등록 가능한 문구만, userProductStatus가 있으면 내 문구함에서 그 상태인 문구만 찾는다
     public Page<ProductResponseDto> searchProducts(Integer userId, boolean available, UserProductStatus userProductStatus,
                                                    String keyword, ProductCategory category,
@@ -76,11 +79,11 @@ public class ProductService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "검색어는 2자 이상 입력해 주세요.");
         }
         return productRepository.searchProduct(
-            userId, ProductStatus.ACTIVE, ProductSource.USER, available, userProductStatus,
+            userId, ProductStatus.ACTIVE, available, userProductStatus,
             keyword.trim(), category, colorId, themeId, pageable(page, size));
     }
 
-    // 문구 상세 API. 숨긴 문구와 회원이 직접 등록한 문구는 등록한 본인에게도 돌려주지 않는다
+    // 문구 상세 API. 숨긴 문구는 돌려주지 않는다
     public ProductDetailResponseDto getProductInfo(Integer productId, Integer userId) {
         productRepository.findById(productId).filter(Product::isSearchable).orElseThrow(this::productNotFound);
         return getProduct(productId, userId);
@@ -95,7 +98,7 @@ public class ProductService {
             .filter(found -> found.getStatus() != UserProductStatus.DELETED)
             .orElse(null);
 
-        // 숨긴 문구와 회원이 직접 등록한 문구는 내 문구함에 있을 때만 볼 수 있다
+        // 숨긴 문구는 내 문구함에 있을 때만 볼 수 있다
         if (!product.isSearchable() && userProduct == null) {
             throw productNotFound();
         }
@@ -104,7 +107,24 @@ public class ProductService {
             : usageRecordProductRepository.findHistory(userProduct.getId(), Limit.of(USAGE_HISTORY_SIZE));
 
         return ProductDetailResponseDto.of(
-            product, userProduct, getColors(productId), getThemeNames(productId), usages);
+            product, userProduct, getColors(productId), getThemeNames(productId), usages, getRegisterNickname(product),
+            isReportable(product, userId));
+    }
+
+    // 다른 회원이 등록해 공개 중인 문구만 신고할 수 있다 (내가 등록한 문구, 크롤링·관리자 문구는 제외)
+    private boolean isReportable(Product product, Integer userId) {
+        return product.isSearchable() && product.getSource() == ProductSource.USER
+            && product.getRegisterId() != null && !product.getRegisterId().equals(userId);
+    }
+
+    // 회원이 등록한 문구만 등록자를 보여 준다. 탈퇴한 회원이면 닉네임 대신 안내 문구
+    private String getRegisterNickname(Product product) {
+        if (product.getSource() != ProductSource.USER || product.getRegisterId() == null) {
+            return null;
+        }
+        return userRepository.findById(product.getRegisterId())
+            .map(user -> user.getStatus() == UserStatus.WITHDRAWN ? "탈퇴한 회원" : user.getNickname())
+            .orElse("알 수 없음");
     }
 
     // 문구의 색상 ID로 색상 이름을 찾아 합친다. 대표 색상이 먼저 나온다
@@ -145,10 +165,10 @@ public class ProductService {
         return new ResponseStatusException(HttpStatus.NOT_FOUND, "문구를 찾을 수 없습니다.");
     }
 
-    // 관리자 상품 목록. 숨긴 문구와 회원이 직접 등록한 문구는 제외한다
-    public Page<Product> searchPublicProducts(String keyword, ProductCategory category, Pageable pageable) {
-        return productRepository.searchPublicProducts(
-            ProductStatus.ACTIVE, ProductSource.USER, keyword, category, pageable);
+    // 관리자 상품 목록. 숨긴 문구는 제외하고, source가 있으면 그 출처의 문구만 찾는다
+    public Page<Product> searchAdminProducts(String keyword, ProductCategory category, ProductSource source,
+                                             Pageable pageable) {
+        return productRepository.searchAdminProducts(ProductStatus.ACTIVE, source, keyword, category, pageable);
     }
 
     // 상품 번호별 색상 이름 목록
@@ -187,10 +207,10 @@ public class ProductService {
         }
     }
 
-    // 관리자 상세 / 수정은 공개 중인 공용 상품만 가능
+    // 관리자 상세 / 수정은 숨기지 않은 문구만 가능. 회원이 등록한 문구도 관리한다
     public Product getAdminProduct(Integer productId) {
         return productRepository.findById(productId)
-            .filter(p -> p.getStatus() == ProductStatus.ACTIVE && p.getSource() != ProductSource.USER)
+            .filter(p -> p.getStatus() == ProductStatus.ACTIVE)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "상품을 찾을 수 없어요."));
     }
 

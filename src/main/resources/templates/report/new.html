@@ -16,11 +16,13 @@
 
 <!--/* SCR-REPORT-001 신고 접수
      진입: 작품 상세의 작품·댓글 신고, 1:1 채팅의 메시지 신고 → /reports/new?targetType=...&targetId=...
-     API: 대상 종류에 따라 POST /api/posts/{id}/reports, /api/comments/{id}/reports, /api/chat/messages/{id}/reports */-->
+     API: 대상 종류에 따라 POST /api/posts/{id}/reports, /api/comments/{id}/reports, /api/chat/messages/{id}/reports,
+          /api/products/{id}/reports (회원 등록 문구) */-->
 <main class="report"
       th:with="apiUrl=${target.type.name() == 'POST'} ? @{/api/posts/{id}/reports(id=${target.id})}
                      : (${target.type.name() == 'COMMENT'} ? @{/api/comments/{id}/reports(id=${target.id})}
-                     : @{/api/chat/messages/{id}/reports(id=${target.id})}),
+                     : (${target.type.name() == 'PRODUCT'} ? @{/api/products/{id}/reports(id=${target.id})}
+                     : @{/api/chat/messages/{id}/reports(id=${target.id})})),
                mine=${target.ownerId == #authentication.principal.userId}">
     <h1 class="report__title">신고 접수</h1>
 

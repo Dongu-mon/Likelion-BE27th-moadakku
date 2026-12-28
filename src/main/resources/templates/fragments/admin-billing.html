@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!--/* 결제·구독 화면에서 쓰는 상태 이름. 값은 SubscriptionStatus·PaymentStatus 이름(name()) */-->
+<span th:fragment="subStatus(s)" th:switch="${s}" class="status-chip">
+  <th:block th:case="'PENDING'">첫 결제 전</th:block>
+  <th:block th:case="'ACTIVE'">구독 중</th:block>
+  <th:block th:case="'CANCEL_SCHEDULED'">해지 예약</th:block>
+  <th:block th:case="'GRACE'">결제 유예</th:block>
+  <th:block th:case="'EXPIRED'">만료</th:block>
+  <th:block th:case="*" th:text="${s}">-</th:block>
+</span>
+
+<span th:fragment="payStatus(s)" th:switch="${s}" class="status-chip">
+  <th:block th:case="'READY'">결제 대기</th:block>
+  <th:block th:case="'PAID'">결제 완료</th:block>
+  <th:block th:case="'FAILED'">결제 실패</th:block>
+  <th:block th:case="'REFUNDED'">환불</th:block>
+  <th:block th:case="*" th:text="${s}">-</th:block>
+</span>
+
+<!--/* 구독 탭과 결제 탭 */-->
+<div th:fragment="tabs(active)" class="tabs" role="tablist" aria-label="내역 종류">
+  <a class="tab" role="tab" th:classappend="${active == 'subscriptions'} ? 'is-active'"
+     th:aria-selected="${active == 'subscriptions'}" th:href="@{/admin/subscriptions}">구독 내역</a>
+  <a class="tab" role="tab" th:classappend="${active == 'payments'} ? 'is-active'"
+     th:aria-selected="${active == 'payments'}" th:href="@{/admin/payments}">결제 내역</a>
+</div>
+</body>
+</html>

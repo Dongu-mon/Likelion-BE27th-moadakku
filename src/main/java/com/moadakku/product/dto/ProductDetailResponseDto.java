@@ -24,13 +24,16 @@ public record ProductDetailResponseDto(
     UserProductStatus userProductStatus, // 내 문구함에 없으면 null
     int usageCount,
     LocalDate lastUsedDate,              // 아직 안 썼으면 null
-    List<UsageHistoryResponseDto> usages // 최근 사용 이력
+    List<UsageHistoryResponseDto> usages, // 최근 사용 이력
+    String registerNickname,             // 회원이 등록한 문구면 등록한 회원 닉네임, 아니면 null
+    boolean reportable                   // 다른 회원이 등록한 문구라서 신고할 수 있는지
 ) {
 
     // userProduct는 내 문구함에 없으면 null로 넘긴다
     public static ProductDetailResponseDto of(Product product, UserProduct userProduct,
                                               List<ProductColorResponseDto> colors, List<String> themeNames,
-                                              List<UsageHistoryResponseDto> usages) {
+                                              List<UsageHistoryResponseDto> usages, String registerNickname,
+                                              boolean reportable) {
         boolean registered = userProduct != null;
 
         return new ProductDetailResponseDto(
@@ -45,7 +48,9 @@ public record ProductDetailResponseDto(
             registered ? userProduct.getStatus() : null,
             registered ? userProduct.getUsageCount() : 0,
             registered ? userProduct.getLastUsedDate() : null,
-            usages
+            usages,
+            registerNickname,
+            reportable
         );
     }
 

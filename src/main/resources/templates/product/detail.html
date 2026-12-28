@@ -34,6 +34,13 @@
         <span class="product-badge" th:text="${product.category.displayName}">종류</span>
         <span class="product-info__artist" th:if="${product.artistName != null}" th:text="${product.artistName}">작가명</span>
       </div>
+      <!--/* 회원이 등록한 문구는 등록한 회원을 보여 준다 */-->
+      <p class="product-info__register" th:if="${product.registerNickname != null}">
+        <span th:text="|등록자 : ${product.registerNickname}|">등록자 : 회원</span>
+        <!--/* 신고(SCR-REPORT-001): 다른 회원이 등록한 문구일 때만 */-->
+        <a class="product-info__report" th:if="${product.reportable}"
+           th:href="@{/reports/new(targetType='PRODUCT', targetId=${product.productId})}">신고</a>
+      </p>
       <dl class="product-info">
         <div>
           <dt>색상</dt>

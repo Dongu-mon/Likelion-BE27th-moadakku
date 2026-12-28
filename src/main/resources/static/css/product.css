@@ -67,6 +67,8 @@ body:not(.recommend) .gnb a[href^="/me/product"]::after, .recommend .gnb a[href^
 .product-info__name { display: flex; align-items: center; gap: 12px; margin: 18px 0 14px; }
 .product-info__name .product-panel__title, .product-usage__head .product-panel__title { margin: 0; }
 .product-info__artist { margin-left: auto; color: var(--ink-soft); font-size: 13px; }
+.product-info__register { display: flex; gap: 10px; align-items: center; margin: 6px 0 0; color: var(--ink-soft); font-size: 13px; }
+.product-info__report { color: var(--ink-soft); text-decoration: underline; }
 .product-info { display: flex; flex-wrap: wrap; gap: 8px 0; margin: 0; }
 .product-info div { display: flex; flex-wrap: wrap; gap: 6px 14px; }
 .product-info div + div { margin-left: 18px; padding-left: 18px; border-left: 1px solid var(--line); }

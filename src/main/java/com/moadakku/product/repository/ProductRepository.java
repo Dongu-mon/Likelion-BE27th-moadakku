@@ -23,7 +23,6 @@ public interface ProductRepository extends JpaRepository<Product, Integer> {
         FROM Product p
         LEFT JOIN UserProduct up ON up.productId = p.id AND up.userId = :userId
         WHERE p.status = :status
-          AND p.source <> :excludedSource
           AND (:available = FALSE OR up.status IS NULL OR up.status IN (EXHAUSTED, DELETED))
           AND (:userProductStatus IS NULL OR up.status = :userProductStatus)
           AND (LOCATE(:keyword, p.name) > 0
@@ -38,7 +37,6 @@ public interface ProductRepository extends JpaRepository<Product, Integer> {
         """)
     Page<ProductResponseDto> searchProduct(@Param("userId") Integer userId,
                                            @Param("status") ProductStatus status,
-                                           @Param("excludedSource") ProductSource excludedSource,
                                            @Param("available") boolean available,
                                            @Param("userProductStatus") UserProductStatus userProductStatus,
                                            @Param("keyword") String keyword,
@@ -48,22 +46,22 @@ public interface ProductRepository extends JpaRepository<Product, Integer> {
                                            Pageable pageable);
 
 
-    // 관리자 상품 목록: 공용 상품(텐바이텐, 트웬티, 관리자 등록)만 조회.
-    // keyword, category가 null이면 조건에서 빠진다
+    // 관리자 상품 목록: 숨기지 않은 문구를 출처와 상관없이 조회한다
+    // source, keyword, category가 null이면 조건에서 빠진다 (source=USER면 회원 등록 문구만)
     @Query("""
           SELECT p FROM Product p
           WHERE p.status = :status
-            AND p.source <> :excludedSource
+            AND (:source IS NULL OR p.source = :source)
             AND (:keyword IS NULL
                  OR p.name LIKE CONCAT('%', :keyword, '%')
                  OR p.artistName LIKE CONCAT('%', :keyword, '%'))
             AND (:category IS NULL OR p.category = :category)
           """)
-    Page<Product> searchPublicProducts(@Param("status") ProductStatus status,
-                                       @Param("excludedSource") ProductSource excludedSource,
-                                       @Param("keyword") String keyword,
-                                       @Param("category") ProductCategory category,
-                                       Pageable pageable);
+    Page<Product> searchAdminProducts(@Param("status") ProductStatus status,
+                                      @Param("source") ProductSource source,
+                                      @Param("keyword") String keyword,
+                                      @Param("category") ProductCategory category,
+                                      Pageable pageable);
 
     // ACTIVE 상태인 같은 상품명 + 작가명의 상품이 있는지 확인
     boolean existsByNameAndArtistNameAndSourceNotAndStatus(String name, String artistName,

@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>작품 사진 검수 | 모아다꾸 관리자</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+  <link rel="stylesheet" th:href="@{/css/admin.css}">
+</head>
+<body>
+<header th:replace="~{fragments/admin-header :: header('products')}"></header>
+
+<!--/* SCR-ADMIN-002 작품 사진 검수 탭: 작품의 대표 사진(태그가 붙는 사진) 목록 */-->
+<main class="admin-main">
+  <div class="page-head">
+    <div>
+      <h1 class="page-title">상품 및 태그 관리</h1>
+      <p class="breadcrumb">관리자 / 데이터</p>
+    </div>
+  </div>
+
+  <section class="card">
+    <div class="tabs" role="tablist" aria-label="대상 유형">
+      <a class="tab" role="tab" aria-selected="false" th:href="@{/admin/products}">상품 DB</a>
+      <a class="tab" role="tab" aria-selected="false" th:href="@{/admin/products(source='USER')}">등록 문구 검수</a>
+      <a class="tab is-active" role="tab" aria-selected="true" th:href="@{/admin/post-images}">작품 사진 검수</a>
+    </div>
+
+    <!--/* FUNC-ADMIN-012: AI 태깅 여부로 걸러 보기 */-->
+    <form class="search-bar" th:action="@{/admin/post-images}" method="get">
+      <label class="hint">
+        <input type="checkbox" name="aiOnly" value="true" th:checked="${aiOnly}" onchange="this.form.submit()">
+        AI 태그가 있는 사진만
+      </label>
+    </form>
+
+    <table class="table">
+      <thead>
+      <tr>
+        <th>작품 번호</th><th>사진</th><th>작성자</th><th>상태</th><th>색상</th><th>테마</th><th>관리</th>
+      </tr>
+      </thead>
+      <tbody>
+      <tr th:each="img : ${images.content}">
+        <td th:text="|#${img.postId}|">#21</td>
+        <td><img th:src="@{${img.imageUrl}}" alt="작품 대표 사진" width="56" height="56"
+                 style="object-fit: cover; border-radius: 4px;" loading="lazy"></td>
+        <td th:text="${img.authorNickname}">소담</td>
+        <td th:text="${img.postStatus.name() == 'HIDDEN'} ? '숨김' : '공개'">공개</td>
+        <td th:text="${img.colors.isEmpty() ? '-' : #strings.listJoin(img.colors, ' · ')}">초록 · 노랑</td>
+        <td th:text="${img.themes.isEmpty() ? '-' : #strings.listJoin(img.themes, ' · ')}">자연</td>
+        <td>
+          <a class="btn btn--outline btn--sm" th:href="@{/admin/post-images/{id}/tags(id=${img.postImageId})}">태그 검수</a>
+        </td>
+      </tr>
+      <tr th:if="${images.empty}">
+        <td class="table__empty" colspan="7">검수할 작품 사진이 없습니다.</td>
+      </tr>
+      </tbody>
+    </table>
+
+    <nav class="pagination" th:if="${images.totalPages > 1}" aria-label="페이지 이동">
+      <a th:if="${images.hasPrevious()}" th:href="@{/admin/post-images(page=${images.number - 1}, aiOnly=${aiOnly})}">이전</a>
+      <span><span th:text="${images.number + 1}">1</span> / <span th:text="${images.totalPages}">1</span></span>
+      <a th:if="${images.hasNext()}" th:href="@{/admin/post-images(page=${images.number + 1}, aiOnly=${aiOnly})}">다음</a>
+    </nav>
+  </section>
+</main>
+</body>
+</html>

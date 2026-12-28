@@ -30,6 +30,9 @@ public interface ImageThemeRepository extends JpaRepository<ImageTheme, Integer>
               """)
     List<ImageTagNameDto> findThemeNames(@Param("postImageIds") List<Integer> postImageIds);
 
+    // 관리자 검수: 바꾸기 전 출처(AI 여부)를 알기 위해 사진의 테마를 그대로 가져온다
+    List<ImageTheme> findAllByPostImageId(Integer postImageId);
+
     // 전체 교체용. 바로 DELETE 쿼리 실행
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("DELETE FROM ImageTheme it WHERE it.postImageId = :postImageId")

@@ -31,6 +31,9 @@ public interface ImageColorRepository extends JpaRepository<ImageColor, Integer>
               """)
     List<ImageTagNameDto> findColorNames(@Param("postImageIds") List<Integer> postImageIds);
 
+    // 관리자 검수: 바꾸기 전 출처(AI 여부)를 알기 위해 사진의 색상을 그대로 가져온다
+    List<ImageColor> findAllByPostImageId(Integer postImageId);
+
     // 전체 교체용. 바로 DELETE 쿼리 실행
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("DELETE FROM ImageColor ic WHERE ic.postImageId = :postImageId")
