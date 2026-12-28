@@ -14,7 +14,7 @@
 <body class="recommend">
 <!--/* 화면 설계서 SCR-SLEEP-002 잠자는 문구 추천 설정
    setting: 저장된 설정(없으면 30일, 일요일), weekdays: 월요일부터 일요일
-   알림 받기·끄기는 알림 기능(notification_setting)이 만들어지면 연결합니다. */-->
+   setting.notificationEnabled: 주간 추천 알림 수신 여부(notification_setting.is_enabled) */-->
 <div th:replace="~{fragments/header :: header('user')}"></div>
 
 <main class="product sleep">
@@ -44,12 +44,11 @@
       </div>
     </fieldset>
 
-    <fieldset class="preference sleep__notification" disabled title="알림 기능은 준비 중이에요.">
-      <legend>주간 추천 알림</legend>
-      <span class="msg">알림 기능은 준비 중이에요.</span>
+    <fieldset class="preference sleep__notification">
+      <legend class="field__label">주간 추천 알림</legend>
       <div class="preference__list">
-        <label class="preference__item"><input type="radio" name="notificationEnabled" checked><span class="preference__chip">받기</span></label>
-        <label class="preference__item"><input type="radio" name="notificationEnabled"><span class="preference__chip">끄기</span></label>
+        <label class="preference__item"><input type="radio" name="notificationEnabled" value="true" th:checked="${setting.notificationEnabled}"><span class="preference__chip">받기</span></label>
+        <label class="preference__item"><input type="radio" name="notificationEnabled" value="false" th:checked="${!setting.notificationEnabled}"><span class="preference__chip">끄기</span></label>
       </div>
     </fieldset>
 

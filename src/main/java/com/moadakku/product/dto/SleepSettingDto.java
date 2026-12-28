@@ -16,9 +16,12 @@ public record SleepSettingDto(
     Integer inactiveDays,
 
     @NotNull(message = "추천 요일을 골라 주세요.")
-    DayOfWeek weekday
+    DayOfWeek weekday,
+
+    // 주간 추천 알림 수신 여부. 저장할 때 보내지 않으면(null) 지금 설정을 그대로 둔다
+    Boolean notificationEnabled
 ) {
-    public static SleepSettingDto from(SleepSetting sleepSetting) {
-        return new SleepSettingDto(sleepSetting.getInactiveDays(), sleepSetting.getRecoWeekday());
+    public static SleepSettingDto from(SleepSetting sleepSetting, boolean notificationEnabled) {
+        return new SleepSettingDto(sleepSetting.getInactiveDays(), sleepSetting.getRecoWeekday(), notificationEnabled);
     }
 }

@@ -13,92 +13,155 @@
   <script th:src="@{/js/reco.js}" defer></script>
 </head>
 <body class="recommend">
-<!--/* 조합 추천
-   eligibility: 추천 가능 여부(eligible, ownedEligibleCount, remainingCount, isPlus, reason), bases: 기준 문구로 고를 수 있는 문구
-   result: 저장된 추천 결과(없으면 null). 기준 문구 1개와 추천 문구 3개, 추천 이유. 점수는 화면에 내지 않는다 */-->
+<!--/* 조합 추천 (화면 두 가지: 기준 문구 선택 / 오늘의 문구 조합)
+   eligibility: 추천 가능 여부(eligible, ownedEligibleCount, remainingCount, isPlus, reason), plus: 플러스 회원 여부
+   [기준 문구 선택] bases: 고를 수 있는 문구(검색·필터 적용), categories·options: 필터 목록, todaySessionId: 오늘 받은 조합(없으면 null)
+   [오늘의 문구 조합] result: 저장된 추천(기준 1 + 추천 3, 추천 이유). 점수는 화면에 내지 않는다
+   추천 실행·대체 문구·참고 작품은 reco.js가 JSON API를 부른다 */-->
 <div th:replace="~{fragments/header :: header('user')}"></div>
 
-<main class="product reco">
+<!-- ───────── 기준 문구 선택 ───────── -->
+<main class="product reco" th:if="${result == null}">
   <div class="product__top">
     <div>
-      <h1 class="product__title">조합 추천</h1>
-      <p class="product__desc">기준이 될 문구를 고르면, 가진 문구 중에서 함께 쓰기 좋은 3개를 골라 드려요.</p>
+      <h1 class="product__title">기준 문구 선택</h1>
+      <p class="product__desc">함께 쓰고 싶은 보유 문구 한 개를 골라주세요.</p>
     </div>
     <div class="product__actions">
-      <a class="btn btn--outline" th:href="@{/recommend/sleep}"><svg th:replace="~{fragments/product :: icon('calendar')}"></svg>잠자는 문구</a>
+      <a class="btn btn--outline" th:href="@{/recommend/sleep}">
+        <svg class="product-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>잠자는 문구
+      </a>
+      <a class="btn btn--outline" th:href="@{/recommend/sleep-setting}">
+        <svg class="product-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.5-2-3.4-2.3.9a7 7 0 0 0-2-1.2L14.2 3h-4.4l-.4 2.6a7 7 0 0 0-2 1.2l-2.3-.9-2 3.4 2 1.5a7 7 0 0 0 0 2.4l-2 1.5 2 3.4 2.3-.9a7 7 0 0 0 2 1.2l.4 2.6h4.4l.4-2.6a7 7 0 0 0 2-1.2l2.3.9 2-3.4-2-1.5c.1-.4.1-.8.1-1.2z"/></svg>추천 설정
+      </a>
     </div>
   </div>
 
-  <!-- 추천 결과: 기준 1개와 추천 3개를 다른 영역에 보여 준다 -->
-  <section class="reco-result" th:if="${result != null}" aria-labelledby="recoResultTitle">
-    <h2 class="reco-result__title" id="recoResultTitle">이런 조합은 어때요?</h2>
-
-    <div class="product-panel reco-result__panel">
-      <div class="reco-result__base">
-        <h3 class="reco-result__label">기준 문구</h3>
-        <a class="product-card" th:href="@{/products/{id}(id=${result.base.productId})}">
-          <span class="product-photo">
-            <img th:if="${result.base.imageUrl != null}" th:src="@{${result.base.imageUrl}}" alt="" loading="lazy">
-            <span th:unless="${result.base.imageUrl != null}" aria-label="사진 없음"><svg th:replace="~{fragments/product :: icon('image')}"></svg></span>
-            <span class="product-card__status">기준</span>
-          </span>
-          <span class="product-card__meta" th:text="${result.base.artistName != null ? result.base.artistName + ' · ' : ''} + ${result.base.categoryName}">작가명 · 종류</span>
-          <span class="product-card__name" th:text="${result.base.name}">문구명</span>
-        </a>
-      </div>
-
-      <div class="reco-result__picks">
-        <h3 class="reco-result__label">추천 문구</h3>
-        <ul class="reco-result__list">
-          <li th:each="item : ${result.picks}">
-            <a class="product-card" th:href="@{/products/{id}(id=${item.productId})}">
-              <span class="product-photo">
-                <img th:if="${item.imageUrl != null}" th:src="@{${item.imageUrl}}" alt="" loading="lazy">
-                <span th:unless="${item.imageUrl != null}" aria-label="사진 없음"><svg th:replace="~{fragments/product :: icon('image')}"></svg></span>
-              </span>
-              <span class="product-card__meta" th:text="${item.artistName != null ? item.artistName + ' · ' : ''} + ${item.categoryName}">작가명 · 종류</span>
-              <span class="product-card__name" th:text="${item.name}">문구명</span>
-            </a>
-          </li>
-        </ul>
-      </div>
-
-      <ul class="reco-result__reasons">
-        <li th:each="reason : ${result.reasons}" th:text="${reason}">추천 이유</li>
-      </ul>
-
-      <div class="product-panel__actions">
-        <a class="btn btn--dark" th:href="@{/me/product-uses/new}"><svg th:replace="~{fragments/product :: icon('pencil')}"></svg>사용 기록 남기기</a>
-      </div>
+  <!-- 남은 횟수와 추천 버튼 -->
+  <div class="reco-bar">
+    <span class="product-badge reco-bar__badge"
+          th:text="${plus ? '모꾸 플러스 · 무제한' : (eligibility.remainingCount != null ? '무료 · 오늘 ' + eligibility.remainingCount + '회 남음' : '무료 · 횟수 제한 없음')}">무료 · 오늘 1회 남음</span>
+    <div class="reco-bar__actions">
+      <a class="reco-bar__link" th:unless="${plus}" th:href="@{/plus}">모꾸 플러스 보기</a>
+      <button type="button" class="btn btn--dark" id="recoStart" disabled>
+        <svg th:replace="~{fragments/product :: icon('shuffle')}"></svg>조합 추천받기
+      </button>
     </div>
-  </section>
+  </div>
+
+  <!-- 오류 안내 (reco.js가 채운다) -->
+  <p class="reco-message" id="recoMessage" role="alert" hidden></p>
 
   <!-- 추천할 수 없을 때: 보유 문구 부족(현재 9/10개) 또는 오늘 무료 횟수를 다 쓴 경우 -->
-  <p class="product__empty" th:unless="${eligibility.eligible()}" th:text="${eligibility.reason}">조합 추천이 불가능합니다 (현재 9/10개)</p>
+  <div class="product__empty" th:unless="${eligibility.eligible()}">
+    <p th:text="${eligibility.reason}">조합 추천이 불가능합니다 (현재 9/10개)</p>
+    <a class="btn btn--light" th:if="${todaySessionId != null}" th:href="@{/recommend(session=${todaySessionId})}">오늘 받은 조합 보기</a>
+  </div>
 
-  <!-- 기준 문구 고르기: 누르면 추천을 만들고 결과 화면으로 이동 -->
-  <section class="reco-pick" th:if="${eligibility.eligible()}" aria-labelledby="recoPickTitle">
-    <h2 class="reco-pick__title" id="recoPickTitle" th:text="${result == null ? '기준 문구를 골라 주세요' : '다른 문구로 다시 추천받기'}">기준 문구를 골라 주세요</h2>
-    <p class="reco-pick__desc">
-      <span th:text="|보유 중인 문구 ${eligibility.ownedEligibleCount}개 (다이어리/노트는 제외)|">보유 중인 문구 12개</span>
-      <span th:if="${eligibility.remainingCount != null}" th:text="|· 오늘 남은 무료 추천 ${eligibility.remainingCount}회|">· 오늘 남은 무료 추천 1회</span>
-    </p>
-    <!-- 오류 안내 (reco.js가 채운다) -->
-    <p class="reco-message" id="recoMessage" role="alert" hidden></p>
-    <ul class="product__grid reco-pick__grid">
+  <th:block th:if="${eligibility.eligible()}">
+    <form th:replace="~{fragments/product :: filters('/recommend', '문구 검색', '')}"></form>
+
+    <ul class="product__grid reco-pick__grid" th:unless="${bases.empty}">
       <li th:each="item : ${bases}">
-        <!-- 누르면 reco.js가 POST /api/me/recommendations/combinations 를 부르고 결과 화면으로 이동한다 -->
-        <button type="button" class="product-card reco-pick__item" th:attr="data-reco-base=${item.userProductId}"
-                th:classappend="${result != null and item.userProductId == result.base.userProductId} ? 'is-selected'">
+        <!-- 카드를 고르면(라디오) 위의 "조합 추천받기"가 켜진다 -->
+        <label class="product-card reco-pick__item">
+          <input type="radio" name="baseItem" th:value="${item.userProductId}">
           <span class="product-photo">
             <img th:if="${item.imageUrl != null}" th:src="@{${item.imageUrl}}" alt="" loading="lazy">
             <span th:unless="${item.imageUrl != null}" aria-label="사진 없음"><svg th:replace="~{fragments/product :: icon('image')}"></svg></span>
+            <span class="product-card__status" aria-hidden="true">✓ 선택</span>
           </span>
           <span class="product-card__meta" th:text="${item.artistName != null ? item.artistName + ' · ' : ''} + ${item.categoryName}">작가명 · 종류</span>
           <span class="product-card__name" th:text="${item.name}">문구명</span>
-        </button>
+        </label>
       </li>
     </ul>
+    <p class="product__empty" th:if="${bases.empty}">조건에 맞는 문구가 없어요.</p>
+  </th:block>
+</main>
+
+<!-- ───────── 오늘의 문구 조합 ───────── -->
+<main class="product reco" th:if="${result != null}" id="recoResult"
+      th:attr="data-combination-id=${result.combinationId},data-plus=${plus}">
+  <div class="product__top">
+    <div>
+      <h1 class="product__title">오늘의 문구 조합</h1>
+      <p class="product__desc">기준 문구의 색상과 테마를 바탕으로 문구 세 개를 골랐어요.</p>
+    </div>
+    <div class="product__actions">
+      <!-- 문구를 바꾸면 reco.js가 문구 ID 목록 주소로 바꾼다 -->
+      <a class="btn btn--dark" id="recoRecord" th:href="@{/me/product-uses/new(combinationId=${result.combinationId})}">
+        <svg th:replace="~{fragments/product :: icon('pencil')}"></svg>이 조합으로 기록
+      </a>
+    </div>
+  </div>
+
+  <ul class="reco-combo">
+    <li class="reco-combo__item" th:attr="data-item-id=${result.base.userProductId}">
+      <a class="product-card" th:href="@{/products/{id}(id=${result.base.productId})}">
+        <span class="product-photo">
+          <img th:if="${result.base.imageUrl != null}" th:src="@{${result.base.imageUrl}}" alt="" loading="lazy">
+          <span th:unless="${result.base.imageUrl != null}" aria-label="사진 없음"><svg th:replace="~{fragments/product :: icon('image')}"></svg></span>
+          <span class="reco-combo__label">기준 문구</span>
+        </span>
+      </a>
+      <div class="reco-combo__row">
+        <a class="reco-combo__name" th:href="@{/products/{id}(id=${result.base.productId})}" th:text="${result.base.name}">문구명</a>
+        <svg class="reco-combo__pin" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="기준 문구는 바꿀 수 없어요"><path d="M9 4h6l-1 6 3 3H7l3-3zM12 13v7"/></svg>
+      </div>
+      <span class="reco-combo__cat" th:text="${result.base.categoryName}">종류</span>
+    </li>
+
+    <li class="reco-combo__item" th:each="item, stat : ${result.picks}" th:attr="data-item-id=${item.userProductId}" data-pick>
+      <a class="product-card" th:href="@{/products/{id}(id=${item.productId})}">
+        <span class="product-photo">
+          <img th:if="${item.imageUrl != null}" th:src="@{${item.imageUrl}}" alt="" loading="lazy">
+          <span th:unless="${item.imageUrl != null}" aria-label="사진 없음"><svg th:replace="~{fragments/product :: icon('image')}"></svg></span>
+          <span class="reco-combo__label" th:text="|추천 ${stat.count}|">추천 1</span>
+        </span>
+      </a>
+      <div class="reco-combo__row">
+        <a class="reco-combo__name" th:href="@{/products/{id}(id=${item.productId})}" th:text="${item.name}">문구명</a>
+        <!-- 대체 문구 추천은 플러스 회원 기능 -->
+        <button type="button" class="btn btn--outline btn--sm reco-combo__swap" data-reco-swap th:if="${plus}">
+          <svg class="product-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 0 1 14-5.3L20 9M20 4v5h-5M20 12a8 8 0 0 1-14 5.3L4 15M4 20v-5h5"/></svg>교체
+        </button>
+      </div>
+      <span class="reco-combo__cat" th:text="${item.categoryName}">종류</span>
+    </li>
+  </ul>
+  <p class="reco-note" th:unless="${plus}">
+    문구 교체는 모꾸 플러스 전용 기능입니다. <a th:href="@{/plus}">모꾸 플러스 보기</a>
+  </p>
+
+  <p class="reco-message" id="recoMessage" role="alert" hidden></p>
+
+  <!-- 교체할 문구를 고르면 같은 종류의 대체 후보를 보여 준다 -->
+  <section class="product-panel reco-swap" id="recoSwap" hidden aria-live="polite">
+    <div class="reco-swap__head">
+      <h2 class="reco-swap__title" id="recoSwapTitle">대체 문구</h2>
+      <button type="button" class="btn btn--outline btn--sm" id="recoSwapClose">닫기</button>
+    </div>
+    <p class="reco-swap__reason" id="recoSwapReason"></p>
+    <ul class="reco-swap__list" id="recoSwapList"></ul>
+  </section>
+
+  <details class="reco-why" th:if="${!result.reasons.empty}">
+    <summary>추천 이유 보기</summary>
+    <ul>
+      <li th:each="reason : ${result.reasons}" th:text="${reason}">추천 이유</li>
+    </ul>
+  </details>
+
+  <!-- 참고 작품 추천 (플러스) -->
+  <section class="reco-refs" id="recoRefs">
+    <div class="reco-refs__head">
+      <h2 class="reco-refs__title">이 조합과 어울리는 작품</h2>
+      <a class="product-badge" th:href="@{/plus}">모꾸 플러스</a>
+    </div>
+    <p class="reco-note" id="recoRefsMessage" th:unless="${plus}">참고 작품 추천은 모꾸 플러스 전용 기능입니다.</p>
+    <p class="reco-note" id="recoRefsMessage" th:if="${plus}" hidden></p>
+    <ul class="reco-refs__list" id="recoRefsList"></ul>
   </section>
 </main>
 </body>

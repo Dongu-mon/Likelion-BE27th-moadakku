@@ -15,6 +15,9 @@ public record UsageRecordRequestDto(
     LocalDate usedDate,
 
     @NotEmpty(message = "사용한 문구를 1개 이상 골라 주세요.")
-    List<@NotNull Integer> itemIds
+    List<@NotNull Integer> itemIds,
+
+    // 추천 조합을 불러와 만든 기록이면 조합 ID, 아니면 null
+    Integer combinationId
 ) {
 }

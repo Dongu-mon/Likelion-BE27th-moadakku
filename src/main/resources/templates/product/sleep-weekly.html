@@ -26,7 +26,9 @@
     </div>
   </div>
 
-  <ul class="sleep-weekly__list" th:unless="${cards.empty}">
+  <p class="product__empty" th:if="${locked}">주간 잠자는 문구 추천은 모꾸 플러스 회원이 쓸 수 있어요.</p>
+
+  <ul class="sleep-weekly__list" th:unless="${locked or cards.empty}">
     <li class="sleep-weekly__item" th:each="card : ${cards}" th:with="item=${card.item}">
       <a class="product-card" th:href="@{/products/{id}(id=${item.productId})}">
         <span class="product-photo">
@@ -51,9 +53,11 @@
     </li>
   </ul>
 
-  <p class="sleep-weekly__more" th:if="${moreCount > 0}" th:text="|이 밖에도 ${moreCount}개의 문구가 잠자고 있어요.|">이 밖에도 2개의 문구가 잠자고 있어요.</p>
+  <p class="sleep-weekly__more" th:if="${!locked and moreCount > 0}" th:text="|이 밖에도 ${moreCount}개의 문구가 잠자고 있어요.|">이 밖에도 2개의 문구가 잠자고 있어요.</p>
 
-  <p class="product__empty" th:if="${cards.empty}">오래 잠든 문구가 없어요.<br>보유 중인 문구를 최근에 썼거나, 아직 기준 기간이 지나지 않았어요.</p>
+  <!-- 잠든 문구는 있는데 아직 이번 주 추천이 만들어지기 전 -->
+  <p class="product__empty" th:if="${!locked and cards.empty and moreCount > 0}" th:text="|이번 주 추천은 ${weekdayLabel} 오전 9시에 만들어져요.|">이번 주 추천은 일요일 오전 9시에 만들어져요.</p>
+  <p class="product__empty" th:if="${!locked and cards.empty and moreCount == 0}">오래 잠든 문구가 없어요.<br>보유 중인 문구를 최근에 썼거나, 아직 기준 기간이 지나지 않았어요.</p>
 </main>
 </body>
 </html>

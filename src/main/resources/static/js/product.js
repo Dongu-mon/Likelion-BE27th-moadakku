@@ -68,6 +68,35 @@
     };
 
     usageForm.addEventListener('change', renderCount);
+
+    // 추천 조합 불러오기: 조합의 문구 4개(기준 1 + 추천 3)를 고른 상태로 바꾸고 조합 ID를 붙인다
+    const comboField = usageForm.elements.combinationId;
+    const loadButton = usageForm.querySelector('[data-reco-load]');
+    let comboIds = comboField?.value ? ((loadButton?.dataset.itemIds || '').split(',').filter(Boolean)) : [];
+    loadButton?.addEventListener('click', () => {
+      const ids = (loadButton.dataset.itemIds || '').split(',').filter(Boolean);
+      const boxes = [...usageForm.querySelectorAll('[name="itemIds"]')];
+      const available = boxes.filter((box) => ids.includes(box.value));
+      message.textContent = '';
+      if (available.length === 0) {
+        message.textContent = '불러올 수 있는 문구가 없어요. 이미 보유 중이 아닐 수 있어요.';
+        return;
+      }
+      boxes.forEach((box) => { box.checked = ids.includes(box.value); });
+      comboField.value = loadButton.dataset.combinationId || '';
+      comboIds = ids;
+      if (available.length < ids.length) {
+        message.textContent = '조합의 일부 문구는 더 이상 보유 중이 아니라 제외했어요.';
+      }
+      renderCount();
+    });
+    // 불러온 뒤에 문구를 직접 바꾸면 추천 조합 기록으로 남기지 않는다
+    usageForm.addEventListener('change', (event) => {
+      if (event.target.name !== 'itemIds' || !comboField?.value) return;
+      const checked = checkedItems().map((box) => box.value);
+      const same = checked.length === comboIds.length && checked.every((id) => comboIds.includes(id));
+      if (!same) comboField.value = '';
+    });
     // 뒤로 가기로 돌아오면 브라우저가 선택을 되살리므로 다시 센다
     window.addEventListener('pageshow', renderCount);
 
@@ -79,6 +108,7 @@
         const response = await send(usageForm.dataset.url, 'POST', {
           usedDate: usageForm.elements.usedDate.value,
           itemIds: checkedItems().map((item) => Number(item.value)),
+          combinationId: comboField?.value ? Number(comboField.value) : null,
         });
         if (response.ok) {
           location.href = usageForm.dataset.next;
@@ -107,6 +137,7 @@
       const response = await send(sleepForm.dataset.url, 'PUT', {
         inactiveDays: Number(sleepForm.elements.inactiveDays.value),
         weekday: sleepForm.elements.weekday.value,
+        notificationEnabled: sleepForm.elements.notificationEnabled.value === 'true',
       });
       if (response.ok) message.textContent = '설정을 저장했어요.';
       else if (response.status === 400) message.textContent = '미사용 기간은 7~180일로 입력해 주세요.';

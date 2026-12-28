@@ -14,3 +14,5 @@
 }
 .sleep-weekly__sub { margin-top: 8px; }
 .sleep-weekly__sub--first { margin-top: 0; }
+
+.sleep-weekly__empty { margin: 0.5rem 0; font-size: 0.85rem; color: #888; line-height: 1.4; }
