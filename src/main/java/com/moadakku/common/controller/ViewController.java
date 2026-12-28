@@ -38,11 +38,6 @@ public class ViewController {
     }
 
 
-    @GetMapping("/plus")
-    public String plus(Model model) {
-        return comingSoon(model, "모꾸 플러스");
-    }
-
     private String comingSoon(Model model, String menuName) {
         model.addAttribute("menuName", menuName);
         return "coming-soon";
