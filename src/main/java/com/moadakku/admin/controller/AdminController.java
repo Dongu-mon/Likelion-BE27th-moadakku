@@ -3,6 +3,9 @@ package com.moadakku.admin.controller;
 
 import com.moadakku.admin.service.AdminService;
 import com.moadakku.product.enums.ProductCategory;
+import com.moadakku.report.enums.ReportStatus;
+import com.moadakku.report.enums.ReportTargetType;
+import com.moadakku.admin.service.AdminReportService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -16,6 +19,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 @RequiredArgsConstructor
 public class AdminController {
     private final AdminService adminService;
+    private final AdminReportService adminReportService;
 
     @GetMapping
     public String getDashboard(Model model) {
@@ -73,6 +77,30 @@ public class AdminController {
         model.addAttribute("themes", adminService.getThemeOptions());
         return "admin/product-tags";
     }
+
+    //관리자 신고 처리 목록
+    @GetMapping("/reports")
+    public String getReports(@RequestParam(required = false) ReportTargetType targetType,
+                             @RequestParam(defaultValue = "PENDING") String status,
+                             @RequestParam(defaultValue = "0") int page,
+                             @RequestParam(defaultValue = "20") int size,
+                             Model model) {
+        ReportStatus statusFilter = "ALL".equals(status) ? null : ReportStatus.valueOf(status);
+        model.addAttribute("reports", adminReportService.getReports(targetType, statusFilter, page, size));
+        model.addAttribute("targetType", targetType);
+        model.addAttribute("status", status);
+        model.addAttribute("targetTypes", ReportTargetType.values());
+        model.addAttribute("statuses", ReportStatus.values());
+        return "admin/reports";
+    }
+
+    // 신고 검토, 처리
+    @GetMapping("/reports/{reportId}")
+    public String reportDetail(@PathVariable Integer reportId, Model model) {
+        model.addAttribute("detail", adminReportService.getReport(reportId));
+        return "admin/report-detail";
+    }
+
 
 
 }

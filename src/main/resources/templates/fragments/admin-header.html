@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ko" xmlns:th="http://www.thymeleaf.org">
 <body>
-<!--/* active: 'dashboard' | 'users' | 'products' → 해당 메뉴에 밑줄 */-->
+<!--/* active: 'dashboard' | 'users' | 'products' | 'reports' → 해당 메뉴에 밑줄 */-->
 <header th:fragment="header(active)" class="site-header">
   <div class="site-header__inner">
     <a class="logo" th:href="@{/admin}" aria-label="관리자 홈">
@@ -17,6 +17,7 @@
       <a th:href="@{/admin}" th:classappend="${active == 'dashboard'} ? 'is-active'">대시보드</a>
       <a th:href="@{/admin/users}" th:classappend="${active == 'users'} ? 'is-active'">회원 관리</a>
       <a th:href="@{/admin/products}" th:classappend="${active == 'products'} ? 'is-active'">상품·태그</a>
+      <a th:href="@{/admin/reports}" th:classappend="${active == 'reports'} ? 'is-active'">신고 처리</a>
     </nav>
 
     <div class="site-header__right">
