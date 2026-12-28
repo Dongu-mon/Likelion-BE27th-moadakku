@@ -8,10 +8,12 @@ import com.moadakku.reco.dto.RecoAlternativesResponseDto;
 import com.moadakku.reco.dto.RecoCombinationRequestDto;
 import com.moadakku.reco.dto.RecoCombinationResponseDto;
 import com.moadakku.reco.dto.RecoEligibilityDto;
+import com.moadakku.reco.dto.RecoReferencePostsResponseDto;
 import com.moadakku.reco.dto.RecoResultDto;
 import com.moadakku.reco.dto.WeeklySleepCardDto;
 import com.moadakku.reco.service.RecoPolicy;
 import com.moadakku.reco.service.RecoService;
+import com.moadakku.reco.service.ReferencePostService;
 import com.moadakku.reco.service.SleepWeeklyService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -50,6 +52,7 @@ public class RecoApiController {
     private final RecoService recoService;
     private final SleepWeeklyService sleepWeeklyService;
     private final RecoPolicy recoPolicy;
+    private final ReferencePostService referencePostService;
 
     // 회원별 잠금: 같은 회원의 추천 요청을 한 번에 하나씩 처리한다 (서버가 1대일 때)
     private final Map<Integer, Object> userLocks = new ConcurrentHashMap<>();
@@ -101,6 +104,13 @@ public class RecoApiController {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "replaceItemId를 보내 주세요.");
         }
         return ResponseEntity.ok(recoService.getAlternatives(user.getUserId(), combinationId, request.replaceItemId()));
+    }
+
+    // 참고 작품 추천 (플러스): 조합의 색상·테마와 비슷한 작품을 최대 6개 돌려준다. 결과는 저장하지 않는다
+    @PostMapping("/combinations/{combinationId}/reference-posts")
+    public ResponseEntity<RecoReferencePostsResponseDto> referencePosts(@AuthenticationPrincipal UserPrincipal user,
+                                                                        @PathVariable Integer combinationId) {
+        return ResponseEntity.ok(referencePostService.getReferencePosts(user.getUserId(), combinationId));
     }
 
     // week를 안 보내면 이번 주(추천 요일 기준), 보내면 그 주에 저장된 결과만 읽는다 (예: 2026-W51)

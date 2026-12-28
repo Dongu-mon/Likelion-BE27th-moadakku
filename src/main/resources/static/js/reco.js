@@ -191,7 +191,7 @@
           link.href = `/posts/${p.postId}`;
           link.append(photo(p.imageUrl));
           const caption = el('span', 'reco-refs__caption');
-          caption.append(el('span', null, p.reasonSummary || (p.tags || []).join(' · ')));
+          caption.append(el('span', null, p.caption || p.reasonSummary || (p.tags || []).join(' · ')));
           if (p.likeCount !== undefined && p.likeCount !== null) caption.append(el('span', 'reco-refs__likes', `♡ ${p.likeCount}`));
           link.append(caption);
           li.append(link);
