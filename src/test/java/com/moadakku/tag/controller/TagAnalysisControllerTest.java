@@ -31,11 +31,13 @@ import javax.imageio.ImageIO;
 import java.awt.Color;
 import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
+import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Base64;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -43,6 +45,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.closeTo;
 import static org.hamcrest.Matchers.containsString;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
@@ -66,6 +69,7 @@ class TagAnalysisControllerTest {
     private static final HttpServer OLLAMA = startOllama();
     private static final AtomicInteger requestCount = new AtomicInteger();
     private static volatile String answer;
+    private static volatile String areaAnswer;
     private static volatile long delayMillis;
     private static volatile int failCount;
     private static volatile JsonNode lastRequest;
@@ -90,6 +94,7 @@ class TagAnalysisControllerTest {
     @BeforeEach
     void setUp() throws Exception {
         answer = "{\"motifs\": [\"고양이\"], \"themes\": [\"귀여운\"]}";
+        areaAnswer = "";
         delayMillis = 0;
         failCount = 0;
         requestCount.set(0);
@@ -137,6 +142,38 @@ class TagAnalysisControllerTest {
             .andExpect(jsonPath("$.tags.length()").value(4))
             .andExpect(jsonPath("$.tags[1].label").value("빈티지"))
             .andExpect(jsonPath("$.tags[3].label").value("감성"));
+    }
+
+    @Test
+    @DisplayName("기울어진 다이어리의 범위를 찾아 그 안의 색상만 세고, 테마도 그 범위만 보고 고른다")
+    void analyzeDiaryArea() throws Exception {
+        // 초록·노랑 배경 위에 20도 기울어진 파란 다이어리
+        areaAnswer = "```json [{\"box_2d\": [220, 180, 500, 820], \"label\": \"diary\"}, {\"box_2d\": [500, 180, 780, 820]}] ```";
+        String body = request(tiltedDiary(), "POST", null)
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.tags.length()").value(2))
+            .andExpect(jsonPath("$.tags[0].label").value("블루"))
+            .andReturn().getResponse().getContentAsString();
+        assertThat(JSON.readTree(body).path("tags").path(0).path("colorRatio").asDouble()).isGreaterThan(0.9);     // 테두리 1~2칸은 섞일 수 있다
+
+        String sent = lastRequest.path("messages").path(0).path("images").path(0).asString();
+        BufferedImage themeImage = ImageIO.read(new ByteArrayInputStream(Base64.getDecoder().decode(sent)));
+        assertThat(themeImage.getWidth()).isBetween(180, 205);
+        assertThat(themeImage.getHeight()).isBetween(155, 180);
+        assertThat(new Color(themeImage.getRGB(2, 2)).getRed()).isGreaterThan(240);     // 범위 밖은 흰색
+    }
+
+    @Test
+    @DisplayName("범위를 찾지 못하면 사진 전체로 테마를 고르고, 색상은 가운데 80%를 센다")
+    void analyzeWithoutArea() throws Exception {
+        for (String area : List.of("[]", "[0, 1000, 1000, 500]", "[0, 0, 100, 100]", "[0, 0, 1000, 1000]",
+            "[300, 50, 700, 450]")) {
+            areaAnswer = "[{\"box_2d\": " + area + "}]";
+            request(png(Color.RED, Color.BLUE), "POST", null)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.tags[0].colorRatio").value(closeTo(0.5, 0.01)))
+                .andExpect(jsonPath("$.tags[1].colorRatio").value(closeTo(0.5, 0.01)));
+        }
     }
 
     @Test
@@ -423,17 +460,38 @@ class TagAnalysisControllerTest {
         return output.toByteArray();
     }
 
+    private static byte[] tiltedDiary() throws IOException {
+        BufferedImage image = new BufferedImage(300, 300, BufferedImage.TYPE_INT_RGB);
+        Graphics2D graphics = image.createGraphics();
+        graphics.setColor(Color.GREEN);
+        graphics.fillRect(0, 0, 150, 300);
+        graphics.setColor(Color.YELLOW);
+        graphics.fillRect(150, 0, 150, 300);
+        graphics.rotate(Math.toRadians(20), 150, 150);
+        graphics.setColor(Color.BLUE);
+        graphics.fillRect(70, 90, 160, 120);
+        graphics.dispose();
+        ByteArrayOutputStream output = new ByteArrayOutputStream();
+        ImageIO.write(image, "png", output);
+        return output.toByteArray();
+    }
+
     private static HttpServer startOllama() {
         try {
             HttpServer server = HttpServer.create(new InetSocketAddress("localhost", 0), 0);
             server.setExecutor(Executors.newCachedThreadPool());
             server.createContext("/api/chat", exchange -> {
-                String content = requestCount.incrementAndGet() <= failCount ? "JSON이 아닌 답" : answer;
-                lastRequest = JSON.readTree(exchange.getRequestBody().readAllBytes());
-                try {
-                    Thread.sleep(delayMillis);
-                } catch (InterruptedException exception) {
-                    Thread.currentThread().interrupt();
+                JsonNode request = JSON.readTree(exchange.getRequestBody().readAllBytes());
+                String content = areaAnswer;
+                // 답의 형식(format)을 정해서 보내면 테마, 아니면 영역을 묻는 요청이다
+                if (request.has("format")) {
+                    content = requestCount.incrementAndGet() <= failCount ? "JSON이 아닌 답" : answer;
+                    lastRequest = request;
+                    try {
+                        Thread.sleep(delayMillis);
+                    } catch (InterruptedException exception) {
+                        Thread.currentThread().interrupt();
+                    }
                 }
                 byte[] body = JSON.writeValueAsBytes(Map.of(
                     "model", "gemma4:e4b", "created_at", "2026-12-27T00:00:00Z", "done", true,

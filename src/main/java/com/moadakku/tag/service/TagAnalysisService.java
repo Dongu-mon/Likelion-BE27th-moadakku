@@ -8,6 +8,7 @@ import com.moadakku.tag.enums.TagType;
 import jakarta.servlet.http.HttpSession;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.opencv.core.Point;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
@@ -32,14 +33,14 @@ public class TagAnalysisService {
 
     private final TagService tagService;
     private final ColorAnalysisService colorAnalysisService;
+    private final AreaAnalysisService areaAnalysisService;
     private final ThemeAnalysisService themeAnalysisService;
 
     // 처음 요청하면 analysisId 없이, 다시 분석할 때는 앞에서 받은 analysisId를 함께 보낸다
     public ResponseEntity<TagAnalysisResponseDto> analyze(byte[] image, TagTargetType targetType,
                                                           String analysisId, HttpSession session) {
         // 읽을 수 없는 사진은 시도 횟수를 쓰지 않고 400으로 끝낸다
-        Map<String, BigDecimal> colors = colorAnalysisService.analyze(image);
-        log.info("사진 색상 분석 {}", colors);
+        boolean plainBackground = colorAnalysisService.hasPlainBackground(image);
 
         String id = analysisId == null ? UUID.randomUUID().toString() : analysisId;
         int attemptCount = countAttempt(id, analysisId == null, session);
@@ -48,11 +49,17 @@ public class TagAnalysisService {
                 id, List.of(), MAX_ATTEMPT_COUNT, false, "AI 태깅은 3번까지 할 수 있어요. 태그를 직접 골라 주세요."));
         }
 
+        // 책상이나 이불을 빼고 다이어리나 문구만 분석한다. 배경이 한 가지 색이면 범위를 찾지 않고 배경색만 뺀다
+        List<Point> area = plainBackground ? null : areaAnalysisService.analyze(image, targetType);
+        Map<String, BigDecimal> colors = colorAnalysisService.analyze(image, area);
+        byte[] themeImage = area == null ? image : areaAnalysisService.crop(image, area);
+        log.info("사진 색상 분석 {}", colors);
+
         // 실패하면 남은 횟수만큼 자동으로 다시 시도한다
         while (attemptCount <= MAX_ATTEMPT_COUNT) {
             try {
                 List<TagResponseDto> tags = new ArrayList<>(toColorTags(colors));
-                tags.addAll(findThemeTags(image, targetType));
+                tags.addAll(findThemeTags(themeImage, targetType));
                 session.setAttribute(TAGS_SESSION_KEY + id, tags);
                 return ResponseEntity.ok(new TagAnalysisResponseDto(
                     id, tags, attemptCount, attemptCount < MAX_ATTEMPT_COUNT, null));

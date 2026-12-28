@@ -65,7 +65,7 @@ public class ThemeAnalysisService {
                 .format(toFormat(themes, maxCount)))
             .user(user -> user
                 .text(prompt)
-                .media(MimeTypeUtils.IMAGE_JPEG, new ByteArrayResource(toJpeg(image))))
+                .media(MimeTypeUtils.IMAGE_JPEG, new ByteArrayResource(toJpeg(image, MAX_SIDE))))
             .call()
             .content();
         log.info("AI 테마 분석 {}ms\n[질문]\n{}[답] {}", System.currentTimeMillis() - startedAt, prompt, answer);
@@ -114,10 +114,10 @@ public class ThemeAnalysisService {
         return Map.of("type", "object", "properties", properties, "required", List.of("motifs", "themes"));
     }
 
-    // 큰 사진은 분석이 오래 걸리므로 긴 변을 768px로 줄여 JPEG로 보낸다
-    private byte[] toJpeg(byte[] image) {
+    // 큰 사진은 분석이 오래 걸리므로 긴 변을 줄여 JPEG로 보낸다
+    static byte[] toJpeg(byte[] image, int maxSide) {
         Mat bgr = Imgcodecs.imdecode(new MatOfByte(image), Imgcodecs.IMREAD_COLOR);
-        double scale = (double) MAX_SIDE / Math.max(bgr.cols(), bgr.rows());
+        double scale = (double) maxSide / Math.max(bgr.cols(), bgr.rows());
         if (scale < 1) {
             Size size = new Size(Math.max(1, Math.round(bgr.cols() * scale)), Math.max(1, Math.round(bgr.rows() * scale)));
             Imgproc.resize(bgr, bgr, size, 0, 0, Imgproc.INTER_AREA);

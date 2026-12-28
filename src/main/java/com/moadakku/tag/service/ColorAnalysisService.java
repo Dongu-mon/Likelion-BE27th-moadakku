@@ -5,6 +5,8 @@ import org.opencv.core.Core;
 import org.opencv.core.CvType;
 import org.opencv.core.Mat;
 import org.opencv.core.MatOfByte;
+import org.opencv.core.Point;
+import org.opencv.core.Scalar;
 import org.opencv.core.Size;
 import org.opencv.imgcodecs.Imgcodecs;
 import org.opencv.imgproc.Imgproc;
@@ -40,6 +42,8 @@ public class ColorAnalysisService {
     private static final double MAX_SHADOW_SCALE = 1.5;
     private static final int PASTEL_CHROMA = 12;
     private static final int PASTEL_BLUE_CHROMA = 22;
+    private static final List<Point> CENTER_AREA = List.of(
+        new Point(0.1, 0.1), new Point(0.9, 0.1), new Point(0.9, 0.9), new Point(0.1, 0.9));
     private static final Set<String> NEUTRAL_COLORS = Set.of("화이트", "그레이", "블랙");
 
     static {
@@ -48,12 +52,16 @@ public class ColorAnalysisService {
 
     // 색상 이름과 비율(0~1). 첫 번째가 대표 색상이고 나머지는 비율이 큰 순서다
     // 어둡게 찍은 사진은 밝기를 맞추고, 연한 색(파스텔)도 같은 계열의 색으로 센다
-    public Map<String, BigDecimal> analyze(byte[] image) {
+    // area는 다이어리나 문구의 꼭짓점이다. null이면 배경색을 빼고 세거나 가운데 80%를 센다
+    public Map<String, BigDecimal> analyze(byte[] image, List<Point> area) {
         Mat bgr = read(image);
         int width = bgr.cols();
         int height = bgr.rows();
         byte[] lab = convert(bgr, Imgproc.COLOR_BGR2Lab);
-        boolean[] mask = findSubject(lab, width, height);
+        boolean[] mask = area == null ? removeBackground(lab, width, height) : null;
+        if (mask == null) {
+            mask = toMask(area == null ? CENTER_AREA : area, width, height);
+        }
         brighten(bgr);
         byte[] hsv = convert(bgr, Imgproc.COLOR_BGR2HSV);
 
@@ -70,6 +78,12 @@ public class ColorAnalysisService {
             }
         }
         return toRatios(counts, total);
+    }
+
+    // 배경이 한 가지 색이라 배경색만 빼면 되는 사진인지 확인한다. 읽을 수 없는 사진이면 400이다
+    public boolean hasPlainBackground(byte[] image) {
+        Mat bgr = read(image);
+        return removeBackground(convert(bgr, Imgproc.COLOR_BGR2Lab), bgr.cols(), bgr.rows()) != null;
     }
 
     // 분석 속도를 위해 긴 변을 200px로 줄인다
@@ -98,8 +112,8 @@ public class ColorAnalysisService {
         return pixels;
     }
 
-    // 배경을 뺀 부분만 true. 테두리가 한 가지 색이면 그 색을 배경으로 보고, 아니면 가운데 80%만 쓴다
-    private boolean[] findSubject(byte[] lab, int width, int height) {
+    // 테두리가 한 가지 색이면 그 색을 배경으로 보고, 배경을 뺀 부분만 true로 한다. 아니면 null
+    private boolean[] removeBackground(byte[] lab, int width, int height) {
         List<Integer> border = new ArrayList<>();
         for (int i = 0; i < width * height; i++) {
             int x = i % width;
@@ -114,25 +128,27 @@ public class ColorAnalysisService {
         long sameColorCount = border.stream()
             .filter(i -> distance(lab, i, background) < BACKGROUND_DISTANCE).count();
 
-        boolean[] mask = new boolean[width * height];
-        if (sameColorCount > border.size() * 0.7) {
-            int subjectCount = 0;
-            for (int i = 0; i < mask.length; i++) {
-                mask[i] = distance(lab, i, background) >= BACKGROUND_DISTANCE;
-                if (mask[i]) subjectCount++;
-            }
-            // 남은 부분이 10%도 안 되면 배경을 잘못 고른 것으로 본다
-            if (subjectCount >= mask.length * 0.1) {
-                return mask;
-            }
+        if (sameColorCount <= border.size() * 0.7) {
+            return null;
         }
-
-        int marginX = (int) (width * 0.1);
-        int marginY = (int) (height * 0.1);
+        boolean[] mask = new boolean[width * height];
+        int subjectCount = 0;
         for (int i = 0; i < mask.length; i++) {
-            int x = i % width;
-            int y = i / width;
-            mask[i] = x >= marginX && x < width - marginX && y >= marginY && y < height - marginY;
+            mask[i] = distance(lab, i, background) >= BACKGROUND_DISTANCE;
+            if (mask[i]) subjectCount++;
+        }
+        // 남은 부분이 10%도 안 되면 배경을 잘못 고른 것으로 본다
+        return subjectCount >= mask.length * 0.1 ? mask : null;
+    }
+
+    // 꼭짓점을 이은 범위 안만 true
+    private boolean[] toMask(List<Point> area, int width, int height) {
+        Mat inside = Mat.zeros(height, width, CvType.CV_8U);
+        Imgproc.fillPoly(inside, List.of(AreaAnalysisService.toCorners(area, width, height)), new Scalar(1));
+        byte[] pixels = toBytes(inside);
+        boolean[] mask = new boolean[pixels.length];
+        for (int i = 0; i < mask.length; i++) {
+            mask[i] = pixels[i] == 1;
         }
         return mask;
     }
