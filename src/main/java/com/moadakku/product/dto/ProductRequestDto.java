@@ -5,6 +5,7 @@ import com.moadakku.product.enums.UserProductStatus;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import lombok.Getter;
 import lombok.Setter;
 import org.hibernate.validator.constraints.CodePointLength;
@@ -30,11 +31,13 @@ public class ProductRequestDto {
     private ProductCategory category;
 
     // 고른 순서대로 들어온다. 첫 번째가 대표 색상이다
-    @NotEmpty(message = "색상을 골라 주세요.")
+    @NotEmpty(message = "색상을 1개 이상 골라 주세요.")
+    @Size(max = 5, message = "색상은 5개까지 고를 수 있어요.")
     private List<Integer> colorIds;
 
-    @NotNull(message = "테마를 골라 주세요.")
-    private Integer themeId;
+    @NotEmpty(message = "테마를 1개 이상 골라 주세요.")
+    @Size(max = 3, message = "테마는 3개까지 고를 수 있어요.")
+    private List<Integer> themeIds;
 
     // AI 자동 태깅을 했을 때만 들어온다. 서버에 남은 분석 결과를 찾는 번호다
     private String analysisId;

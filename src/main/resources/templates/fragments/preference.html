@@ -30,7 +30,7 @@
   <p class="msg" th:unless="${options?.ready == true}">아직 고를 수 있는 색상과 테마가 없어요.</p>
 </th:block>
 
-<!--/* 작품 태그 선택란. 작품 등록과 작품 수정이 함께 씁니다. 고른 태그 표시는 product.js가 합니다.
+<!--/* 태그 선택란. 문구 등록, 작품 등록, 작품 수정이 함께 씁니다. 고른 태그 표시는 product.js가 합니다.
    options: DB의 색상·테마 목록(PreferenceOptions), colorIds·themeIds: 선택된 값(고른 순서대로)
    보내는 값: colorIds, themeIds. 각각 1개 이상, 색상 5개·테마 3개까지 */-->
 <div th:fragment="tags(options, colorIds, themeIds)" id="tagPickers">

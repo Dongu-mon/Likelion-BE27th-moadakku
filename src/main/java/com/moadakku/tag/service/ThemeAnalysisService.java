@@ -27,6 +27,7 @@ import java.util.stream.Collectors;
 public class ThemeAnalysisService {
 
     private static final int MAX_SIDE = 768;
+    private static final int MAX_THEME_COUNT = 3;
 
     // 테마를 고르는 기준. 테마 이름은 theme 테이블과 같다
     private static final Map<String, String> THEME_CRITERIA = Map.ofEntries(
@@ -52,9 +53,8 @@ public class ThemeAnalysisService {
         this.jsonMapper = jsonMapper;
     }
 
-    // themes 안에서 어울리는 테마를 고른다. 문구는 1개, 작품은 3개까지다. 쓸 수 있는 답이 없으면 예외를 던진다
+    // themes 안에서 어울리는 테마를 3개까지 고른다. 쓸 수 있는 답이 없으면 예외를 던진다
     public List<String> analyze(byte[] image, List<String> themes, TagTargetType targetType) {
-        int maxCount = targetType.getMaxThemeCount();
         String prompt = toPrompt(themes, targetType);
         long startedAt = System.currentTimeMillis();
         String answer = chatClient.prompt()
@@ -62,7 +62,7 @@ public class ThemeAnalysisService {
                 .temperature(0.0)
                 .numCtx(4096)
                 .disableThinking()
-                .format(toFormat(themes, maxCount)))
+                .format(toFormat(themes)))
             .user(user -> user
                 .text(prompt)
                 .media(MimeTypeUtils.IMAGE_JPEG, new ByteArrayResource(toJpeg(image, MAX_SIDE))))
@@ -72,7 +72,7 @@ public class ThemeAnalysisService {
 
         // 목록에 없는 테마는 버린다
         List<String> found = jsonMapper.readValue(answer, ThemeAnswer.class).themes().stream()
-            .filter(themes::contains).distinct().limit(maxCount).toList();
+            .filter(themes::contains).distinct().limit(MAX_THEME_COUNT).toList();
         if (found.isEmpty()) {
             throw new IllegalStateException("목록에 있는 테마가 없습니다: " + answer);
         }
@@ -80,8 +80,6 @@ public class ThemeAnalysisService {
     }
 
     private String toPrompt(List<String> themes, TagTargetType targetType) {
-        int maxCount = targetType.getMaxThemeCount();
-        String count = maxCount == 1 ? "가장 잘 맞는 것 1개" : "잘 맞는 순서로 1~" + maxCount + "개";
         String criteria = themes.stream()
             .map(theme -> "  - " + theme + ": " + THEME_CRITERIA.getOrDefault(theme, "이름 그대로의 분위기"))
             .collect(Collectors.joining("\n"));
@@ -91,7 +89,7 @@ public class ThemeAnalysisService {
 
             1. motifs: 사진에 실제로 보이는 그림·무늬·물건을 한국어 명사로 최대 5개 적는다. \
             색 이름은 쓰지 않는다. 그림이나 무늬가 없으면 빈 배열이다.
-            2. themes: motifs와 색감, 그림체, 전체 분위기를 함께 보고 아래 목록에서 %s 고른다.
+            2. themes: motifs와 색감, 그림체, 전체 분위기를 함께 보고 아래 목록에서 잘 맞는 순서로 1~%d개 고른다.
             %s
 
             주의할 점
@@ -99,18 +97,18 @@ public class ThemeAnalysisService {
             - '귀여운'은 캐릭터나 동물이 중심일 때만 고른다. 다른 테마의 특징이 더 뚜렷하면 그 테마를 고른다.
             - '심플·미니멀'은 그림이나 무늬가 거의 없을 때만 고른다.
             - 확실히 어울리는 것만 고른다. 애매하면 1개만 고른다.
-            """.formatted(targetType.getDescription(), count, criteria);
+            """.formatted(targetType.getDescription(), MAX_THEME_COUNT, criteria);
     }
 
     // 답을 정해진 모양의 JSON으로 받기 위한 JSON 스키마. 사진에 보이는 것(motifs)을 먼저 적고 테마를 고르게 한다
-    private Map<String, Object> toFormat(List<String> themes, int maxCount) {
+    private Map<String, Object> toFormat(List<String> themes) {
         Map<String, Object> properties = new LinkedHashMap<>();
         properties.put("motifs", Map.of("type", "array", "items", Map.of("type", "string"), "maxItems", 5));
         properties.put("themes", Map.of(
             "type", "array",
             "items", Map.of("type", "string", "enum", themes),
             "minItems", 1,
-            "maxItems", maxCount));
+            "maxItems", MAX_THEME_COUNT));
         return Map.of("type", "object", "properties", properties, "required", List.of("motifs", "themes"));
     }
 

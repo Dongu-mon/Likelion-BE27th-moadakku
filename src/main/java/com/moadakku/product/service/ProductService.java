@@ -5,6 +5,7 @@ import com.moadakku.color.repository.ColorRepository;
 import com.moadakku.product.dto.*;
 import com.moadakku.product.entity.Product;
 import com.moadakku.product.entity.ProductColor;
+import com.moadakku.product.entity.ProductTheme;
 import com.moadakku.product.entity.UserProduct;
 import com.moadakku.product.enums.ProductCategory;
 import com.moadakku.product.enums.ProductSource;
@@ -103,7 +104,7 @@ public class ProductService {
             : usageRecordProductRepository.findHistory(userProduct.getId(), Limit.of(USAGE_HISTORY_SIZE));
 
         return ProductDetailResponseDto.of(
-            product, userProduct, getColors(productId), getThemeName(productId), usages);
+            product, userProduct, getColors(productId), getThemeNames(productId), usages);
     }
 
     // 문구의 색상 ID로 색상 이름을 찾아 합친다. 대표 색상이 먼저 나온다
@@ -121,13 +122,14 @@ public class ProductService {
             .toList();
     }
 
-    // 문구의 테마 이름. 테마가 없으면 null
-    private String getThemeName(Integer productId) {
-        return productThemeRepository.findAllByProductId(productId).stream()
-            .findFirst()
-            .flatMap(productTheme -> themeRepository.findById(productTheme.getThemeId()))
-            .map(Theme::getName)
-            .orElse(null);
+    // 문구의 테마 이름. 고른 순서대로 나온다
+    private List<String> getThemeNames(Integer productId) {
+        List<Integer> themeIds = productThemeRepository.findAllByProductId(productId).stream()
+            .sorted(Comparator.comparing(ProductTheme::getId))
+            .map(ProductTheme::getThemeId).toList();
+        Map<Integer, String> themeNames = themeRepository.findAllById(themeIds).stream()
+            .collect(Collectors.toMap(Theme::getId, Theme::getName));
+        return themeIds.stream().map(themeNames::get).toList();
     }
 
     // 최근에 등록된 순서로 한 페이지씩 조회

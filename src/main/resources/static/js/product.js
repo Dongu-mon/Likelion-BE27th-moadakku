@@ -185,20 +185,10 @@
     render();
   });
 
-  // 문구 직접 등록: 색상·테마를 골랐는지 확인하고, 두 번 전송되지 않게 버튼을 잠근다
+  // 문구 직접 등록: 두 번 전송되지 않게 버튼을 잠근다. 태그를 골랐는지는 태그 선택란(preference.html)에서 먼저 확인한다
   const writeForm = document.querySelector('form[data-write]');
   writeForm?.addEventListener('submit', (event) => {
-    const missing = [...writeForm.querySelectorAll('[data-tag-picker]')]
-      .filter((picker) => !picker.querySelector('.preference__list input:checked'));
-    missing.forEach((picker) => {
-      const error = picker.querySelector('[data-required]');
-      error.textContent = error.dataset.required;
-    });
-    if (missing.length) {
-      event.preventDefault();
-      missing[0].querySelector('.product-tag__head button').focus();
-      return;
-    }
+    if (event.defaultPrevented) return;
     writeForm.querySelector('button[type="submit"]').disabled = true;
   });
   // 뒤로 가기로 돌아오면 잠긴 버튼을 다시 푼다

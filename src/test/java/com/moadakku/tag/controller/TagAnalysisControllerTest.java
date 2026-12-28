@@ -128,20 +128,22 @@ class TagAnalysisControllerTest {
 
         assertThat(lastRequest.path("messages").path(0).path("images").size()).isEqualTo(1);
         assertThat(lastRequest.path("think").asBoolean(true)).isFalse();
-        assertThat(lastRequest.path("format").path("properties").path("themes").path("maxItems").asInt()).isEqualTo(1);
+        assertThat(lastRequest.path("format").path("properties").path("themes").path("maxItems").asInt()).isEqualTo(3);
         assertThat(lastRequest.path("options").path("num_ctx").asInt()).isEqualTo(4096);
     }
 
     @Test
-    @DisplayName("목록에 없는 테마는 버리고, 작품은 테마를 3개까지 돌려준다")
+    @DisplayName("목록에 없는 테마는 버리고, 문구와 작품 모두 테마를 3개까지 돌려준다")
     void dropUnknownTheme() throws Exception {
         answer = "{\"themes\": [\"빈티지풍\", \"빈티지\", \"레트로\", \"감성\", \"키치\"]}";
 
-        request(png(Color.RED), "POST", null)
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$.tags.length()").value(4))
-            .andExpect(jsonPath("$.tags[1].label").value("빈티지"))
-            .andExpect(jsonPath("$.tags[3].label").value("감성"));
+        for (String targetType : List.of("PRODUCT", "POST")) {
+            request(png(Color.RED), targetType, null)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.tags.length()").value(4))
+                .andExpect(jsonPath("$.tags[1].label").value("빈티지"))
+                .andExpect(jsonPath("$.tags[3].label").value("감성"));
+        }
     }
 
     @Test
@@ -253,14 +255,47 @@ class TagAnalysisControllerTest {
         int theme = result.path("tags").path(1).path("id").asInt();
         int other = red == 1 ? 2 : 1;
 
-        createProduct(result.path("analysisId").asString(), theme, red, other);
+        int otherTheme = theme == 1 ? 2 : 1;
+        createProduct(result.path("analysisId").asString(), List.of(theme, otherTheme), red, other)
+            .andExpect(status().isSeeOther());
         assertThat(savedColors()).containsExactly(red + " MAIN 1.000 true", other + " SUB 0.000 false");
-        assertThat(savedThemeIsAi()).isTrue();
+        assertThat(savedThemes()).containsExactly(theme + " true", otherTheme + " false");
 
         // 분석 결과가 없으면 전처럼 비율을 똑같이 나눈다
-        createProduct("", theme, 1, 2, 3);
+        createProduct("", List.of(theme), 1, 2, 3).andExpect(status().isSeeOther());
         assertThat(savedColors()).containsExactly("1 MAIN 0.334 false", "2 SUB 0.333 false", "3 SUB 0.333 false");
-        assertThat(savedThemeIsAi()).isFalse();
+        assertThat(savedThemes()).containsExactly(theme + " false");
+    }
+
+    @Test
+    @DisplayName("문구 상세에 테마를 고른 순서대로 모두 보여주고, 상세 API는 처음 고른 테마를 돌려준다")
+    void showProductThemes() throws Exception {
+        createProduct("", List.of(3, 1, 2), 1).andExpect(status().isSeeOther());
+        List<String> names = entityManager.createQuery("""
+            select t.name from ProductTheme pt join Theme t on t.id = pt.themeId
+            where pt.productId = (select max(p.id) from Product p) order by pt.id
+            """, String.class).getResultList();
+        Integer productId = entityManager.createQuery("select max(p.id) from Product p", Integer.class).getSingleResult();
+
+        mvc.perform(get("/products/" + productId).session(session))
+            .andExpect(content().string(containsString(String.join(", ", names))));
+
+        // 회원이 직접 등록한 문구는 상세 API로 볼 수 없어서 관리자가 등록한 문구로 바꾼다
+        entityManager.createNativeQuery("update product set source = 'ADMIN' where id = " + productId).executeUpdate();
+        entityManager.clear();
+        mvc.perform(get("/api/products/" + productId).session(session))
+            .andExpect(jsonPath("$.theme").value(names.getFirst()));
+    }
+
+    @Test
+    @DisplayName("문구 등록에서 테마가 없거나 색상 5개·테마 3개를 넘으면 400으로 등록 화면을 다시 보여준다")
+    void rejectInvalidProductTags() throws Exception {
+        createProduct("", List.of(), 1).andExpect(status().isBadRequest())
+            .andExpect(content().string(containsString("테마를 1개 이상 골라 주세요.</p>")));
+        createProduct("", List.of(1, 2, 3, 4), 1).andExpect(status().isBadRequest())
+            .andExpect(content().string(containsString("테마는 3개까지 고를 수 있어요.")));
+        createProduct("", List.of(1), 1, 2, 3, 4, 5, 6).andExpect(status().isBadRequest())
+            .andExpect(content().string(containsString("색상은 5개까지 고를 수 있어요.")));
     }
 
     @Test
@@ -408,15 +443,16 @@ class TagAnalysisControllerTest {
         return tags;
     }
 
-    private void createProduct(String analysisId, int themeId, int... colorIds) throws Exception {
-        mvc.perform(multipart("/me/product/custom")
+    private ResultActions createProduct(String analysisId, List<Integer> themeIds, int... colorIds) throws Exception {
+        ResultActions result = mvc.perform(multipart("/me/product/custom")
                 .file(new MockMultipartFile("image", "a.png", "image/png", png(Color.RED)))
                 .param("name", "스티커").param("category", "STICKER").param("status", "ACTIVE")
-                .param("themeId", String.valueOf(themeId)).param("analysisId", analysisId)
+                .param("themeIds", themeIds.stream().map(String::valueOf).toArray(String[]::new))
+                .param("analysisId", analysisId)
                 .param("colorIds", Arrays.stream(colorIds).mapToObj(String::valueOf).toArray(String[]::new))
-                .session(session).with(csrf()))
-            .andExpect(status().isSeeOther());
+                .session(session).with(csrf()));
         entityManager.flush();
+        return result;
     }
 
     private List<String> savedColors() {
@@ -427,10 +463,11 @@ class TagAnalysisControllerTest {
                 + color.getColorRatio() + " " + color.isAi()).toList();
     }
 
-    private boolean savedThemeIsAi() {
+    private List<String> savedThemes() {
         return entityManager.createQuery("""
-                select t from ProductTheme t where t.productId = (select max(p.id) from Product p)
-                """, ProductTheme.class).getSingleResult().isAi();
+                select t from ProductTheme t where t.productId = (select max(p.id) from Product p) order by t.id
+                """, ProductTheme.class).getResultList().stream()
+            .map(theme -> theme.getThemeId() + " " + theme.isAi()).toList();
     }
 
     private ResultActions request(byte[] image, String targetType, String analysisId) throws Exception {

@@ -81,7 +81,8 @@ public class UserProductService {
     public void createProduct(Integer userId, ProductRequestDto request, List<TagResponseDto> analyzedTags) {
         validateStatus(request.getStatus());
         List<Integer> colorIds = request.getColorIds().stream().distinct().toList();
-        if (!tagService.existsAll(colorIds, List.of(request.getThemeId()))) {
+        List<Integer> themeIds = request.getThemeIds().stream().distinct().toList();
+        if (!tagService.existsAll(colorIds, themeIds)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "목록에 없는 색상이나 테마입니다.");
         }
 
@@ -92,8 +93,8 @@ public class UserProductService {
             request.getCategory(), request.getName(), imageUrl, request.getArtistName(),
             ProductSource.USER, null, userId));
         productColorRepository.saveAll(toProductColors(product.getId(), colorIds, analyzedTags));
-        productThemeRepository.save(new ProductTheme(product.getId(), request.getThemeId(),
-            tagService.isAnalyzed(analyzedTags, TagType.THEME, request.getThemeId())));
+        productThemeRepository.saveAll(themeIds.stream().map(themeId -> new ProductTheme(product.getId(), themeId,
+            tagService.isAnalyzed(analyzedTags, TagType.THEME, themeId))).toList());
 
         UserProduct userProduct = new UserProduct(userId, product.getId());
         userProduct.changeStatus(request.getStatus());
