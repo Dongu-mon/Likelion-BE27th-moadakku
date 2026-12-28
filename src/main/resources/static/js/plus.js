@@ -211,7 +211,7 @@
         failUrl: `${window.location.origin}${plusUrl}/fail`,
       });
     } catch (error) {
-      showError(error.code === 'USER_CANCEL' ? '카드 등록이 취소되었습니다' : (error.message || '카드를 등록하지 못했어요.'));
+      showError(error.code === 'USER_CANCEL' ? '결제가 취소되었습니다' : (error.message || '카드를 등록하지 못했어요.'));
     } finally {
       subscribeButton.disabled = false;
     }
@@ -243,6 +243,6 @@
     registerCard(params.get('authKey'), params.get('customerKey'));
   } else if (path === `${plusUrl}/fail`) {
     const canceled = ['PAY_PROCESS_CANCELED', 'USER_CANCEL'].includes(params.get('code'));
-    showError(canceled ? '카드 등록이 취소되었습니다' : '카드를 등록하지 못했어요. 다시 시도해 주세요.');
+    showError(canceled ? '결제가 취소되었습니다' : '카드를 등록하지 못했어요. 다시 시도해 주세요.');
   }
 })();
