@@ -12,6 +12,7 @@
   <link rel="stylesheet" th:href="@{/css/auth.css}">
   <link rel="stylesheet" th:href="@{/css/home.css}">
   <link rel="stylesheet" th:href="@{/css/home-feed.css}">
+  <link rel="stylesheet" th:href="@{/css/preference.css}">
   <link rel="stylesheet" th:href="@{/css/scrap.css}">
 
 </head>
@@ -22,9 +23,10 @@
 <main class="home">
   <div class="home__top">
     <nav class="feed-tabs" aria-label="피드 구분">
-      <a class="feed-tabs__tab" th:classappend="${tab == 'all'} ? 'is-active'" th:href="@{/}">전체 작품</a>
+      <a class="feed-tabs__tab" th:classappend="${tab == 'all'} ? 'is-active'"
+         th:href="@{/(keyword=${keyword}, colorId=${colorId}, themeId=${themeId})}">전체 작품</a>
       <a class="feed-tabs__tab" th:classappend="${tab == 'following'} ? 'is-active'"
-         th:href="@{/(tab='following')}">팔로잉</a>
+         th:href="@{/(tab='following', keyword=${keyword}, colorId=${colorId}, themeId=${themeId})}">팔로잉</a>
     </nav>
 
     <div class="home__actions">
@@ -89,14 +91,15 @@
             <span class="visually-hidden">좋아요</span>
             <span class="js-like-count" th:text="${post.likeCount}">0</span>
           </button>
-          <span class="count">
+          <!--/* 댓글: 누르면 작품 상세의 댓글 영역으로 이동합니다. */-->
+          <a class="count count--link" th:href="@{|/posts/${post.id}#comments|}">
                         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor"
                              stroke-width="1.8" stroke-linejoin="round" aria-hidden="true">
                             <path d="M4 20l1.3-4A8 8 0 1 1 8.5 19z"/>
                         </svg>
-                        <span class="visually-hidden">댓글</span>
+                        <span class="visually-hidden">댓글 보기</span>
                         <span class="js-comment-count" th:text="${post.commentCount}">0</span>
-                    </span>
+                    </a>
           <button type="button" class="scrap-btn js-scrap" th:classappend="${post.scrapped} ? 'is-scrapped'"
                   th:attr="data-scrap-url=@{/me/scraps/{id}(id=${post.id})}, aria-pressed=${post.scrapped}"
                   th:aria-label="${post.scrapped} ? '스크랩 해제' : '스크랩'">
@@ -109,6 +112,16 @@
 
         <p class="post-card__content" th:text="${post.content}">작품 내용</p>
 
+        <!--/* 대표 사진의 색상·테마 태그. 색상은 상세 화면처럼 색 점과 함께 보여 줍니다. */-->
+        <ul class="post-card__tags" aria-label="태그"
+            th:unless="${post.colorNames.isEmpty() and post.themeNames.isEmpty()}">
+          <li th:each="name : ${post.colorNames}">
+            <i class="preference__dot" th:attr="data-color=${name}" aria-hidden="true"></i>
+            <th:block th:text="${name}">레드</th:block>
+          </li>
+          <li th:each="name : ${post.themeNames}" th:text="${name}">귀여운</li>
+        </ul>
+
         <a class="post-card__more" th:href="@{|/posts/${post.id}#comments|}">댓글 모두 보기</a>
 
         <!--/* 댓글 등록은 home-comment.js 가 처리합니다. */-->
@@ -120,44 +133,57 @@
         <p class="post-card__flash js-comment-flash" role="status" hidden></p>
       </article>
 
-      <!--/* 작품이 하나도 없을 때만 보입니다. */-->
+      <!--/* 작품이 하나도 없을 때만 보입니다. 검색어나 필터가 있으면 검색 결과가 없다고 알려 줍니다. */-->
       <p class="feed__empty" th:if="${posts.isEmpty()}"
-         th:text="${tab == 'following'} ? '아직 팔로우한 회원의 작품이 없어요.' : '아직 등록된 작품이 없어요.'">
+         th:with="searching=${!#strings.isEmpty(keyword) or colorId != null or themeId != null}"
+         th:text="${searching} ? '검색 결과가 없어요.'
+                  : (${tab == 'following'} ? '아직 팔로우한 회원의 작품이 없어요.' : '아직 등록된 작품이 없어요.')">
         아직 등록된 작품이 없어요.
       </p>
       <!--/* 다음 페이지가 있으면 "더 보기"로 이어서 불러옵니다. */-->
       <div class="feed__more" th:if="${posts.hasNext()}">
-        <a class="btn btn--light" th:href="@{/(page=${posts.number + 1}, tab=${tab})}">더 보기</a>
+        <a class="btn btn--light" th:href="@{/(page=${posts.number + 1}, tab=${tab}, keyword=${keyword}, colorId=${colorId}, themeId=${themeId})}">더 보기</a>
       </div>
     </section>
 
     <aside class="side" aria-label="작품 검색과 태그 필터">
       <form class="side__search" th:action="@{/}" method="get" role="search">
         <input type="hidden" name="tab" th:value="${tab}">
+        <!--/* 검색해도 고른 필터는 그대로 둡니다. */-->
+        <input type="hidden" name="colorId" th:value="${colorId}" th:if="${colorId != null}">
+        <input type="hidden" name="themeId" th:value="${themeId}" th:if="${themeId != null}">
         <h2 class="side__title"><label for="keyword">작품 검색</label></h2>
         <div class="side__row">
-          <input class="input" type="search" id="keyword" name="keyword" placeholder="내용 또는 태그">
+          <input class="input" type="search" id="keyword" name="keyword" placeholder="내용 또는 태그"
+                 th:value="${keyword}">
           <button type="submit" class="btn btn--light">검색</button>
         </div>
       </form>
 
-      <!--/* 태그 선택지는 "전체" 아래에 th:each 로 option 을 추가해 주세요. */-->
       <form th:action="@{/}" method="get">
         <input type="hidden" name="tab" th:value="${tab}">
+        <!--/* 필터를 바꿔도 검색어는 그대로 둡니다. */-->
+        <input type="hidden" name="keyword" th:value="${keyword}" th:if="${!#strings.isEmpty(keyword)}">
         <div class="side__head">
           <h2 class="side__title">태그 필터</h2>
-          <button type="reset" class="btn btn--light btn--sm">초기화</button>
+          <!--/* 화면에 그려진 값으로 되돌리는 reset 대신, 필터를 뺀 주소로 다시 불러옵니다. */-->
+          <a class="btn btn--light btn--sm"
+             th:href="${#strings.isEmpty(keyword)} ? @{/(tab=${tab})} : @{/(tab=${tab}, keyword=${keyword})}">초기화</a>
         </div>
         <div class="field">
           <label class="field__label" for="color">색상</label>
-          <select class="input" id="color" name="color">
+          <select class="input" id="color" name="colorId">
             <option value="">전체</option>
+            <option th:each="color : ${colors}" th:value="${color.id}" th:text="${color.label}"
+                    th:selected="${color.id == colorId}">빨강</option>
           </select>
         </div>
         <div class="field">
           <label class="field__label" for="theme">테마</label>
-          <select class="input" id="theme" name="theme">
+          <select class="input" id="theme" name="themeId">
             <option value="">전체</option>
+            <option th:each="theme : ${themes}" th:value="${theme.id}" th:text="${theme.label}"
+                    th:selected="${theme.id == themeId}">자연</option>
           </select>
         </div>
         <button type="submit" class="btn btn--light btn--block">필터 적용</button>

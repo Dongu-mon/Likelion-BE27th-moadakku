@@ -3,13 +3,10 @@ package com.moadakku.post.service;
 import com.moadakku.comment.enums.CommentStatus;
 import com.moadakku.comment.repository.CommentRepository;
 import com.moadakku.notification.event.NotificationEvent;
-import com.moadakku.post.dto.PostRequestDto;
-import com.moadakku.post.dto.PostResponseDetailDto;
-import com.moadakku.post.dto.PostSummaryDto;
+import com.moadakku.post.dto.*;
 import com.moadakku.post.entity.ImageColor;
 import com.moadakku.post.entity.ImageTheme;
 import com.moadakku.post.entity.Post;
-import com.moadakku.post.dto.PostLikeResponseDto;
 import com.moadakku.post.entity.PostImage;
 import com.moadakku.post.entity.PostLike;
 import com.moadakku.post.enums.PostStatus;
@@ -54,6 +51,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.*;
+import java.util.stream.Collectors;
 
 @Service
 @Transactional(readOnly = true)
@@ -329,7 +327,7 @@ public class PostService {
     }
 
     @Transactional(readOnly = true)
-    public Page<PostSummaryDto> getPostSummaries(int page, Integer userId) {
+    public Page<PostSummaryDto> getPostSummaries(int page, Integer userId, String keyword, Integer colorId, Integer themeId) {
         int pageNumber = Math.max(page, 0);
         Pageable pageable = PageRequest.of(
             pageNumber,
@@ -337,7 +335,8 @@ public class PostService {
             Sort.by(Sort.Order.desc("createdAt"), Sort.Order.desc("id"))
         );
 
-        Page<Post> postPage = postRepository.findFeed(PostStatus.ACTIVE, UserStatus.ACTIVE, userId, pageable);
+        Page<Post> postPage = postRepository.findFeed(PostStatus.ACTIVE, UserStatus.ACTIVE, userId,
+            normalizeKeyword(keyword), colorId, themeId, pageable);
         return toSummaryPage(postPage, pageable, userId);
     }
 
@@ -364,16 +363,22 @@ public class PostService {
     }
 
     @Transactional(readOnly = true)
-    public Page<PostSummaryDto> getFollowingPostSummaries(Integer userId, int page) {
+    public Page<PostSummaryDto> getFollowingPostSummaries(Integer userId, int page, String keyword, Integer colorId, Integer themeId) {
         Pageable pageable = PageRequest.of(
             Math.max(page, 0),
             PAGE_SIZE,
             Sort.by(Sort.Order.desc("createdAt"), Sort.Order.desc("id"))
         );
         Page<Post> postPage = postRepository.findFollowingFeed(
-            PostStatus.ACTIVE, UserStatus.ACTIVE, userId, pageable);
+            PostStatus.ACTIVE, UserStatus.ACTIVE, userId, normalizeKeyword(keyword), colorId, themeId, pageable);
         return toSummaryPage(postPage, pageable, userId);
     }
+
+    // 검색어가 없거나 공백뿐이면 검색하지 않고 전체 목록을 보여 준다
+    private String normalizeKeyword(String keyword) {
+        return keyword == null || keyword.isBlank() ? null : keyword.strip();
+    }
+
 
     // PostService
     @Transactional(readOnly = true)
@@ -418,6 +423,12 @@ public class PostService {
             commentCountByPostId.put(row.getPostId(), row.getCnt());
         }
 
+        List<Integer> thumbnailIds = thumbnailByPostId.values().stream().map(PostImage::getId).toList();
+        Map<Integer, List<String>> colorNamesByImageId = thumbnailIds.isEmpty() ? Map.of()
+            : groupByImage(imageColorRepository.findColorNames(thumbnailIds));
+        Map<Integer, List<String>> themeNamesByImageId = thumbnailIds.isEmpty() ? Map.of()
+            : groupByImage(imageThemeRepository.findThemeNames(thumbnailIds));
+
 
         return postPage.map(post -> {
             PostImage thumb = thumbnailByPostId.get(post.getId());
@@ -427,9 +438,17 @@ public class PostService {
                 likeCountByPostId.getOrDefault(post.getId(), 0L),
                 commentCountByPostId.getOrDefault(post.getId(), 0L),
                 likedPostIds.contains(post.getId()),
-                scrappedPostIds.contains(post.getId())
+                scrappedPostIds.contains(post.getId()),
+                thumb != null ? colorNamesByImageId.getOrDefault(thumb.getId(), List.of()) : List.of(),
+                thumb != null ? themeNamesByImageId.getOrDefault(thumb.getId(), List.of()) : List.of()
             );
         });
+    }
+
+    private Map<Integer, List<String>> groupByImage(List<ImageTagNameDto> tags) {
+        return tags.stream().collect(Collectors.groupingBy(
+            ImageTagNameDto::postImageId,
+            Collectors.mapping(ImageTagNameDto::name, Collectors.toList())));
     }
 
     public DownloadedImage downloadImage(Integer postId, Integer imageId, Integer userId) {

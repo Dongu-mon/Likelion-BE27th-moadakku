@@ -69,3 +69,13 @@
 a.post-card__profile:hover .post-card__author { text-decoration: underline; }
 
 .home__actions { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+
+/* 작품 카드의 색상·테마 태그 */
+.post-card__tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 0; padding: 0; list-style: none; font-size: 13px; }
+.post-card__tags li { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: var(--radius); background: var(--light); color: #2f3237; }
+.post-card__tags .preference__dot { width: 12px; height: 12px; }
+
+/* 댓글 수를 누르면 상세로 이동: 글자 색과 밑줄은 다른 숫자와 같게 둔다 */
+.post-card__counts .count--link { text-decoration: none; }
+.post-card__counts .count--link:hover { color: #000; }
+.post-card__counts .count--link:focus-visible { outline: 2px solid var(--accent, #4a7cff); outline-offset: 2px; border-radius: 4px; }
