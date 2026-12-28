@@ -12,7 +12,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 import com.moadakku.subscription.enums.SubscriptionStatus;
-
+import com.moadakku.subscription.dto.SubscriptionCancelResponseDto;
+import com.moadakku.subscription.dto.SubscriptionResponseDto;
+import java.util.List;
 import java.time.LocalDateTime;
 
 @Service
@@ -86,9 +88,64 @@ public class SubscriptionService {
             return;
         }
 
+
+
         subscription.expire();
         subscriptionHistoryRepository.save(new SubscriptionHistory(subscription));
     }
+    // 플러스 기능을 쓸 수 있는 회원인지
+    public boolean canUsePlus(Integer userId) {
+        return subscriptionRepository.findByUser_Id(userId)
+            .map(Subscription::canUsePlus)
+            .orElse(false);
+    }
+
+    // 유료 기능 사용 기록. 환불과 겹치지 않게 잠그고 저장한다
+    @Transactional
+    public void recordPlusUse(Integer userId) {
+        subscriptionRepository.findByUserIdForUpdate(userId)
+            .ifPresent(subscription -> subscription.recordPlusUse(LocalDateTime.now()));
+    }
+
+    // 내 구독 상태
+    public SubscriptionResponseDto getSubscription(Integer userId) {
+        return subscriptionRepository.findByUser_Id(userId)
+            .map(SubscriptionResponseDto::from)
+            .orElseGet(SubscriptionResponseDto::none);
+    }
+
+    // 해지 예약. 이미 해지했으면 같은 결과를 돌려준다
+    @Transactional
+    public SubscriptionCancelResponseDto cancelSubscription(Integer userId) {
+        Subscription subscription = subscriptionRepository.findByUserIdForUpdate(userId)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.CONFLICT, "해지할 구독이 없습니다."));
+
+        if (subscription.getStatus() == SubscriptionStatus.ACTIVE) {
+            subscription.cancel();
+            subscriptionHistoryRepository.save(new SubscriptionHistory(subscription));
+        } else if (subscription.getStatus() != SubscriptionStatus.CANCEL_SCHEDULED) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "지금은 해지할 수 없는 구독 상태입니다.");
+        }
+        return SubscriptionCancelResponseDto.from(subscription);
+    }
+    // 만료할 구독 ID 목록
+    public List<Integer> findOverdueIds(LocalDateTime now) {
+        return subscriptionRepository.findOverdueIds(now);
+    }
+
+    // 구독 하나를 만료한다. 그사이 결제됐을 수 있어서 잠근 뒤 다시 확인한다
+    @Transactional
+    public boolean expireOverdueSubscription(Integer subscriptionId, LocalDateTime now) {
+        Subscription subscription = getSubscriptionForUpdate(subscriptionId);
+        if (!subscription.isOverdue(now)) {
+            return false;
+        }
+
+        subscription.expire();
+        subscriptionHistoryRepository.save(new SubscriptionHistory(subscription));
+        return true;
+    }
+
 
     // ---------- 아래는 이 클래스 안에서만 쓰는 메서드 ----------
 
