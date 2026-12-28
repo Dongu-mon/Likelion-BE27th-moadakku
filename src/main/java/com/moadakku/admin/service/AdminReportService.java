@@ -1,6 +1,7 @@
 package com.moadakku.admin.service;
 
 import com.moadakku.admin.dto.*;
+import com.moadakku.chat.entity.Chat;
 import com.moadakku.chat.entity.ChatMsg;
 import com.moadakku.chat.repository.ChatMsgRepository;
 import com.moadakku.chat.repository.ChatRepository;
@@ -103,8 +104,18 @@ public class AdminReportService {
                 yield new TargetActions(c.getStatus().name(), c::hide, c::delete, () -> {});
             }
             case CHAT_MSG -> {
+                // 1) 메시지가 속한 채팅방 id만 먼저 조회
+                Integer chatId = entityManager.createQuery(
+                        "select m.chat.id from ChatMsg m where m.id = :id", Integer.class)
+                    .setParameter("id", targetId)
+                    .getResultStream().findFirst()
+                    .orElseThrow(this::targetNotFound);
+
+                // 2) 채팅방을 먼저 잠근다. (잠금 순서: 채팅방 → 메시지 → 신고)
+                lock(Chat.class, chatId);
+
+                // 3) 그다음 메시지를 잠그면서 읽는다
                 ChatMsg m = lock(ChatMsg.class, targetId);
-                Integer chatId = m.getChat().getId();
                 yield new TargetActions(m.getStatus().name(), m::hide, m::delete,
                     () -> chatRepository.refreshLastMessage(chatId));
             }
