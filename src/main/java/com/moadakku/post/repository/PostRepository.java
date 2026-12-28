@@ -31,58 +31,66 @@ public interface PostRepository extends JpaRepository<Post, Integer> {
     long countByStatusNot(PostStatus status);
 
     // 팔로잉 피드: 내가 팔로우한 회원의 ACTIVE 작품만
+    String SEARCH_CONDITION = """
+          and (:keyword is null
+               or p.content like concat('%', :keyword, '%')
+               or exists (select 1 from post_image pi join ImageColor ic on ic.postImageId = pi.id
+                          join Color c on c.id = ic.colorId
+                          where pi.post = p and c.name like concat('%', :keyword, '%'))
+               or exists (select 1 from post_image pi join ImageTheme it on it.postImageId = pi.id
+                          join Theme t on t.id = it.themeId
+                          where pi.post = p and t.name like concat('%', :keyword, '%')))
+          and (:colorId is null
+               or exists (select 1 from post_image pi join ImageColor ic on ic.postImageId = pi.id
+                          where pi.post = p and ic.colorId = :colorId))
+          and (:themeId is null
+               or exists (select 1 from post_image pi join ImageTheme it on it.postImageId = pi.id
+                          where pi.post = p and it.themeId = :themeId))
+        """;
+
     @EntityGraph(attributePaths = "user")
-    @Query(value = """
-        select p from Post p
-        where p.status = :status
-          and p.user.status = :userStatus
-          and p.user.id in (
-              select f.following.id from follow f
-              where f.follower.id = :viewerId)
-        """,
-        countQuery = """
-        select count(p) from Post p
-        where p.status = :status
-          and p.user.status = :userStatus
-          and p.user.id in (
-              select f.following.id from follow f
-              where f.follower.id = :viewerId)
-        """)
+    @Query("""
+          select p from Post p
+          where p.status = :status
+            and p.user.status = :userStatus
+            and p.user.id in (
+                select f.following.id from follow f
+                where f.follower.id = :viewerId)
+            and not exists (
+                select 1 from block b
+                where b.blocker.id = :viewerId
+                  and b.blocked.id = p.user.id)
+            and not exists (
+                select 1 from block b2
+                where b2.blocker.id = p.user.id and b2.blocked.id = :viewerId)
+          """ + SEARCH_CONDITION)
     Page<Post> findFollowingFeed(@Param("status") PostStatus status,
                                  @Param("userStatus") UserStatus userStatus,
                                  @Param("viewerId") Integer viewerId,
+                                 @Param("keyword") String keyword,
+                                 @Param("colorId") Integer colorId,
+                                 @Param("themeId") Integer themeId,
                                  Pageable pageable);
 
     // 홈 피드: 작품과 작성자가 모두 ACTIVE 이고, 내가 차단한 회원의 작품은 제외
     @EntityGraph(attributePaths = "user")
-    @Query(value = """
-        select p from Post p
-        where p.status = :status
-          and p.user.status = :userStatus
-          and not exists (
-              select 1 from block b
-              where b.blocker.id = :viewerId
-                and b.blocked.id = p.user.id)
-          and not exists (
-             select 1 from block b2
-             where b2.blocker.id = p.user.id and b2.blocked.id = :viewerId)
-        """,
-        countQuery = """
-        select count(p) from Post p
-        where p.status = :status
-          and p.user.status = :userStatus
-          and not exists (
-              select 1 from block b
-              where b.blocker.id = :viewerId
-                and b.blocked.id = p.user.id)
-          and not exists (
-                  select 1 from block b2
-                  where b2.blocker.id = p.user.id and b2.blocked.id = :viewerId)
-        """)
-
-
+    @Query("""
+          select p from Post p
+          where p.status = :status
+            and p.user.status = :userStatus
+            and not exists (
+                select 1 from block b
+                where b.blocker.id = :viewerId
+                  and b.blocked.id = p.user.id)
+            and not exists (
+                select 1 from block b2
+                where b2.blocker.id = p.user.id and b2.blocked.id = :viewerId)
+          """ + SEARCH_CONDITION)
     Page<Post> findFeed(@Param("status") PostStatus status,
                         @Param("userStatus") UserStatus userStatus,
                         @Param("viewerId") Integer viewerId,
+                        @Param("keyword") String keyword,
+                        @Param("colorId") Integer colorId,
+                        @Param("themeId") Integer themeId,
                         Pageable pageable);
 }

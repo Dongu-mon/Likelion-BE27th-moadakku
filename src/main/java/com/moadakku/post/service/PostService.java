@@ -329,7 +329,7 @@ public class PostService {
     }
 
     @Transactional(readOnly = true)
-    public Page<PostSummaryDto> getPostSummaries(int page, Integer userId) {
+    public Page<PostSummaryDto> getPostSummaries(int page, Integer userId, String keyword, Integer colorId, Integer themeId) {
         int pageNumber = Math.max(page, 0);
         Pageable pageable = PageRequest.of(
             pageNumber,
@@ -337,7 +337,8 @@ public class PostService {
             Sort.by(Sort.Order.desc("createdAt"), Sort.Order.desc("id"))
         );
 
-        Page<Post> postPage = postRepository.findFeed(PostStatus.ACTIVE, UserStatus.ACTIVE, userId, pageable);
+        Page<Post> postPage = postRepository.findFeed(PostStatus.ACTIVE, UserStatus.ACTIVE, userId,
+            normalizeKeyword(keyword), colorId, themeId, pageable);
         return toSummaryPage(postPage, pageable, userId);
     }
 
@@ -364,16 +365,22 @@ public class PostService {
     }
 
     @Transactional(readOnly = true)
-    public Page<PostSummaryDto> getFollowingPostSummaries(Integer userId, int page) {
+    public Page<PostSummaryDto> getFollowingPostSummaries(Integer userId, int page, String keyword, Integer colorId, Integer themeId) {
         Pageable pageable = PageRequest.of(
             Math.max(page, 0),
             PAGE_SIZE,
             Sort.by(Sort.Order.desc("createdAt"), Sort.Order.desc("id"))
         );
         Page<Post> postPage = postRepository.findFollowingFeed(
-            PostStatus.ACTIVE, UserStatus.ACTIVE, userId, pageable);
+            PostStatus.ACTIVE, UserStatus.ACTIVE, userId, normalizeKeyword(keyword), colorId, themeId, pageable);
         return toSummaryPage(postPage, pageable, userId);
     }
+
+    // 검색어가 없거나 공백뿐이면 검색하지 않고 전체 목록을 보여 준다
+    private String normalizeKeyword(String keyword) {
+        return keyword == null || keyword.isBlank() ? null : keyword.strip();
+    }
+
 
     // PostService
     @Transactional(readOnly = true)
