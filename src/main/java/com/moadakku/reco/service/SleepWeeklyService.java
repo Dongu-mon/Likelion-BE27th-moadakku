@@ -48,7 +48,7 @@ public class SleepWeeklyService {
         LocalDate cycleStart = cycleStart(userId, today);
         int created = 0;
         Integer first = null;
-        for (UserProductItemResponseDto item : sleepProductService.getSleepingProducts(userId).stream().limit(WEEKLY_LIMIT).toList()) {
+        for (UserProductItemResponseDto item : weeklyTargets(userId).stream().limit(WEEKLY_LIMIT).toList()) {
             if (findCycleSession(userId, item.userProductId(), cycleStart) != null) {
                 continue;
             }
