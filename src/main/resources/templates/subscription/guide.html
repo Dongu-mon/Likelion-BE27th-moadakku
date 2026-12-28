@@ -15,6 +15,10 @@
 <div th:replace="~{fragments/header :: header('user')}"></div>
 
 <main class="plus">
+  <!--/* 결제 진행·성공 / 실패 메시지 */-->
+  <p class="form-notice" id="plusMessage" role="status" hidden></p>
+  <p class="form-error" id="plusError" role="alert" hidden></p>
+
   <section class="plus__card plus__card--head">
     <div>
       <p class="plus__label">월간 이용권</p>

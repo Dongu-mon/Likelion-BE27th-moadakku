@@ -17,6 +17,10 @@
 <main class="plus">
   <h1 class="plus__page-title">구독 및 결제 관리</h1>
 
+  <!--/* 결제 진행·성공 / 실패 메시지 */-->
+  <p class="form-notice" id="plusMessage" role="status" hidden></p>
+  <p class="form-error" id="plusError" role="alert" hidden></p>
+
   <section class="plus__card plus__card--head" th:switch="${subscription.status.name()}">
     <th:block th:case="'ACTIVE'">
       <div>
@@ -52,11 +56,28 @@
       <a class="btn btn--dark btn--sm" th:href="@{/plus}">다시 구독하기</a>
     </th:block>
   </section>
+  <!--/* 환불. refundGuide는 결제 연동 때 전달되고, denyReason이 없으면 환불 가능 */-->
+  <section class="plus__card" id="plusRefund" aria-labelledby="refund-title"
+           th:if="${refundGuide != null and subscription.status.name() != 'GRACE'}">
+    <div class="plus__row">
+      <h2 class="plus__subtitle" id="refund-title">환불</h2>
+      <button type="button" class="btn btn--light btn--sm" id="refundButton"
+              th:if="${refundGuide.denyReason == null}"
+              th:attr="data-payment-id=${refundGuide.paymentId}">환불하기</button>
+    </div>
+    <p class="plus__hint plus__note" th:if="${refundGuide.denyReason == null}">결제 후 6시간 이내이고 플러스 기능을 쓰지 않았을 때만 환불할 수 있어요. 환불하면 이용이 바로 종료돼요.</p>
+    <p class="plus__hint plus__note" th:unless="${refundGuide.denyReason == null}"
+       th:text="${refundGuide.denyReason}">환불할 수 없는 이유</p>
+  </section>
 
   <section class="plus__card" aria-labelledby="payment-title">
     <h2 class="plus__subtitle" id="payment-title">결제 내역</h2>
     <!--/* 결제 내역(payment)은 이 안에 연결 */-->
-    <div id="paymentHistory"><p class="plus__hint plus__note">표시할 결제 내역이 없어요.</p></div>
+    <p class="plus__hint plus__note" id="paymentEmpty">표시할 결제 내역이 없어요.</p>
+    <div id="paymentHistory" hidden>
+      <ul class="plus__payments" id="paymentList"></ul>
+      <button type="button" class="btn btn--light btn--block" id="paymentMoreButton" hidden>더 보기</button>
+    </div>
     <p class="plus__hint plus__note">매월 첫 결제일과 같은 날짜에 결제돼요. 해당 날짜가 없으면 말일에 결제돼요.</p>
   </section>
 </main>

@@ -25,3 +25,13 @@
 
 .plus__page-title { margin: 0 0 16px; font-size: 22px; font-weight: 700; }
 .plus__card--head .plus__badge { background: #fff; }
+
+/* 결제 내역 */
+.plus__payments { margin: 12px 0; padding: 0; list-style: none; }
+.plus__payment {
+  display: flex; align-items: center; gap: 12px;
+  padding: 12px 0; border-bottom: 1px solid var(--line-soft); font-size: 14px;
+}
+.plus__payment-date { flex: 1; }
+.plus__payment-status { min-width: 56px; color: var(--ink-soft); text-align: right; }
+.plus__payment--refunded .plus__payment-amount { color: var(--ink-soft); text-decoration: line-through; }
