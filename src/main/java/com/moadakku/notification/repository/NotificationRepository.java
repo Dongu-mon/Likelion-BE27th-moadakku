@@ -36,6 +36,21 @@ public interface NotificationRepository extends JpaRepository<Notification, Inte
 
     long countByReceiverIdAndReadFalse(Integer receiverId);
 
+    boolean existsByReceiverIdAndNotificationTypeCodeAndSourceIdAndReadFalse(
+        Integer receiverId, NotificationTypeCode code, Integer sourceId);
+
+    @Modifying
+    @Query("""
+        update Notification n set n.read = true
+        where n.receiver.id = :receiverId
+          and n.sourceId = :sourceId
+          and n.read = false
+          and n.notificationType.id in (select t.id from NotificationType t where t.code = :code)
+        """)
+    int markAsReadBySource(@Param("receiverId") Integer receiverId,
+                           @Param("code") NotificationTypeCode code,
+                           @Param("sourceId") Integer sourceId);
+
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("update Notification n set n.read = true where n.receiver.id = :receiverId and n.read = false")
     int markAllAsReadByReceiverId(@Param("receiverId") Integer receiverId);

@@ -1,5 +1,6 @@
 package com.moadakku.sns.service;
 
+import com.moadakku.notification.event.NotificationEvent;
 import com.moadakku.post.entity.Post;
 import com.moadakku.post.enums.PostStatus;
 import com.moadakku.post.repository.PostRepository;
@@ -17,6 +18,7 @@ import com.moadakku.user.entity.User;
 import com.moadakku.user.enums.UserStatus;
 import com.moadakku.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -36,6 +38,7 @@ public class SocialService {
     private final BlockRepository blockRepository;
     private final PostScrapRepository scrapRepository;
     private final PostRepository postRepository;
+    private final ApplicationEventPublisher eventPublisher;
 
     @Transactional
     public void follow(Integer meId, Integer targetId) {
@@ -59,7 +62,8 @@ public class SocialService {
         }
 
         if (!followRepository.existsByFollowerIdAndFollowingId(meId, targetId)) {
-            followRepository.save(new Follow(me, target));
+            Follow follow = followRepository.save(new Follow(me, target));
+            eventPublisher.publishEvent(NotificationEvent.follow(follow));
         }
 
     }

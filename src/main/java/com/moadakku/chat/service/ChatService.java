@@ -9,11 +9,14 @@ import com.moadakku.chat.entity.ChatMsg;
 import com.moadakku.chat.enums.ChatMsgStatus;
 import com.moadakku.chat.repository.ChatMsgRepository;
 import com.moadakku.chat.repository.ChatRepository;
+import com.moadakku.notification.event.NotificationEvent;
+import com.moadakku.notification.service.NotificationService;
 import com.moadakku.sns.repository.BlockRepository;
 import com.moadakku.user.entity.User;
 import com.moadakku.user.enums.UserStatus;
 import com.moadakku.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
@@ -36,6 +39,8 @@ public class ChatService {
     private final ChatMsgRepository chatMsgRepository;
     private final UserRepository userRepository;
     private final BlockRepository blockRepository;
+    private final NotificationService notificationService;
+    private final ApplicationEventPublisher eventPublisher;
 
     // 1. 채팅방 열기: 있으면 그 방을, 없으면 새로 만든다
     @Transactional
@@ -105,6 +110,7 @@ public class ChatService {
         // 방을 먼저 수정하고 메시지를 저장한다(순서 중요)
         chatRepository.updateLastMessage(chatId, text, LocalDateTime.now());
         ChatMsg message = chatMsgRepository.save(new ChatMsg(chat, sender, text));
+        eventPublisher.publishEvent(NotificationEvent.chat(message));
 
         return ChatMessageResponseDto.from(message);
     }
@@ -134,6 +140,7 @@ public class ChatService {
     @Transactional
     public int markAsRead(Integer chatId, Integer userId) {
         getMyChat(chatId, userId);
+        notificationService.markChatAsRead(userId, chatId);
         return chatMsgRepository.markAsRead(chatId, userId);
     }
     // 상대의 로그인 이름. 실시간으로 전달할 때 쓴다

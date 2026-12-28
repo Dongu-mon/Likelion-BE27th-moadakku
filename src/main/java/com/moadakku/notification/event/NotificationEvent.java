@@ -1,8 +1,11 @@
 package com.moadakku.notification.event;
 
+import com.moadakku.chat.entity.ChatMsg;
 import com.moadakku.comment.entity.Comment;
 import com.moadakku.notification.enums.NotificationTypeCode;
 import com.moadakku.post.entity.PostLike;
+import com.moadakku.sns.entity.Follow;
+import com.moadakku.subscription.entity.Subscription;
 import com.moadakku.user.entity.User;
 
 // 알림 생성에 필요한 데이터 전달
@@ -46,6 +49,41 @@ public record NotificationEvent(
             NotificationTypeCode.LIKE,
             postLike.getPost().getId(),
             sender.getNickname() + "님이 회원님의 작품을 좋아해요."
+        );
+    }
+
+    // 팔로우 알림
+    public static NotificationEvent follow(Follow follow) {
+        User sender = follow.getFollower();
+        return new NotificationEvent(
+            follow.getFollowing().getId(),
+            sender.getId(),
+            NotificationTypeCode.FOLLOW,
+            sender.getId(),
+            sender.getNickname() + "님이 회원님을 팔로우해요."
+        );
+    }
+
+    // 채팅 알림
+    public static NotificationEvent chat(ChatMsg message) {
+        User sender = message.getSender();
+        return new NotificationEvent(
+            message.getChat().getOtherMember(sender.getId()).getId(),
+            sender.getId(),
+            NotificationTypeCode.CHAT,
+            message.getChat().getId(),
+            sender.getNickname() + "님이 메시지를 보냈어요."
+        );
+    }
+
+    // 구독 만료 알림
+    public static NotificationEvent subscriptionExpire(Subscription subscription) {
+        return new NotificationEvent(
+            subscription.getUser().getId(),
+            null,
+            NotificationTypeCode.SUBSCRIPTION_EXPIRE,
+            null,
+            "모꾸 플러스 구독이 만료되었어요."
         );
     }
 }
