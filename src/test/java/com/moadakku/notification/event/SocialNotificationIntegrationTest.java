@@ -10,10 +10,13 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.RepeatedTest;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -25,11 +28,13 @@ import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
 
 // 커밋 후 실행되는 리스너 확인용이라 @Transactional 롤백 대신 직접 삭제
 @SpringBootTest
 class SocialNotificationIntegrationTest {
 
+    @Autowired @Qualifier("notificationExecutor") private ThreadPoolTaskExecutor notificationExecutor;
     @Autowired private SocialService socialService;
     @Autowired private ChatService chatService;
     @Autowired private EntityManager entityManager;
@@ -69,6 +74,7 @@ class SocialNotificationIntegrationTest {
     void 팔로우를_두_번_눌러도_알림은_한_번만_저장된다() {
         socialService.follow(me.getId(), other.getId());
         socialService.follow(me.getId(), other.getId());
+        waitForNotifications();
 
         assertNotification(other, me.getId(), "FOLLOW", me.getId(), me.getNickname() + "님이 회원님을 팔로우해요.");
         assertThat(countUnread(me)).isZero();
@@ -127,6 +133,7 @@ class SocialNotificationIntegrationTest {
     void 채팅방을_읽어도_다른_알림은_그대로다() {
         Integer chatId = chatService.openRoom(me.getId(), other.getId()).chatId();
         socialService.follow(me.getId(), other.getId());
+        waitForNotifications();
         // sourceId가 같고 유형만 다른 경우
         jdbc.update("UPDATE notification SET source_id = ? WHERE receiver_id = ?", chatId, other.getId());
 
@@ -166,5 +173,11 @@ class SocialNotificationIntegrationTest {
         User user = new User(loginId, "hash", loginId + "@example.com", loginId, SignupType.NORMAL);
         entityManager.persist(user);
         return user;
+    }
+    // 알림은 따로 만든 스레드에서 저장되므로, 그 스레드의 일이 다 끝날 때까지 기다린 뒤 확인한다
+    private void waitForNotifications() {
+        await().atMost(Duration.ofSeconds(5)).until(() ->
+            notificationExecutor.getActiveCount() == 0
+                && notificationExecutor.getThreadPoolExecutor().getQueue().isEmpty());
     }
 }

@@ -13,17 +13,21 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
 
 /**
  * 커밋 뒤에 실행되는 리스너를 확인하므로 @Transactional 롤백을 쓰지 않는다.
@@ -32,6 +36,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 @SpringBootTest
 class ActivityNotificationIntegrationTest {
 
+    @Autowired @Qualifier("notificationExecutor") private ThreadPoolTaskExecutor notificationExecutor;
     @Autowired private CommentService commentService;
     @Autowired private PostService postService;
     @Autowired private EntityManager entityManager;
@@ -76,6 +81,7 @@ class ActivityNotificationIntegrationTest {
     @Test
     void 댓글을_달면_작품_작성자에게_알림이_저장된다() {
         Comment comment = commentService.createComment(post.getId(), request(), reader.getId());
+        waitForNotifications();
 
         assertNotification(author, reader, "COMMENT", comment.getId(), "님이 회원님의 작품에 댓글을 남겼어요.");
     }
@@ -83,6 +89,7 @@ class ActivityNotificationIntegrationTest {
     @Test
     void 내_작품에_내가_댓글을_달면_알림이_없다() {
         commentService.createComment(post.getId(), request(), author.getId());
+        waitForNotifications();
 
         assertThat(countNotifications()).isZero();
     }
@@ -101,9 +108,11 @@ class ActivityNotificationIntegrationTest {
     void 답글을_달면_원댓글_작성자에게만_알림이_저장된다() {
         // reader의 댓글에 작품 작성자가 답글을 단다
         Comment parent = commentService.createComment(post.getId(), request(), reader.getId());
+        waitForNotifications();
         jdbc.update("DELETE FROM notification WHERE receiver_id = ?", author.getId());
 
         Comment reply = commentService.createReply(parent.getId(), request(), author.getId());
+        waitForNotifications();
 
         assertNotification(reader, author, "REPLY", reply.getId(), "님이 회원님의 댓글에 답글을 남겼어요.");
         assertThat(countNotifications()).isZero();
@@ -114,6 +123,7 @@ class ActivityNotificationIntegrationTest {
         Comment parent = commentService.createComment(post.getId(), request(), author.getId());
 
         commentService.createReply(parent.getId(), request(), author.getId());
+        waitForNotifications();
 
         assertThat(countNotifications()).isZero();
     }
@@ -122,6 +132,7 @@ class ActivityNotificationIntegrationTest {
     void 좋아요를_두_번_눌러도_알림은_한_번만_저장된다() {
         postService.like(post.getId(), reader.getId());
         postService.like(post.getId(), reader.getId());
+        waitForNotifications();
 
         assertNotification(author, reader, "LIKE", post.getId(), "님이 회원님의 작품을 좋아해요.");
     }
@@ -129,6 +140,7 @@ class ActivityNotificationIntegrationTest {
     @Test
     void 내_작품에_내가_좋아요를_누르면_알림이_없다() {
         postService.like(post.getId(), author.getId());
+        waitForNotifications();
 
         assertThat(countNotifications()).isZero();
     }
@@ -170,5 +182,11 @@ class ActivityNotificationIntegrationTest {
         User user = new User(loginId, "hash", loginId + "@example.com", loginId, SignupType.NORMAL);
         entityManager.persist(user);
         return user;
+    }
+    // 알림은 따로 만든 스레드에서 저장되므로, 그 스레드의 일이 다 끝날 때까지 기다린 뒤 확인한다
+    private void waitForNotifications() {
+        await().atMost(Duration.ofSeconds(5)).until(() ->
+            notificationExecutor.getActiveCount() == 0
+                && notificationExecutor.getThreadPoolExecutor().getQueue().isEmpty());
     }
 }
