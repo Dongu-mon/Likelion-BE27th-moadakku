@@ -1,8 +1,9 @@
 package com.moadakku.payment.service;
 
+import com.moadakku.payment.dto.PaymentCardDto;
+import com.moadakku.payment.dto.PaymentCardRequestDto;
 import com.moadakku.payment.dto.PaymentCharge;
 import com.moadakku.payment.dto.SubscriptionPaymentConfirmResponseDto;
-import com.moadakku.payment.dto.SubscriptionPaymentRequestDto;
 import com.moadakku.payment.dto.SubscriptionPaymentResponseDto;
 import com.moadakku.payment.dto.TossBillingKeyResponse;
 import com.moadakku.payment.dto.TossPaymentResponse;
@@ -42,12 +43,19 @@ public class SubscriptionPaymentService {
     }
 
 
-    public SubscriptionPaymentResponseDto requestPayment(Integer userId, SubscriptionPaymentRequestDto request) {
+    // 카드만 등록하고, 결제는 확인 화면에서 따로 요청
+    public PaymentCardDto registerCard(Integer userId, PaymentCardRequestDto request) {
         paymentRecordService.checkSubscribable(userId).ifPresent(this::settlePreviousPayment);
 
         TossBillingKeyResponse billing =
             tossPaymentClient.issueBillingKey(request.authKey(), request.customerKey());
-        return paymentRecordService.createFirstPayment(userId, billing);
+        return paymentRecordService.saveCard(userId, billing);
+    }
+
+
+    public SubscriptionPaymentResponseDto requestPayment(Integer userId) {
+        paymentRecordService.checkSubscribable(userId).ifPresent(this::settlePreviousPayment);
+        return paymentRecordService.createFirstPayment(userId);
     }
 
 
@@ -57,7 +65,7 @@ public class SubscriptionPaymentService {
             return paymentRecordService.getResult(userId, paymentId);
         }
         if (charge.status() != PaymentStatus.READY) {
-            throw conflict("이미 끝난 결제입니다. 카드를 다시 등록해 주세요.");
+            throw conflict("이미 끝난 결제입니다. 다시 결제해 주세요.");
         }
         return complete(charge, approve(charge));
     }

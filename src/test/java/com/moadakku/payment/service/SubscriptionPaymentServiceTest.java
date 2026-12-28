@@ -137,8 +137,17 @@ class SubscriptionPaymentServiceTest {
         request();
 
         verify(records).failPayment(eq(1), eq("order-1"), anyString(), isNull());
+        verify(records).createFirstPayment(7);
+    }
+
+    @Test
+    void 카드를_등록해도_결제는_시작하지_않는다() {
+        service.registerCard(7, new PaymentCardRequestDto("auth-1", "customer-2"));
+
         verify(toss).issueBillingKey("auth-1", "customer-2");
-        verify(records).createFirstPayment(eq(7), any());
+        verify(records).saveCard(eq(7), any());
+        verify(records, never()).createFirstPayment(any());
+        verifyNoMoreInteractions(toss);
     }
 
     @Test
@@ -149,11 +158,11 @@ class SubscriptionPaymentServiceTest {
 
         assertConflict(this::request);
         verify(records).completePayment(1, PAID);
-        verify(toss, never()).issueBillingKey(any(), any());
+        verify(records, never()).createFirstPayment(any());
     }
 
     private void request() {
-        service.requestPayment(7, new SubscriptionPaymentRequestDto("auth-1", "customer-2"));
+        service.requestPayment(7);
     }
 
     private void previousPayment(LocalDateTime updatedAt) {

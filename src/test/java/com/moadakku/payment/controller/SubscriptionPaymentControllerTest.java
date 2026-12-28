@@ -127,6 +127,52 @@ class SubscriptionPaymentControllerTest {
     }
 
     @Test
+    void 카드만_등록하면_결제하지_않고_확인_화면을_보여준다() throws Exception {
+        requestPayment().andExpect(status().isConflict())
+            .andExpect(jsonPath("$.message").value("등록된 카드가 없습니다."));
+        mvc.perform(login(get("/plus/checkout"))).andExpect(redirectedUrl("/plus"));
+
+        registerCard("auth-1").andExpect(status().isCreated())
+            .andExpect(jsonPath("$.company").value("국민카드"))
+            .andExpect(jsonPath("$.lastNumber").value("123*"))
+            .andExpect(content().string(not(containsString("billing-"))));
+
+        assertThat(subscription().getStatus()).isEqualTo(SubscriptionStatus.PENDING);
+        assertThat(paymentRepository.findFirstBySubscription_IdAndStatusOrderByIdDesc(
+            subscription().getId(), PaymentStatus.READY)).isEmpty();
+        verify(toss, never()).approve(anyString(), anyString(), anyString(), anyString(), anyInt());
+        mvc.perform(login(get("/plus/checkout"))).andExpect(status().isOk())
+            .andExpect(view().name("subscription/checkout"))
+            .andExpect(content().string(containsString("국민카드 •••• 123*")))
+            .andExpect(content().string(containsString("2,800원 결제하기")));
+
+        // 취소하고 바로 다른 카드를 등록해도 막히지 않음
+        registerCard("auth-2").andExpect(status().isCreated());
+    }
+
+    @Test
+    void 결제가_끝나면_완료_화면과_관리_화면에_카드를_보여준다() throws Exception {
+        registerCard("auth-1");
+        requestPayment();
+        Integer paymentId = payment().getId();
+        confirm(paymentId).andExpect(status().isOk());
+
+        mvc.perform(login(get("/plus/complete?paymentId=" + paymentId))).andExpect(status().isOk())
+            .andExpect(view().name("subscription/complete"))
+            .andExpect(content().string(containsString("국민카드 •••• 123*")))
+            .andExpect(content().string(containsString("2027.01.31")))
+            .andExpect(content().string(containsString("2027.02.28")));
+        mvc.perform(login(get("/plus/checkout"))).andExpect(redirectedUrl("/plus/manage"));
+        mvc.perform(login(get("/plus/manage")))
+            .andExpect(content().string(containsString("등록된 결제 수단")))
+            .andExpect(content().string(containsString("•••• •••• •••• 123*")));
+
+        // 다른 회원은 볼 수 없음
+        mvc.perform(get("/plus/complete?paymentId=" + paymentId).session(loginSession(createUser())))
+            .andExpect(redirectedUrl("/plus/manage"));
+    }
+
+    @Test
     void 결제에_실패하면_구독하지_않고_다른_카드로_다시_결제할_수_있다() throws Exception {
         doThrow(new TossPaymentRejectedException("REJECT_CARD_PAYMENT", "한도 초과"))
             .when(toss).approve(eq("billing-auth-1"), anyString(), anyString(), anyString(), anyInt());
@@ -321,7 +367,7 @@ class SubscriptionPaymentControllerTest {
         mvc.perform(login(get("/plus"))).andExpect(redirectedUrl("/plus/manage"));
         mvc.perform(login(get("/plus/manage"))).andExpect(status().isOk())
             .andExpect(view().name("subscription/manage"))
-            .andExpect(content().string(containsString("이용 중")))
+            .andExpect(content().string(containsString("구독 중")))
             .andExpect(content().string(containsString("data-api-url=\"" + URL + "\"")))
             .andExpect(content().string(not(containsString("id=\"subscribeButton\""))));
     }
@@ -431,8 +477,18 @@ class SubscriptionPaymentControllerTest {
         return mvc.perform(login(post(URL + "/manual")).with(csrf()));
     }
 
+    // 카드 등록 후 결제 요청
     private ResultActions request(String authKey) throws Exception {
-        return mvc.perform(login(post(URL)).with(csrf()).contentType(MediaType.APPLICATION_JSON).content("""
+        ResultActions card = registerCard(authKey);
+        return card.andReturn().getResponse().getStatus() == 201 ? requestPayment() : card;
+    }
+
+    private ResultActions requestPayment() throws Exception {
+        return mvc.perform(login(post(URL)).with(csrf()));
+    }
+
+    private ResultActions registerCard(String authKey) throws Exception {
+        return mvc.perform(login(post(URL + "/card")).with(csrf()).contentType(MediaType.APPLICATION_JSON).content("""
             {"authKey": "%s", "customerKey": "%s"}
             """.formatted(authKey, UUID.randomUUID())));
     }

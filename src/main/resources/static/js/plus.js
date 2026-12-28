@@ -1,4 +1,4 @@
-/* 모꾸 플러스: 토스 카드 등록창 → 결제 요청 → 결제 확인, 유예 중 수동결제, 환불 */
+/* 모꾸 플러스: 토스 카드 등록창 → 결제 정보 확인 → 결제 → 완료 화면, 유예 중 수동결제, 환불 */
 (() => {
   'use strict';
 
@@ -6,15 +6,12 @@
   const subscribeButton = document.getElementById('subscribeButton');
   if (!box) return;
 
-  const { apiUrl, plusUrl, manageUrl, clientKey, customerKey } = box.dataset;
+  const { apiUrl, plusUrl, manageUrl, checkoutUrl, completeUrl, clientKey, customerKey } = box.dataset;
   const csrfToken = document.querySelector('meta[name="_csrf"]')?.content;
   const csrfHeader = document.querySelector('meta[name="_csrf_header"]')?.content;
 
   const messageBox = document.getElementById('plusMessage');
   const errorBox = document.getElementById('plusError');
-  const retryButton = document.getElementById('confirmRetryButton');
-
-  let paymentId = null;
 
   const showMessage = (text) => {
     messageBox.textContent = text;
@@ -71,7 +68,10 @@
     return element;
   };
 
-  const toDate = (value) => new Date(value).toLocaleDateString('ko-KR');
+  // 2026.12.28 형식
+  const toDate = (value) => new Date(value)
+    .toLocaleDateString('ko-KR', { year: 'numeric', month: '2-digit', day: '2-digit' })
+    .replace(/\.$/, '').replaceAll('. ', '.');
 
   const createPaymentItem = (payment) => {
     const refunded = payment.status === 'REFUNDED';
@@ -81,8 +81,8 @@
       span('plus__payment-date', refunded
         ? `${toDate(payment.approvedAt)} (환불 ${toDate(payment.refundedAt)})`
         : toDate(payment.approvedAt)),
-      span('plus__payment-amount', `${payment.amount.toLocaleString('ko-KR')}원`),
       span('plus__payment-status', refunded ? '환불됨' : '결제 완료'),
+      span('plus__payment-amount', `${payment.amount.toLocaleString('ko-KR')}원`),
     );
     return item;
   };
@@ -141,6 +141,59 @@
     }
   });
 
+  // 최종 결제 확인: 동의해야 결제 버튼을 누를 수 있음
+  const payButton = document.getElementById('payButton');
+  const agreeCheck = document.getElementById('agreeCheck');
+  const retryButton = document.getElementById('confirmRetryButton');
+  const checkoutCancel = document.getElementById('checkoutCancel');
+  let paymentId = null;
+
+  const updatePayButton = () => { payButton.disabled = !agreeCheck.checked; };
+
+  const confirmPayment = async () => {
+    retryButton.disabled = true;
+    showMessage('결제하고 있어요. 창을 닫지 말고 잠시만 기다려 주세요.');
+    try {
+      await post(`${apiUrl}/${paymentId}/confirm`);
+      window.location.replace(`${completeUrl}?paymentId=${paymentId}`);
+    } catch (error) {
+      showError(error.message);
+      // 400·409는 실패 확정이라 새로 결제, 나머지는 결과를 모르니 같은 결제를 다시 확인
+      const failed = error.status === 400 || error.status === 409;
+      payButton.hidden = !failed;
+      retryButton.hidden = failed;
+      retryButton.disabled = false;
+      checkoutCancel.hidden = !failed;
+      agreeCheck.disabled = !failed;
+      updatePayButton();
+    }
+  };
+
+  const pay = async () => {
+    payButton.disabled = true;
+    agreeCheck.disabled = true;
+    checkoutCancel.hidden = true;
+    showMessage('결제를 준비하고 있어요.');
+    try {
+      const payment = await post(apiUrl);
+      paymentId = payment.paymentId;
+    } catch (error) {
+      showError(error.message);
+      agreeCheck.disabled = false;
+      checkoutCancel.hidden = false;
+      updatePayButton();
+      return;
+    }
+    await confirmPayment();
+  };
+
+  if (payButton) {
+    updatePayButton();
+    agreeCheck.addEventListener('change', updatePayButton);
+    payButton.addEventListener('click', pay);
+    retryButton.addEventListener('click', confirmPayment);
+  }
+
   if (!subscribeButton) return;   // 구독 버튼은 안내 화면에만 있음
 
   // 구독 버튼: 토스 카드 등록창을 연다. 끝나면 토스가 successUrl이나 failUrl로 보내 준다
@@ -158,48 +211,26 @@
         failUrl: `${window.location.origin}${plusUrl}/fail`,
       });
     } catch (error) {
-      showError(error.code === 'USER_CANCEL' ? '결제가 취소되었습니다' : (error.message || '카드를 등록하지 못했어요.'));
+      showError(error.code === 'USER_CANCEL' ? '카드 등록이 취소되었습니다' : (error.message || '카드를 등록하지 못했어요.'));
     } finally {
       subscribeButton.disabled = false;
     }
   };
 
-  const confirmPayment = async () => {
-    subscribeButton.hidden = true;
-    retryButton.hidden = true;
-    showMessage('결제하고 있어요. 창을 닫지 말고 잠시만 기다려 주세요.');
-    try {
-      const result = await post(`${apiUrl}/${paymentId}/confirm`);
-      const end = new Date(result.periodEnd).toLocaleDateString('ko-KR');
-      moveToManage(`구독이 시작되었어요! ${end}까지 이용할 수 있어요.`);
-    } catch (error) {
-      showError(error.message);
-      // 400·409는 결제 실패가 확정된 것이라 카드 등록부터, 나머지는 결과를 모르니 같은 결제를 다시 확인한다
-      if (error.status === 400 || error.status === 409) {
-        subscribeButton.hidden = false;
-      } else {
-        retryButton.hidden = false;
-      }
-    }
-  };
-
-  // 카드 등록 성공: 서버에 카드를 저장하고 바로 결제한다
-  const startPayment = async (authKey, returnedCustomerKey) => {
+  // 카드 등록 성공: 서버에 카드만 저장하고 결제 정보 확인 화면으로 이동
+  const registerCard = async (authKey, returnedCustomerKey) => {
     subscribeButton.hidden = true;
     showMessage('카드를 등록하고 있어요.');
     try {
-      const payment = await post(apiUrl, { authKey, customerKey: returnedCustomerKey });
-      paymentId = payment.paymentId;
+      await post(`${apiUrl}/card`, { authKey, customerKey: returnedCustomerKey });
+      window.location.replace(checkoutUrl);
     } catch (error) {
       showError(error.message);
       subscribeButton.hidden = false;
-      return;
     }
-    await confirmPayment();
   };
 
   subscribeButton.addEventListener('click', openCardWindow);
-  retryButton.addEventListener('click', confirmPayment);
 
   const params = new URLSearchParams(window.location.search);
   const path = window.location.pathname;
@@ -209,9 +240,9 @@
   }
 
   if (path === `${plusUrl}/success` && params.get('authKey') && params.get('customerKey')) {
-    startPayment(params.get('authKey'), params.get('customerKey'));
+    registerCard(params.get('authKey'), params.get('customerKey'));
   } else if (path === `${plusUrl}/fail`) {
     const canceled = ['PAY_PROCESS_CANCELED', 'USER_CANCEL'].includes(params.get('code'));
-    showError(canceled ? '결제가 취소되었습니다' : '카드를 등록하지 못했어요. 다시 시도해 주세요.');
+    showError(canceled ? '카드 등록이 취소되었습니다' : '카드를 등록하지 못했어요. 다시 시도해 주세요.');
   }
 })();
