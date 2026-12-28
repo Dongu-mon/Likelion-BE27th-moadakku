@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="_csrf" th:if="${_csrf}" th:content="${_csrf.token}">
+  <meta name="_csrf_header" th:if="${_csrf}" th:content="${_csrf.headerName}">
+  <title>모꾸 플러스 | 모아다꾸</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+  <link rel="stylesheet" th:href="@{/css/auth.css}">
+  <link rel="stylesheet" th:href="@{/css/subscription.css}">
+</head>
+<body>
+
+<div th:replace="~{fragments/header :: header('user')}"></div>
+
+<main class="plus">
+  <section class="plus__card plus__card--head">
+    <div>
+      <p class="plus__label">월간 이용권</p>
+      <h1 class="plus__title">모꾸 플러스 구독</h1>
+    </div>
+    <strong class="plus__price">월 2,800원</strong>
+  </section>
+
+  <section class="plus__card" aria-labelledby="benefit-title">
+    <div class="plus__row">
+      <h2 class="plus__subtitle" id="benefit-title">구독 혜택</h2>
+      <span class="plus__hint">매월 자동 결제 · 테스트 결제</span>
+    </div>
+    <ul class="benefit-list">
+      <li><span>문구 조합 추천</span><span class="plus__badge">무제한</span></li>
+      <li><span>같은 종류의 대체 문구</span><span class="plus__badge">교체 가능</span></li>
+      <li><span>비슷한 작품 추천</span><span class="plus__badge">조합별 제공</span></li>
+      <li><span>잠자는 문구 추천</span><span class="plus__badge">주 1회</span></li>
+    </ul>
+
+    <button type="button" class="btn btn--dark btn--block" id="subscribeButton" disabled>월 2,800원으로 구독하기</button>
+    <p class="plus__hint plus__note">승인 후 6시간 이내에 유료 기능을 사용하지 않은 경우 환불할 수 있어요.</p>
+  </section>
+</main>
+</body>
+</html>
