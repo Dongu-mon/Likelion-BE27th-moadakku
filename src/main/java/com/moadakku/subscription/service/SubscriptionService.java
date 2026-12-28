@@ -107,6 +107,11 @@ public class SubscriptionService {
             .map(Subscription::canUsePlus)
             .orElse(false);
     }
+    // 플러스를 이용 중인 회원 수
+    public long countSubscribers() {
+        return subscriptionRepository.countByStatusIn(List.of(
+            SubscriptionStatus.ACTIVE, SubscriptionStatus.CANCEL_SCHEDULED, SubscriptionStatus.GRACE));
+    }
 
     // 유료 기능 사용 기록. 환불과 겹치지 않게 잠그고 저장한다
     @Transactional
@@ -135,6 +140,17 @@ public class SubscriptionService {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "지금은 해지할 수 없는 구독 상태입니다.");
         }
         return SubscriptionCancelResponseDto.from(subscription);
+    }
+    // 회원 탈퇴: 다음 결제와 재시도를 멈춘다. 남은 기간 환불은 없다
+    @Transactional
+    public void cancelForWithdrawal(Integer userId) {
+        subscriptionRepository.findByUserIdForUpdate(userId)
+            .filter(subscription -> subscription.getStatus() == SubscriptionStatus.ACTIVE
+                || subscription.getStatus() == SubscriptionStatus.GRACE)
+            .ifPresent(subscription -> {
+                subscription.cancel();
+                subscriptionHistoryRepository.save(new SubscriptionHistory(subscription));
+            });
     }
     // 만료할 구독 ID 목록
     public List<Integer> findOverdueIds(LocalDateTime now) {

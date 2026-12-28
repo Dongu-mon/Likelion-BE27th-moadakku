@@ -200,6 +200,22 @@ class SubscriptionServiceTest {
         assertThat(prepared.getNextPaymentDate()).isEqualTo(LocalDate.of(2027, 6, 10));
         assertThat(prepared.isAutoRenew()).isTrue();
     }
+    @Test
+    @DisplayName("유예 중에 탈퇴하면 결제를 멈추고 다음 0시에 만료된다")
+    void cancelForWithdrawal() {
+        User user = saveUser();
+        Subscription subscription = saveActiveSubscription(user);
+        subscriptionService.startGracePeriod(subscription.getId());
+        long before = subscriptionService.countSubscribers();
+
+        subscriptionService.cancelForWithdrawal(user.getId());
+        assertThat(subscription.getStatus()).isEqualTo(SubscriptionStatus.CANCEL_SCHEDULED);
+        assertThat(subscription.isAutoRenew()).isFalse();
+
+        subscriptionService.expireOverdueSubscription(subscription.getId(), LocalDateTime.of(2027, 3, 1, 0, 0));
+        assertThat(subscription.getStatus()).isEqualTo(SubscriptionStatus.EXPIRED);
+        assertThat(subscriptionService.countSubscribers()).isEqualTo(before - 1);
+    }
 
     // 1월 31일에 결제한 구독 (다음 결제일 2월 28일)
     private Subscription saveActiveSubscription(User user) {

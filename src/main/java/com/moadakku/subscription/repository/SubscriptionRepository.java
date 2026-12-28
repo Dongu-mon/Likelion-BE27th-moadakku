@@ -6,6 +6,8 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
+import com.moadakku.subscription.enums.SubscriptionStatus;
+import java.util.Collection;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -34,4 +36,5 @@ public interface SubscriptionRepository extends JpaRepository<Subscription, Inte
                and s.graceEndAt <= :now)
         """)
     List<Integer> findOverdueIds(@Param("now") LocalDateTime now);
+    long countByStatusIn(Collection<SubscriptionStatus> statuses);
 }

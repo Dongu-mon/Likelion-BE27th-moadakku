@@ -76,6 +76,11 @@
     </div>
 
     <div class="account-row">
+      <span>모꾸 플러스</span>
+      <a class="btn btn--light btn--sm" th:href="@{/plus/manage}">구독 관리</a>
+    </div>
+
+    <div class="account-row">
       <span>로그아웃</span>
       <form th:action="@{/auth/logout}" method="post">
         <button type="submit" class="btn btn--light btn--sm">로그아웃</button>
