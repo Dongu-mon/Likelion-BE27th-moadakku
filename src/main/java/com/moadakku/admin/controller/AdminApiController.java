@@ -2,6 +2,7 @@ package com.moadakku.admin.controller;
 
 import com.moadakku.admin.dto.*;
 import com.moadakku.admin.enums.AutoTagTargetType;
+import com.moadakku.admin.service.AdminBillingService;
 import com.moadakku.admin.service.AdminService;
 import com.moadakku.common.security.UserPrincipal;
 import com.moadakku.product.exception.InvalidProductImageException;
@@ -29,6 +30,7 @@ import java.util.Map;
 @RequestMapping("/api/admin")
 @RequiredArgsConstructor
 public class AdminApiController {
+    private final AdminBillingService adminBillingService;
     private final AdminService adminService;
     private final AdminReportService adminReportService;
 
@@ -39,14 +41,15 @@ public class AdminApiController {
         return adminService.changeUserStatus(userId, request.status());
     }
 
-    // 관리자 상품 목록 (공용 상품만)
+    // 관리자 상품 목록. source=USER면 회원이 등록한 문구만
     @GetMapping("/products")
     public PageResponseDto<AdminProductResponse> getProducts(
         @RequestParam(required = false) String keyword,
         @RequestParam(required = false) String category,
+        @RequestParam(required = false) String source,
         @RequestParam(defaultValue = "0") int page,
         @RequestParam(defaultValue = "20") int size) {
-        return PageResponseDto.from(adminService.getProducts(keyword, category, page, size));
+        return PageResponseDto.from(adminService.getProducts(keyword, category, source, page, size));
     }
 
 
@@ -107,6 +110,26 @@ public class AdminApiController {
         return adminService.updateAutoTags(targetType, targetId, request);
     }
 
+
+    // 관리자 구독 내역 조회 (조회 전용)
+    @GetMapping("/subscriptions")
+    public PageResponseDto<AdminSubscriptionResponse> getSubscriptions(
+        @RequestParam(required = false) Integer userId,
+        @RequestParam(required = false) String status,
+        @RequestParam(defaultValue = "0") int page,
+        @RequestParam(defaultValue = "20") int size) {
+        return PageResponseDto.from(adminBillingService.getSubscriptions(status, userId, null, page, size));
+    }
+
+    // 관리자 결제 내역 조회 (조회 전용, 결제키·카드 정보 비노출)
+    @GetMapping("/subscription-payments")
+    public PageResponseDto<AdminPaymentResponse> getPayments(
+        @RequestParam(required = false) Integer userId,
+        @RequestParam(required = false) String status,
+        @RequestParam(defaultValue = "0") int page,
+        @RequestParam(defaultValue = "20") int size) {
+        return PageResponseDto.from(adminBillingService.getPayments(status, null, userId, null, null, null, page, size));
+    }
 
     // 관리자 신고 내역 조회
     @GetMapping("/reports")

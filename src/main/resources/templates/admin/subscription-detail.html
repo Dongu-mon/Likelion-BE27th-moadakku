@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>구독 이력 | 모아다꾸 관리자</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+  <link rel="stylesheet" th:href="@{/css/admin.css}">
+</head>
+<body>
+<header th:replace="~{fragments/admin-header :: header('billing')}"></header>
+
+<!--/* SCR-ADMIN-005: 회원별 구독 시작·해지·만료 이력(FUNC-ADMIN-016)과 그 구독의 결제·환불 내역 */-->
+<main class="admin-main">
+  <div class="page-head">
+    <div>
+      <h1 class="page-title" th:text="|${subscription.nickname}님의 구독 이력|">소담님의 구독 이력</h1>
+      <p class="breadcrumb"><a th:href="@{/admin/subscriptions}">결제·구독 내역</a> / 구독 이력</p>
+    </div>
+  </div>
+
+  <section class="card">
+    <h2 class="section-title">현재 구독</h2>
+    <table class="table">
+      <thead>
+      <tr><th>구독 번호</th><th>회원</th><th>상태</th><th>시작</th><th>이용 종료</th><th>다음 결제일</th><th>자동 갱신</th></tr>
+      </thead>
+      <tbody>
+      <tr>
+        <td th:text="|S${#numbers.formatInteger(subscription.subscriptionId, 4)}|">S0003</td>
+        <td th:text="${subscription.loginId != null} ? |${subscription.nickname} (${subscription.loginId})| : |${subscription.nickname} (카카오)|">소담</td>
+        <td><span th:replace="~{fragments/admin-billing :: subStatus(${subscription.status.name()})}"></span></td>
+        <td th:text="${subscription.startAt != null} ? ${#temporals.format(subscription.startAt, 'yyyy. M. d.')} : '-'">-</td>
+        <td th:text="${subscription.endAt != null} ? ${#temporals.format(subscription.endAt, 'yyyy. M. d.')} : '-'">-</td>
+        <td th:text="${subscription.nextPaymentDate != null} ? ${#temporals.format(subscription.nextPaymentDate, 'yyyy. M. d.')} : '-'">-</td>
+        <td th:text="${subscription.autoRenew} ? '예' : '아니오'">예</td>
+      </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="card">
+    <h2 class="section-title">상태 변경 이력</h2>
+    <table class="table">
+      <thead><tr><th>일시</th><th>상태</th></tr></thead>
+      <tbody>
+      <tr th:each="h : ${histories}">
+        <td th:text="${#temporals.format(h.changedAt, 'yyyy. M. d. HH:mm')}">2026. 12. 18. 10:00</td>
+        <td><span th:replace="~{fragments/admin-billing :: subStatus(${h.status.name()})}"></span></td>
+      </tr>
+      <tr th:if="${histories.isEmpty()}"><td class="table__empty" colspan="2">이력이 없습니다.</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="card">
+    <h2 class="section-title">결제·환불 내역</h2>
+    <table class="table">
+      <thead><tr><th>결제 번호</th><th>금액</th><th>상태</th><th>결제일</th><th>승인 시각</th></tr></thead>
+      <tbody>
+      <tr th:each="p : ${payments}">
+        <td th:text="|PAY${#numbers.formatInteger(p.paymentId, 4)}|">PAY0091</td>
+        <td th:text="|${#numbers.formatInteger(p.amount, 1, 'COMMA')}원|">2,800원</td>
+        <td><span th:replace="~{fragments/admin-billing :: payStatus(${p.status.name()})}"></span></td>
+        <td th:text="${p.billingDate != null} ? ${#temporals.format(p.billingDate, 'yyyy. M. d.')} : '-'">-</td>
+        <td th:text="${p.approvedAt != null} ? ${#temporals.format(p.approvedAt, 'yyyy. M. d. HH:mm')} : '-'">-</td>
+      </tr>
+      <tr th:if="${payments.isEmpty()}"><td class="table__empty" colspan="5">결제 내역이 없습니다.</td></tr>
+      </tbody>
+    </table>
+  </section>
+</main>
+</body>
+</html>

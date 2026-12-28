@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>결제·구독 내역 | 모아다꾸 관리자</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+  <link rel="stylesheet" th:href="@{/css/admin.css}">
+</head>
+<body>
+<header th:replace="~{fragments/admin-header :: header('billing')}"></header>
+
+<!--/* SCR-ADMIN-005 결제·구독 내역 관리: 구독 탭. 조회만 가능(변경 권한은 별도 합의 전까지 제외) */-->
+<main class="admin-main">
+  <div class="page-head">
+    <div>
+      <h1 class="page-title">결제·구독 내역</h1>
+      <p class="breadcrumb">관리자 / 모꾸 플러스</p>
+    </div>
+  </div>
+
+  <section class="card">
+    <div th:replace="~{fragments/admin-billing :: tabs('subscriptions')}"></div>
+
+    <form class="search-bar" th:action="@{/admin/subscriptions}" method="get">
+      <input class="input" type="text" name="keyword" th:value="${keyword}" maxlength="50"
+             placeholder="회원 아이디 또는 닉네임" aria-label="검색어">
+      <select class="select" name="status" aria-label="구독 상태">
+        <option value="">전체 상태</option>
+        <option value="ACTIVE" th:selected="${status == 'ACTIVE'}">구독 중</option>
+        <option value="CANCEL_SCHEDULED" th:selected="${status == 'CANCEL_SCHEDULED'}">해지 예약</option>
+        <option value="GRACE" th:selected="${status == 'GRACE'}">결제 유예</option>
+        <option value="EXPIRED" th:selected="${status == 'EXPIRED'}">만료</option>
+        <option value="PENDING" th:selected="${status == 'PENDING'}">첫 결제 전</option>
+      </select>
+      <button class="btn btn--light" type="submit">조회</button>
+    </form>
+
+    <table class="table">
+      <thead>
+      <tr>
+        <th>구독 번호</th><th>회원</th><th>상태</th><th>시작</th><th>이용 종료</th><th>다음 결제일</th><th>자동 갱신</th><th>관리</th>
+      </tr>
+      </thead>
+      <tbody>
+      <tr th:each="s : ${subscriptions.content}">
+        <td th:text="|S${#numbers.formatInteger(s.subscriptionId, 4)}|">S0003</td>
+        <td th:text="${s.loginId != null} ? |${s.nickname} (${s.loginId})| : |${s.nickname} (카카오)|">소담 (sodam12)</td>
+        <td><span th:replace="~{fragments/admin-billing :: subStatus(${s.status.name()})}"></span></td>
+        <td th:text="${s.startAt != null} ? ${#temporals.format(s.startAt, 'yyyy. M. d.')} : '-'">2026. 12. 18.</td>
+        <td th:text="${s.endAt != null} ? ${#temporals.format(s.endAt, 'yyyy. M. d.')} : '-'">2027. 1. 18.</td>
+        <td th:text="${s.nextPaymentDate != null} ? ${#temporals.format(s.nextPaymentDate, 'yyyy. M. d.')} : '-'">2027. 1. 18.</td>
+        <td th:text="${s.autoRenew} ? '예' : '아니오'">예</td>
+        <td><a class="btn btn--outline btn--sm" th:href="@{/admin/subscriptions/{id}(id=${s.subscriptionId})}">이력 보기</a></td>
+      </tr>
+      <tr th:if="${subscriptions.empty}">
+        <td class="table__empty" colspan="8">구독 내역이 없습니다.</td>
+      </tr>
+      </tbody>
+    </table>
+
+    <nav class="pagination" th:if="${subscriptions.totalPages > 1}" aria-label="페이지 이동">
+      <a th:if="${subscriptions.hasPrevious()}"
+         th:href="@{/admin/subscriptions(page=${subscriptions.number - 1}, status=${status}, keyword=${keyword})}">이전</a>
+      <span><span th:text="${subscriptions.number + 1}">1</span> / <span th:text="${subscriptions.totalPages}">1</span></span>
+      <a th:if="${subscriptions.hasNext()}"
+         th:href="@{/admin/subscriptions(page=${subscriptions.number + 1}, status=${status}, keyword=${keyword})}">다음</a>
+    </nav>
+  </section>
+</main>
+</body>
+</html>

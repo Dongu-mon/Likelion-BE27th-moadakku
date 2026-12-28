@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>결제·구독 내역 | 모아다꾸 관리자</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+  <link rel="stylesheet" th:href="@{/css/admin.css}">
+</head>
+<body>
+<header th:replace="~{fragments/admin-header :: header('billing')}"></header>
+
+<!--/* SCR-ADMIN-005 결제·구독 내역 관리: 결제 탭. FUNC-ADMIN-015 기간·상태(성공·실패·환불)별 조회 */-->
+<main class="admin-main">
+  <div class="page-head">
+    <div>
+      <h1 class="page-title">결제·구독 내역</h1>
+      <p class="breadcrumb">관리자 / 모꾸 플러스</p>
+    </div>
+  </div>
+
+  <section class="card">
+    <div th:replace="~{fragments/admin-billing :: tabs('payments')}"></div>
+
+    <form class="search-bar" th:action="@{/admin/payments}" method="get">
+      <input class="input" type="text" name="keyword" th:value="${keyword}" maxlength="50"
+             placeholder="회원 아이디 또는 닉네임" aria-label="검색어">
+      <select class="select" name="status" aria-label="결제 상태">
+        <option value="">전체 상태</option>
+        <option value="PAID" th:selected="${status == 'PAID'}">결제 완료</option>
+        <option value="FAILED" th:selected="${status == 'FAILED'}">결제 실패</option>
+        <option value="REFUNDED" th:selected="${status == 'REFUNDED'}">환불</option>
+        <option value="READY" th:selected="${status == 'READY'}">결제 대기</option>
+      </select>
+      <input class="input" type="date" name="from" th:value="${from}" aria-label="결제일 시작">
+      <input class="input" type="date" name="to" th:value="${to}" aria-label="결제일 끝">
+      <button class="btn btn--light" type="submit">조회</button>
+    </form>
+
+    <table class="table">
+      <thead>
+      <tr>
+        <th>결제 번호</th><th>회원</th><th>금액</th><th>상태</th><th>결제일</th><th>승인 시각</th><th>구독</th>
+      </tr>
+      </thead>
+      <tbody>
+      <tr th:each="p : ${payments.content}">
+        <td th:text="|PAY${#numbers.formatInteger(p.paymentId, 4)}|">PAY0091</td>
+        <td th:text="${p.nickname}">소담</td>
+        <td th:text="|${#numbers.formatInteger(p.amount, 1, 'COMMA')}원|">2,800원</td>
+        <td><span th:replace="~{fragments/admin-billing :: payStatus(${p.status.name()})}"></span></td>
+        <td th:text="${p.billingDate != null} ? ${#temporals.format(p.billingDate, 'yyyy. M. d.')} : '-'">2026. 12. 18.</td>
+        <td th:text="${p.approvedAt != null} ? ${#temporals.format(p.approvedAt, 'yyyy. M. d. HH:mm')} : '-'">2026. 12. 18. 10:00</td>
+        <td><a class="btn btn--outline btn--sm" th:href="@{/admin/subscriptions/{id}(id=${p.subscriptionId})}">구독 보기</a></td>
+      </tr>
+      <tr th:if="${payments.empty}">
+        <td class="table__empty" colspan="7">결제 내역이 없습니다.</td>
+      </tr>
+      </tbody>
+    </table>
+
+    <nav class="pagination" th:if="${payments.totalPages > 1}" aria-label="페이지 이동">
+      <a th:if="${payments.hasPrevious()}"
+         th:href="@{/admin/payments(page=${payments.number - 1}, status=${status}, keyword=${keyword}, from=${from}, to=${to})}">이전</a>
+      <span><span th:text="${payments.number + 1}">1</span> / <span th:text="${payments.totalPages}">1</span></span>
+      <a th:if="${payments.hasNext()}"
+         th:href="@{/admin/payments(page=${payments.number + 1}, status=${status}, keyword=${keyword}, from=${from}, to=${to})}">다음</a>
+    </nav>
+  </section>
+</main>
+</body>
+</html>

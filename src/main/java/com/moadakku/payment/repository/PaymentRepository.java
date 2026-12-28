@@ -5,6 +5,7 @@ import com.moadakku.payment.enums.PaymentStatus;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
@@ -57,4 +58,25 @@ public interface PaymentRepository extends JpaRepository<Payment, Integer> {
         order by s.id
         """)
     List<Integer> findRetrySubscriptionIds(@Param("now") LocalDateTime now);
+
+    // 관리자 결제 내역: 조건 값이 null이면 그 조건은 쓰지 않는다. 기간은 결제일(billingDate) 기준
+    @EntityGraph(attributePaths = {"subscription", "subscription.user"})
+    @Query("""
+        select p from Payment p
+        where (:status is null or p.status = :status)
+          and (:subscriptionId is null or p.subscription.id = :subscriptionId)
+          and (:userId is null or p.subscription.user.id = :userId)
+          and (:keyword is null
+               or p.subscription.user.nickname like concat('%', :keyword, '%')
+               or p.subscription.user.loginId like concat('%', :keyword, '%'))
+          and (:from is null or p.billingDate >= :from)
+          and (:to is null or p.billingDate <= :to)
+        """)
+    Page<Payment> searchForAdmin(@Param("status") PaymentStatus status,
+                                 @Param("subscriptionId") Integer subscriptionId,
+                                 @Param("userId") Integer userId,
+                                 @Param("keyword") String keyword,
+                                 @Param("from") LocalDate from,
+                                 @Param("to") LocalDate to,
+                                 Pageable pageable);
 }
