@@ -136,25 +136,43 @@ public class RecoService {
     // 조합에서 바꿀 문구와 같은 종류의 보유 문구를, 바꿨을 때 조합 점수가 높은 순으로 최대 3개 보여 준다
     // 기준 문구와 조합의 다른 문구는 후보에서 뺀다 (갖고 싶음·소진·다이어리/노트는 findRecommendable에서 이미 빠진다)
     public RecoAlternativesResponseDto getAlternatives(Integer userId, Integer combinationId, Integer replaceItemId) {
+        return getAlternatives(userId, combinationId, replaceItemId, null);
+    }
+
+    // replaceItemId는 저장된 조합의 문구(처음 추천된 것)로 자리를 가리킨다. 이미 한 번 바꾼 자리도 같은 값으로 다시 바꿀 수 있다
+    // currentItemIds는 지금 화면의 [기준, 추천 1, 2, 3]. 있으면 그 4개를 후보에서 빼고 그 조합 기준으로 점수를 매긴다 (같은 종류 두 자리를 바꿔도 중복되지 않는다)
+    public RecoAlternativesResponseDto getAlternatives(Integer userId, Integer combinationId, Integer replaceItemId,
+                                                       List<Integer> currentItemIds) {
         if (!recoPolicy.isPlusMember(userId)) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "모꾸 플러스 전용 기능입니다.");
         }
         RecoLoadDto combination = getCombinationForUsage(userId, combinationId);   // 내 조합이 아니면 404
-        List<Integer> ids = combination.itemIds();                                  // [기준, 추천 1, 2, 3]
-        if (replaceItemId == null || !ids.subList(1, ids.size()).contains(replaceItemId)) {
+        List<Integer> saved = combination.itemIds();                                // [기준, 추천 1, 2, 3]
+        int slot = replaceItemId == null ? -1 : saved.indexOf(replaceItemId);
+        if (slot < 1) {   // 0은 기준 문구, -1은 조합에 없는 문구
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "조합에서 바꿀 수 있는 문구가 아니에요.");
+        }
+        List<Integer> ids = saved;                                                  // 지금 조합
+        if (currentItemIds != null && !currentItemIds.isEmpty()) {
+            if (currentItemIds.size() != saved.size() || currentItemIds.contains(null)
+                || new HashSet<>(currentItemIds).size() != saved.size()
+                || !currentItemIds.get(0).equals(saved.get(0))) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "현재 조합 정보가 올바르지 않아요.");
+            }
+            ids = currentItemIds;
         }
 
         List<UserProductItemResponseDto> owned = findRecommendable(userId);
         Map<Integer, UserProductItemResponseDto> byId = owned.stream()
             .collect(Collectors.toMap(UserProductItemResponseDto::userProductId, item -> item));
-        if (!byId.keySet().containsAll(ids)) {
+        if (!byId.keySet().containsAll(saved) || !byId.keySet().containsAll(ids)) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "조합의 문구 중 더 이상 보유 중이 아닌 문구가 있어요.");
         }
         UserProductItemResponseDto replaced = byId.get(replaceItemId);
+        final List<Integer> current = ids;
         List<UserProductItemResponseDto> candidates = owned.stream()
             .filter(item -> item.category() == replaced.category())
-            .filter(item -> !ids.contains(item.userProductId()))
+            .filter(item -> !current.contains(item.userProductId()))   // 지금 조합에 들어 있는 문구는 뺀다
             .toList();
         String categoryName = replaced.category() == null ? "" : replaced.category().getDisplayName();
         if (candidates.isEmpty()) {
@@ -168,10 +186,12 @@ public class RecoService {
             userId, LocalDateTime.now().minusDays(properties.recentDays())));
         Weights weights = new Weights(properties.colorWeight(), properties.themeWeight(), properties.varietyWeight());
         Tags baseTags = tags.get(byId.get(ids.get(0)).productId());
-        List<Tags> others = ids.subList(1, ids.size()).stream()
-            .filter(id -> !id.equals(replaceItemId))
-            .map(id -> tags.get(byId.get(id).productId()))
-            .toList();
+        List<Tags> others = new ArrayList<>();
+        for (int i = 1; i < ids.size(); i++) {
+            if (i != slot) {   // 바꿀 자리를 뺀 나머지는 지금 보이는 문구로 점수를 계산한다
+                others.add(tags.get(byId.get(ids.get(i)).productId()));
+            }
+        }
 
         List<RecoItemDto> top = candidates.stream()
             .sorted(Comparator

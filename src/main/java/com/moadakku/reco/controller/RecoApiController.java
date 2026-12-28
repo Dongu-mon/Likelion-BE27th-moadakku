@@ -14,6 +14,7 @@ import com.moadakku.reco.dto.WeeklySleepCardDto;
 import com.moadakku.reco.service.RecoPolicy;
 import com.moadakku.reco.service.RecoService;
 import com.moadakku.reco.service.ReferencePostService;
+import com.moadakku.subscription.service.SubscriptionService;
 import com.moadakku.reco.service.SleepWeeklyService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -53,6 +54,7 @@ public class RecoApiController {
     private final SleepWeeklyService sleepWeeklyService;
     private final RecoPolicy recoPolicy;
     private final ReferencePostService referencePostService;
+    private final SubscriptionService subscriptionService;
 
     // 회원별 잠금: 같은 회원의 추천 요청을 한 번에 하나씩 처리한다 (서버가 1대일 때)
     private final Map<Integer, Object> userLocks = new ConcurrentHashMap<>();
@@ -103,7 +105,13 @@ public class RecoApiController {
         if (request == null || request.replaceItemId() == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "replaceItemId를 보내 주세요.");
         }
-        return ResponseEntity.ok(recoService.getAlternatives(user.getUserId(), combinationId, request.replaceItemId()));
+        RecoAlternativesResponseDto response = recoService.getAlternatives(
+            user.getUserId(), combinationId, request.replaceItemId(), request.currentItemIds());
+        // 문구 교체는 회원이 직접 누른 플러스 기능이라 사용으로 기록한다 (환불 판단용 first_used_at).
+        // 참고 작품은 화면을 열면 자동으로 불러오고, 주간 추천은 스케줄러가 만들어서 사용으로 치지 않는다
+        // RecoService는 읽기 전용 트랜잭션이라 기록은 여기서 따로 남긴다
+        subscriptionService.recordPlusUse(user.getUserId());
+        return ResponseEntity.ok(response);
     }
 
     // 참고 작품 추천 (플러스): 조합의 색상·테마와 비슷한 작품을 최대 6개 돌려준다. 결과는 저장하지 않는다

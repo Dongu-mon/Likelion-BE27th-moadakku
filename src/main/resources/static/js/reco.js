@@ -108,6 +108,9 @@
   };
 
   // 교체: 같은 종류의 대체 후보를 받아서 고르면 그 카드를 바꾼다
+  // 서버는 저장된 조합의 문구로 자리를 알아보므로, 처음 문구 ID를 따로 들고 있다가 보낸다 (문구를 바꿔도 그대로)
+  result.querySelectorAll('.reco-combo__item').forEach((card) => { card.dataset.originalId = card.dataset.itemId; });
+  const currentItemIds = () => [...result.querySelectorAll('.reco-combo__item')].map((item) => Number(item.dataset.itemId));
   const swapPanel = document.getElementById('recoSwap');
   const swapList = document.getElementById('recoSwapList');
   const swapReason = document.getElementById('recoSwapReason');
@@ -140,7 +143,7 @@
     button.disabled = true;
     try {
       const res = await post(`/api/me/recommendations/combinations/${combinationId}/alternatives`,
-        { replaceItemId: Number(card.dataset.itemId) });
+        { replaceItemId: Number(card.dataset.originalId), currentItemIds: currentItemIds() });
       const data = await read(res);
       if (data === null) return;
       if (!res.ok) {
