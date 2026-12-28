@@ -11,6 +11,7 @@ import com.moadakku.reco.entity.RecoSession;
 import com.moadakku.reco.entity.RecoType;
 import com.moadakku.reco.repository.RecoItemQueryRepository;
 import com.moadakku.reco.repository.RecoSessionRepository;
+import com.moadakku.reco.support.RecoGroup;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -61,23 +62,47 @@ public class SleepWeeklyService {
     }
 
     // 이번 주 추천 화면 (SLEEP-008). 스케줄러가 만든 결과를 보여 준다.
-    // weekly-create-on-view=true(기본)이면 스케줄러가 안 돌았을 때를 위해 아직 없는 조합을 지금 만든다
+    // weekly-create-on-view=true(기본은 false)이면 스케줄러가 안 돌았을 때를 위해 아직 없는 조합을 지금 만든다
     public WeeklySleepDto getWeekly(Integer userId, LocalDate today) {
         SleepSettingDto setting = sleepProductService.getSetting(userId);
         LocalDate cycleStart = today.with(TemporalAdjusters.previousOrSame(setting.weekday()));
-        List<UserProductItemResponseDto> sleeping = sleepProductService.getSleepingProducts(userId);
+        List<UserProductItemResponseDto> targets = weeklyTargets(userId);
 
         List<WeeklySleepCardDto> cards;
         if (properties.weeklyCreateOnView()) {
-            cards = sleeping.stream()
+            cards = targets.stream()
                 .limit(WEEKLY_LIMIT)
                 .map(item -> new WeeklySleepCardDto(
                     SleepWeeklyItemDto.of(item, today), findOrCreateCombination(userId, item.userProductId(), cycleStart)))
                 .toList();
         } else {
-            cards = getStoredWeek(userId, cycleStart, today).stream().limit(WEEKLY_LIMIT).toList();
+            // 스케줄러가 이번 주기에 아직 안 돌았으면(저장된 조합이 없으면) 카드를 비워 "만들어져요" 안내를 보여 준다
+            // 돌았다면 지금 잠자는 문구 앞의 3개를 보여 주고, 조합을 만들지 못한 문구는 조합 없이 보여 준다
+            // 추천을 만든 뒤에 사용·소진한 문구는 잠자는 문구가 아니라서 여기서 자연히 빠진다
+            Map<Integer, Integer> stored = storedSessionIds(userId, cycleStart);
+            cards = stored.isEmpty()
+                ? List.of()
+                : targets.stream()
+                    .limit(WEEKLY_LIMIT)
+                    .map(item -> new WeeklySleepCardDto(SleepWeeklyItemDto.of(item, today), stored.get(item.userProductId())))
+                    .toList();
         }
-        return new WeeklySleepDto(setting, cards, Math.max(0, sleeping.size() - cards.size()));
+        return new WeeklySleepDto(setting, cards, Math.max(0, targets.size() - cards.size()));
+    }
+
+    // 주간 추천 대상 후보: 잠자는 문구 중 조합의 기준이 될 수 있는 문구만 (다이어리/노트는 조합 추천 대상이 아니라서 뺀다)
+    private List<UserProductItemResponseDto> weeklyTargets(Integer userId) {
+        return sleepProductService.getSleepingProducts(userId).stream()
+            .filter(item -> RecoGroup.isRecommendable(item.category()))
+            .toList();
+    }
+
+    // 이번 주기에 만든 조합: 기준 문구 ID → 세션 ID (같은 문구가 여러 개면 가장 나중 것)
+    private Map<Integer, Integer> storedSessionIds(Integer userId, LocalDate cycleStart) {
+        return sessionRepository
+            .findAllByUserIdAndRecoTypeAndCreatedAtGreaterThanEqualAndCreatedAtLessThanOrderByIdAsc(
+                userId, RecoType.SLEEP, cycleStart.atStartOfDay(), cycleStart.plusDays(7).atStartOfDay()).stream()
+            .collect(Collectors.toMap(RecoSession::getBaseItemId, RecoSession::getId, (first, second) -> second));
     }
 
     // 저장된 주간 결과 조회: from부터 7일 동안 만들어 둔 결과만 읽고, 새로 만들지 않는다

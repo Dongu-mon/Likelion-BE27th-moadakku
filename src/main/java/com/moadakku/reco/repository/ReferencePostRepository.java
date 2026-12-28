@@ -10,7 +10,7 @@ import org.springframework.data.repository.query.Param;
 import java.util.Collection;
 import java.util.List;
 
-// 참고 작품 후보 조회. 탈퇴·정지 회원의 작품, 삭제·숨김 작품, 나와 차단 관계인 회원의 작품은 처음부터 뺀다 (FUNC-ART-015)
+// 참고 작품 후보 조회. 내 작품, 탈퇴·정지 회원의 작품, 삭제·숨김 작품, 나와 차단 관계인 회원의 작품은 처음부터 뺀다 (FUNC-ART-015)
 public interface ReferencePostRepository extends Repository<PostImage, Integer> {
 
     @Query("""
