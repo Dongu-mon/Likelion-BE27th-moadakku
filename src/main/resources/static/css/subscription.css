@@ -1,0 +1,37 @@
+/* 모아다꾸 - 모꾸 플러스 (공통 색상과 버튼은 auth.css) */
+.plus { max-width: 720px; margin: 0 auto; padding: 32px 16px 64px; }
+.plus__card { margin-bottom: 12px; padding: 20px; border: 1px solid var(--line); border-radius: var(--radius); }
+.plus__card--head {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  background: var(--light);
+}
+.plus__label { margin: 0 0 4px; font-size: 12px; color: var(--ink-soft); }
+.plus__title { margin: 0; font-size: 22px; font-weight: 700; }
+.plus__price { flex: none; font-size: 20px; }
+.plus__row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.plus__subtitle { margin: 0; font-size: 16px; font-weight: 700; }
+.plus__hint { font-size: 12px; color: var(--ink-soft); }
+.plus__note { margin: 12px 0 0; }
+.plus__badge {
+  flex: none; padding: 4px 8px; border-radius: var(--radius);
+  background: var(--light); font-size: 12px; font-weight: 600;
+}
+
+.benefit-list { margin: 12px 0 20px; padding: 0; list-style: none; }
+.benefit-list li {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 12px 0; border-bottom: 1px solid var(--line-soft);
+}
+
+.plus__page-title { margin: 0 0 16px; font-size: 22px; font-weight: 700; }
+.plus__card--head .plus__badge { background: #fff; }
+
+/* 결제 내역 */
+.plus__payments { margin: 12px 0; padding: 0; list-style: none; }
+.plus__payment {
+  display: flex; align-items: center; gap: 12px;
+  padding: 12px 0; border-bottom: 1px solid var(--line-soft); font-size: 14px;
+}
+.plus__payment-date { flex: 1; }
+.plus__payment-status { min-width: 56px; color: var(--ink-soft); text-align: right; }
+.plus__payment--refunded .plus__payment-amount { color: var(--ink-soft); text-decoration: line-through; }

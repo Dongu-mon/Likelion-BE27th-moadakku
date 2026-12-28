@@ -146,10 +146,6 @@ public class PaymentRecordService {
             subscriptionService.renewSubscription(subscription.getId());
         } else {
             subscriptionService.activateSubscription(subscription.getId(), payment.getApprovedAt());
-
-            eventPublisher.publishEvent(new NotificationEvent(
-                subscription.getUser().getId(), null, NotificationTypeCode.SUBSCRIBE, null,
-                "모꾸 플러스 구독이 시작되었어요."));
         }
         return SubscriptionPaymentConfirmResponseDto.from(payment);
     }

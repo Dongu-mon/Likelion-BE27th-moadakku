@@ -59,6 +59,7 @@ class RenewalConcurrencyTest {
         }
         if (userId != null) {
             jdbc.update("DELETE FROM payment_method WHERE user_id = ?", userId);
+            jdbc.update("DELETE FROM notification WHERE receiver_id = ?", userId);
             jdbc.update("DELETE FROM user WHERE id = ?", userId);
         }
     }

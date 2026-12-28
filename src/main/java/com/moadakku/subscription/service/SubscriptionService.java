@@ -16,6 +16,10 @@ import com.moadakku.subscription.dto.SubscriptionCancelResponseDto;
 import com.moadakku.subscription.dto.SubscriptionResponseDto;
 import java.util.List;
 import java.time.LocalDateTime;
+import com.moadakku.notification.event.NotificationEvent;
+import org.springframework.context.ApplicationEventPublisher;
+import com.moadakku.notification.event.NotificationEvent;
+import org.springframework.context.ApplicationEventPublisher;
 
 @Service
 @RequiredArgsConstructor
@@ -25,6 +29,7 @@ public class SubscriptionService {
     private final SubscriptionRepository subscriptionRepository;
     private final SubscriptionHistoryRepository subscriptionHistoryRepository;
     private final UserRepository userRepository;
+    private final ApplicationEventPublisher eventPublisher;
 
     // 결제 전 준비: 구독이 없으면 PENDING으로 만들고, 있으면 기존 구독을 쓴다
     @Transactional
@@ -52,7 +57,10 @@ public class SubscriptionService {
 
         subscription.activate(approvedAt);
         subscriptionHistoryRepository.save(new SubscriptionHistory(subscription));
+        eventPublisher.publishEvent(NotificationEvent.subscribe(subscription)); // 추가
+
     }
+
     // 정기결제나 유예 중 결제 성공
     @Transactional
     public void renewSubscription(Integer subscriptionId) {
@@ -99,6 +107,11 @@ public class SubscriptionService {
             .map(Subscription::canUsePlus)
             .orElse(false);
     }
+    // 플러스를 이용 중인 회원 수
+    public long countSubscribers() {
+        return subscriptionRepository.countByStatusIn(List.of(
+            SubscriptionStatus.ACTIVE, SubscriptionStatus.CANCEL_SCHEDULED, SubscriptionStatus.GRACE));
+    }
 
     // 유료 기능 사용 기록. 환불과 겹치지 않게 잠그고 저장한다
     @Transactional
@@ -128,6 +141,17 @@ public class SubscriptionService {
         }
         return SubscriptionCancelResponseDto.from(subscription);
     }
+    // 회원 탈퇴: 다음 결제와 재시도를 멈춘다. 남은 기간 환불은 없다
+    @Transactional
+    public void cancelForWithdrawal(Integer userId) {
+        subscriptionRepository.findByUserIdForUpdate(userId)
+            .filter(subscription -> subscription.getStatus() == SubscriptionStatus.ACTIVE
+                || subscription.getStatus() == SubscriptionStatus.GRACE)
+            .ifPresent(subscription -> {
+                subscription.cancel();
+                subscriptionHistoryRepository.save(new SubscriptionHistory(subscription));
+            });
+    }
     // 만료할 구독 ID 목록
     public List<Integer> findOverdueIds(LocalDateTime now) {
         return subscriptionRepository.findOverdueIds(now);
@@ -138,11 +162,13 @@ public class SubscriptionService {
     public boolean expireOverdueSubscription(Integer subscriptionId, LocalDateTime now) {
         Subscription subscription = getSubscriptionForUpdate(subscriptionId);
         if (!subscription.isOverdue(now)) {
+
             return false;
         }
 
         subscription.expire();
         subscriptionHistoryRepository.save(new SubscriptionHistory(subscription));
+        eventPublisher.publishEvent(NotificationEvent.subscriptionExpire(subscription));
         return true;
     }
 

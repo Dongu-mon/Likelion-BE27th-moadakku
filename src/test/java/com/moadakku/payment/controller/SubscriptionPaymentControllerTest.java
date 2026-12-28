@@ -168,7 +168,7 @@ class SubscriptionPaymentControllerTest {
     @Test
     void 환불하면_구독이_바로_끝나고_알림을_보낸다() throws Exception {
         Integer id = subscribe().getId();
-        mvc.perform(login(get("/plus")))
+        mvc.perform(login(get("/plus/manage")))
             .andExpect(content().string(containsString("data-payment-id=\"" + id + "\"")));
 
         Payment payment = paymentRepository.findById(id).orElseThrow();
@@ -201,7 +201,7 @@ class SubscriptionPaymentControllerTest {
 
         setColumn("Payment", "approvedAt", payment.getId(), LocalDateTime.now().minusHours(6).minusMinutes(1));
         refund(payment).andExpect(status().isConflict()).andExpect(jsonPath("$.message").value(late));
-        mvc.perform(login(get("/plus"))).andExpect(content().string(containsString(late)))
+        mvc.perform(login(get("/plus/manage"))).andExpect(content().string(containsString(late)))
             .andExpect(content().string(not(containsString("id=\"refundButton\""))));
 
         setColumn("Payment", "approvedAt", payment.getId(), LocalDateTime.now().minusHours(5).minusMinutes(59));
@@ -311,26 +311,27 @@ class SubscriptionPaymentControllerTest {
     void 구독_화면은_구독_전에만_결제_버튼을_보여준다() throws Exception {
         for (String url : new String[]{"/plus", "/plus/success", "/plus/fail"}) {
             mvc.perform(login(get(url))).andExpect(status().isOk())
-                .andExpect(view().name("payment/plus"))
+                .andExpect(view().name("subscription/guide"))
                 .andExpect(content().string(containsString("id=\"subscribeButton\"")))
                 .andExpect(content().string(containsString("data-api-url=\"" + URL + "\"")));
         }
 
         request("auth-1");
         confirm(payment().getId());
-        mvc.perform(login(get("/plus")))
-            .andExpect(content().string(containsString("이용 중이에요")))
+        mvc.perform(login(get("/plus"))).andExpect(redirectedUrl("/plus/manage"));
+        mvc.perform(login(get("/plus/manage"))).andExpect(status().isOk())
+            .andExpect(view().name("subscription/manage"))
+            .andExpect(content().string(containsString("이용 중")))
+            .andExpect(content().string(containsString("data-api-url=\"" + URL + "\"")))
             .andExpect(content().string(not(containsString("id=\"subscribeButton\""))));
     }
 
     @Test
     void 유예_중에_직접_결제하면_구독_중으로_돌아온다() throws Exception {
         LocalDate billingDate = startGrace();
-        mvc.perform(login(get("/plus")))
+        mvc.perform(login(get("/plus/manage")))
             .andExpect(content().string(containsString("id=\"manualPayButton\"")))
-            .andExpect(content().string(containsString(billingDate.plusDays(2).getMonthValue() + "월 "
-                + billingDate.plusDays(2).getDayOfMonth() + "일")))
-            .andExpect(content().string(not(containsString("이용 중이에요"))));
+            .andExpect(content().string(containsString("결제 대기(유예)")));
 
         payManually().andExpect(status().isOk()).andExpect(jsonPath("$.status").value("PAID"));
         entityManager.flush();
@@ -345,7 +346,7 @@ class SubscriptionPaymentControllerTest {
             .doesNotContain(subscription().getId());
         payManually().andExpect(status().isConflict());
         verify(toss, times(1)).approve(eq("billing-grace"), anyString(), anyString(), anyString(), eq(2800));
-        mvc.perform(login(get("/plus"))).andExpect(content().string(not(containsString("manualPayButton"))));
+        mvc.perform(login(get("/plus/manage"))).andExpect(content().string(not(containsString("manualPayButton"))));
     }
 
     @Test

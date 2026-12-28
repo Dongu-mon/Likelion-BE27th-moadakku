@@ -9,6 +9,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
+import com.moadakku.subscription.service.SubscriptionService;
 
 @Service
 @RequiredArgsConstructor
@@ -16,6 +17,7 @@ public class UserWithdrawalService {
 
     private final UserRepository userRepository;
     private final PersistentLoginTokenService persistentLoginTokenService;
+    private final SubscriptionService subscriptionService;
 
     @Transactional
     public void withdraw(Integer userId) {
@@ -38,6 +40,8 @@ public class UserWithdrawalService {
 
         // 회원 정보를 삭제하지 않고 상태만 변경
         user.withdraw();
+        subscriptionService.cancelForWithdrawal(userId);
         persistentLoginTokenService.revokeAll(userId);
     }
+
 }
