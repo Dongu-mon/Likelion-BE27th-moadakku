@@ -3,13 +3,10 @@ package com.moadakku.post.service;
 import com.moadakku.comment.enums.CommentStatus;
 import com.moadakku.comment.repository.CommentRepository;
 import com.moadakku.notification.event.NotificationEvent;
-import com.moadakku.post.dto.PostRequestDto;
-import com.moadakku.post.dto.PostResponseDetailDto;
-import com.moadakku.post.dto.PostSummaryDto;
+import com.moadakku.post.dto.*;
 import com.moadakku.post.entity.ImageColor;
 import com.moadakku.post.entity.ImageTheme;
 import com.moadakku.post.entity.Post;
-import com.moadakku.post.dto.PostLikeResponseDto;
 import com.moadakku.post.entity.PostImage;
 import com.moadakku.post.entity.PostLike;
 import com.moadakku.post.enums.PostStatus;
@@ -54,6 +51,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.*;
+import java.util.stream.Collectors;
 
 @Service
 @Transactional(readOnly = true)
@@ -425,6 +423,12 @@ public class PostService {
             commentCountByPostId.put(row.getPostId(), row.getCnt());
         }
 
+        List<Integer> thumbnailIds = thumbnailByPostId.values().stream().map(PostImage::getId).toList();
+        Map<Integer, List<String>> colorNamesByImageId = thumbnailIds.isEmpty() ? Map.of()
+            : groupByImage(imageColorRepository.findColorNames(thumbnailIds));
+        Map<Integer, List<String>> themeNamesByImageId = thumbnailIds.isEmpty() ? Map.of()
+            : groupByImage(imageThemeRepository.findThemeNames(thumbnailIds));
+
 
         return postPage.map(post -> {
             PostImage thumb = thumbnailByPostId.get(post.getId());
@@ -434,9 +438,17 @@ public class PostService {
                 likeCountByPostId.getOrDefault(post.getId(), 0L),
                 commentCountByPostId.getOrDefault(post.getId(), 0L),
                 likedPostIds.contains(post.getId()),
-                scrappedPostIds.contains(post.getId())
+                scrappedPostIds.contains(post.getId()),
+                thumb != null ? colorNamesByImageId.getOrDefault(thumb.getId(), List.of()) : List.of(),
+                thumb != null ? themeNamesByImageId.getOrDefault(thumb.getId(), List.of()) : List.of()
             );
         });
+    }
+
+    private Map<Integer, List<String>> groupByImage(List<ImageTagNameDto> tags) {
+        return tags.stream().collect(Collectors.groupingBy(
+            ImageTagNameDto::postImageId,
+            Collectors.mapping(ImageTagNameDto::name, Collectors.toList())));
     }
 
     public DownloadedImage downloadImage(Integer postId, Integer imageId, Integer userId) {

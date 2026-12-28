@@ -5,6 +5,8 @@ import com.moadakku.post.entity.Post;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.List;
+
 
 public class PostSummaryDto {
 
@@ -21,9 +23,12 @@ public class PostSummaryDto {
     private final long commentCount;
     private final boolean liked;          // 로그인한 사람이 좋아요를 눌렀는지(비로그인이면 false)
     private final boolean scrapped;       // 로그인한 사람이 스크랩했는지(비로그인이면 false)
+    private final List<String> colorNames; // 대표 사진의 색상 태그 이름. 대표 색상이 먼저
+    private final List<String> themeNames; // 대표 사진의 테마 태그 이름
 
     public PostSummaryDto(Integer id, String content, Integer authorId, String thumbnailUrl, String authorNickname,
-                          LocalDateTime createdAt, long likeCount, long commentCount, boolean liked, boolean scrapped) {
+                          LocalDateTime createdAt, long likeCount, long commentCount, boolean liked, boolean scrapped,
+                          List<String> colorNames, List<String> themeNames) {
         this.id = id;
         this.content = content;
         this.authorId = authorId;
@@ -35,9 +40,12 @@ public class PostSummaryDto {
         this.commentCount = commentCount;
         this.liked = liked;
         this.scrapped = scrapped;
+        this.colorNames = colorNames;
+        this.themeNames = themeNames;
     }
 
-    public static PostSummaryDto from(Post post, String thumbnailUrl, long likeCount, long commentCount, boolean liked, boolean scrapped) {
+    public static PostSummaryDto from(Post post, String thumbnailUrl, long likeCount, long commentCount, boolean liked, boolean scrapped,
+                                      List<String> colorNames, List<String> themeNames) {
         String nickname = post.getUser() != null ? post.getUser().getNickname() : "알 수 없음";
         Integer authorId = post.getUser() != null ? post.getUser().getId() : null;
         return new PostSummaryDto(
@@ -50,7 +58,9 @@ public class PostSummaryDto {
             likeCount,
             commentCount,
             liked,
-            scrapped
+            scrapped,
+            colorNames,
+            themeNames
         );
     }
 
@@ -80,4 +90,6 @@ public class PostSummaryDto {
     public long getCommentCount() { return commentCount; }
     public boolean isLiked() { return liked; }
     public boolean isScrapped() {return scrapped;}
+    public List<String> getColorNames() { return colorNames; }
+    public List<String> getThemeNames() { return themeNames; }
 }
