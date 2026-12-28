@@ -1,6 +1,5 @@
 package com.moadakku.subscription.service;
 
-import com.moadakku.notification.event.NotificationEvent;
 import com.moadakku.subscription.entity.Subscription;
 import com.moadakku.subscription.entity.SubscriptionHistory;
 import com.moadakku.subscription.repository.SubscriptionHistoryRepository;
@@ -8,7 +7,6 @@ import com.moadakku.subscription.repository.SubscriptionRepository;
 import com.moadakku.user.entity.User;
 import com.moadakku.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
-import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -27,7 +25,6 @@ public class SubscriptionService {
     private final SubscriptionRepository subscriptionRepository;
     private final SubscriptionHistoryRepository subscriptionHistoryRepository;
     private final UserRepository userRepository;
-    private final ApplicationEventPublisher eventPublisher;
 
     // 결제 전 준비: 구독이 없으면 PENDING으로 만들고, 있으면 기존 구독을 쓴다
     @Transactional
@@ -146,7 +143,6 @@ public class SubscriptionService {
 
         subscription.expire();
         subscriptionHistoryRepository.save(new SubscriptionHistory(subscription));
-        eventPublisher.publishEvent(NotificationEvent.subscriptionExpire(subscription));
         return true;
     }
 

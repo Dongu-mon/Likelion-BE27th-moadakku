@@ -2,8 +2,6 @@ package com.moadakku.notification.event;
 
 import com.moadakku.chat.service.ChatService;
 import com.moadakku.sns.service.SocialService;
-import com.moadakku.subscription.entity.Subscription;
-import com.moadakku.subscription.service.SubscriptionService;
 import com.moadakku.user.entity.User;
 import com.moadakku.user.enums.SignupType;
 import jakarta.persistence.EntityManager;
@@ -15,7 +13,6 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.support.TransactionTemplate;
 
-import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -29,7 +26,6 @@ class SocialNotificationIntegrationTest {
 
     @Autowired private SocialService socialService;
     @Autowired private ChatService chatService;
-    @Autowired private SubscriptionService subscriptionService;
     @Autowired private EntityManager entityManager;
     @Autowired private TransactionTemplate transaction;
     @Autowired private JdbcTemplate jdbc;
@@ -42,7 +38,6 @@ class SocialNotificationIntegrationTest {
     void setUp() {
         insertType("FOLLOW", "팔로우", "USER");
         insertType("CHAT", "채팅", "CHAT_ROOM");
-        insertType("SUBSCRIPTION_EXPIRE", "구독 만료", null);
         transaction.executeWithoutResult(status -> {
             me = createUser();
             other = createUser();
@@ -57,9 +52,6 @@ class SocialNotificationIntegrationTest {
             jdbc.update("DELETE FROM follow WHERE follower_id IN (?, ?)", ids);
             jdbc.update("DELETE FROM chat_msg WHERE sender_id IN (?, ?)", ids);
             jdbc.update("DELETE FROM chat WHERE user_1_id IN (?, ?)", ids);
-            jdbc.update("DELETE FROM subscription_history WHERE subscription_id IN "
-                + "(SELECT id FROM subscription WHERE user_id IN (?, ?))", ids);
-            jdbc.update("DELETE FROM subscription WHERE user_id IN (?, ?)", ids);
             jdbc.update("DELETE FROM user WHERE id IN (?, ?)", ids);
         }
         for (String code : insertedTypes) {
@@ -112,38 +104,6 @@ class SocialNotificationIntegrationTest {
         chatService.markAsRead(chatId, other.getId());
 
         assertThat(countUnread(other)).isEqualTo(1);
-    }
-
-    @Test
-    void 구독_기간이_끝나면_만료_알림이_한_번_저장된다() {
-        Integer subscriptionId = cancelScheduledSubscription();
-        LocalDateTime afterEnd = LocalDateTime.of(2027, 3, 1, 0, 0);
-
-        // 기간이 남은 경우
-        subscriptionService.expireOverdueSubscription(subscriptionId, LocalDateTime.of(2027, 2, 1, 0, 0));
-        assertThat(countUnread(me)).isZero();
-
-        subscriptionService.expireOverdueSubscription(subscriptionId, afterEnd);
-        subscriptionService.expireOverdueSubscription(subscriptionId, afterEnd);
-
-        assertNotification(me, null, "SUBSCRIPTION_EXPIRE", null, "모꾸 플러스 구독이 만료되었어요.");
-    }
-
-    @Test
-    void 환불로_만료되면_만료_알림은_보내지_않는다() {
-        Integer subscriptionId = cancelScheduledSubscription();
-
-        subscriptionService.expireSubscription(subscriptionId);
-
-        assertThat(countUnread(me)).isZero();
-    }
-
-    // 종료일 2027-02-28
-    private Integer cancelScheduledSubscription() {
-        Subscription subscription = subscriptionService.prepareSubscription(me.getId());
-        subscriptionService.activateSubscription(subscription.getId(), LocalDateTime.of(2027, 1, 31, 15, 0));
-        subscriptionService.cancelSubscription(me.getId());
-        return subscription.getId();
     }
 
     // queryForMap은 한 건이 아니면 실패

@@ -5,7 +5,6 @@ import com.moadakku.comment.entity.Comment;
 import com.moadakku.notification.enums.NotificationTypeCode;
 import com.moadakku.post.entity.PostLike;
 import com.moadakku.sns.entity.Follow;
-import com.moadakku.subscription.entity.Subscription;
 import com.moadakku.user.entity.User;
 
 // 알림 생성에 필요한 데이터 전달
@@ -40,18 +39,6 @@ public record NotificationEvent(
         );
     }
 
-    // 좋아요 알림. 받는 사람은 작품 작성자, 발생지는 작품이다
-    public static NotificationEvent like(PostLike postLike) {
-        User sender = postLike.getUser();
-        return new NotificationEvent(
-            postLike.getPost().getUser().getId(),
-            sender.getId(),
-            NotificationTypeCode.LIKE,
-            postLike.getPost().getId(),
-            sender.getNickname() + "님이 회원님의 작품을 좋아해요."
-        );
-    }
-
     // 팔로우 알림
     public static NotificationEvent follow(Follow follow) {
         User sender = follow.getFollower();
@@ -76,14 +63,15 @@ public record NotificationEvent(
         );
     }
 
-    // 구독 만료 알림
-    public static NotificationEvent subscriptionExpire(Subscription subscription) {
+    // 좋아요 알림. 받는 사람은 작품 작성자, 발생지는 작품이다
+    public static NotificationEvent like(PostLike postLike) {
+        User sender = postLike.getUser();
         return new NotificationEvent(
-            subscription.getUser().getId(),
-            null,
-            NotificationTypeCode.SUBSCRIPTION_EXPIRE,
-            null,
-            "모꾸 플러스 구독이 만료되었어요."
+            postLike.getPost().getUser().getId(),
+            sender.getId(),
+            NotificationTypeCode.LIKE,
+            postLike.getPost().getId(),
+            sender.getNickname() + "님이 회원님의 작품을 좋아해요."
         );
     }
 }
