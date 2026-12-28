@@ -1,5 +1,7 @@
 package com.moadakku.tag.controller;
 
+import com.moadakku.post.entity.ImageColor;
+import com.moadakku.post.entity.ImageTheme;
 import com.moadakku.product.entity.ProductColor;
 import com.moadakku.product.entity.ProductTheme;
 import com.moadakku.user.entity.User;
@@ -32,6 +34,7 @@ import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.net.InetSocketAddress;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
@@ -40,17 +43,22 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.containsString;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
  * 사진 분석 API를 호출해 본다. Ollama 대신 정해진 답을 돌려주는 가짜 서버를 쓴다.
  */
-@SpringBootTest(properties = "spring.http.clients.read-timeout=1s")
+@SpringBootTest(properties = {"spring.http.clients.read-timeout=1s", "app.upload.dir=target/test-uploads"})
 @Transactional
 class TagAnalysisControllerTest {
 
@@ -218,6 +226,151 @@ class TagAnalysisControllerTest {
         assertThat(savedThemeIsAi()).isFalse();
     }
 
+    @Test
+    @DisplayName("작품을 등록하면 태그를 첫 번째 사진에만 저장하고, AI가 추천한 태그는 실제 비율과 is_ai=1로 저장한다")
+    void savePost() throws Exception {
+        answer = "{\"themes\": [\"빈티지\", \"감성\"]}";
+        JsonNode result = JSON.readTree(
+            request(png(Color.RED), "POST", null).andReturn().getResponse().getContentAsString());
+        int red = result.path("tags").path(0).path("id").asInt();
+        int vintage = result.path("tags").path(1).path("id").asInt();
+        int other = red == 1 ? 2 : 1;
+        int otherTheme = vintage == 1 ? 2 : 1;
+
+        createPost(result.path("analysisId").asString(), List.of(red, other), List.of(vintage, otherTheme))
+            .andExpect(status().is3xxRedirection());
+        assertThat(savedPostTags()).containsExactly(
+            "0 " + red + " MAIN 1.000 true", "0 " + other + " SUB 0.000 false",
+            "0 " + vintage + " true", "0 " + otherTheme + " false");
+
+        // AI 자동 태깅을 하지 않으면 비율을 똑같이 나눈다
+        createPost("", List.of(3, 1, 2), List.of(2)).andExpect(status().is3xxRedirection());
+        assertThat(savedPostTags()).containsExactly(
+            "0 3 MAIN 0.334 false", "0 1 SUB 0.333 false", "0 2 SUB 0.333 false", "0 2 false");
+    }
+
+    @Test
+    @DisplayName("작품 태그가 목록에 없거나 색상 5개, 테마 3개를 넘으면 400이다")
+    void rejectInvalidPostTags() throws Exception {
+        createPost("", List.of(999999), List.of(1)).andExpect(status().isBadRequest());
+        createPost("", List.of(1), List.of(999999)).andExpect(status().isBadRequest());
+        createPost("", List.of(1, 2, 3, 4, 5, 6), List.of(1)).andExpect(status().isBadRequest());
+        createPost("", List.of(1), List.of(1, 2, 3, 4)).andExpect(status().isBadRequest());
+    }
+
+    @Test
+    @DisplayName("색상이나 테마를 고르지 않으면 등록 화면에서 이유와 쓰던 내용을 보여준다")
+    void requirePostTag() throws Exception {
+        createPost("", List.of(1), List.of()).andExpect(status().isBadRequest());
+        createPost("", List.of(), List.of(1))
+            .andExpect(status().isBadRequest())
+            .andExpect(content().string(containsString("색상과 테마를 각각 1개 이상 골라 주세요.")))
+            .andExpect(content().string(containsString("봄 다이어리")));
+    }
+
+    @Test
+    @DisplayName("작품을 수정하면 그대로 둔 AI 태그는 비율을 지키고, 새로 고른 태그는 is_ai=0으로 저장한다")
+    void updatePostTags() throws Exception {
+        answer = "{\"themes\": [\"빈티지\", \"감성\"]}";
+        JsonNode result = JSON.readTree(
+            request(png(Color.RED), "POST", null).andReturn().getResponse().getContentAsString());
+        int red = result.path("tags").path(0).path("id").asInt();
+        int vintage = result.path("tags").path(1).path("id").asInt();
+        int other = red == 1 ? 2 : 1;
+        int otherTheme = vintage == 1 ? 2 : 1;
+        String url = createPost(result.path("analysisId").asString(), List.of(red), List.of(vintage))
+            .andReturn().getResponse().getRedirectedUrl();
+
+        mvc.perform(get(url).session(session)).andExpect(status().isOk())
+            .andExpect(content().string(containsString("레드 100%")))
+            .andExpect(content().string(containsString("빈티지")));
+        mvc.perform(get(url + "/edit").session(session)).andExpect(status().isOk())
+            .andExpect(content().string(containsString("data-selected=\"" + red + "\"")))
+            .andExpect(content().string(containsString("data-selected=\"" + vintage + "\"")));
+
+        // 테마를 바꾸고 색상을 하나 더 고른다
+        updatePost(url, List.of(red, other), List.of(otherTheme)).andExpect(redirectedUrl(url));
+        assertThat(savedPostTags()).containsExactly(
+            "0 " + red + " MAIN 1.000 true", "0 " + other + " SUB 0.000 false",
+            "0 " + otherTheme + " false");
+
+        // 테마를 고르지 않으면 저장하지 않고 수정 화면으로 돌아간다
+        updatePost(url, List.of(red), List.of()).andExpect(redirectedUrl(url + "/edit"))
+            .andExpect(flash().attribute("error", "색상과 테마를 각각 1개 이상 골라 주세요."));
+        assertThat(savedPostTags()).hasSize(3);
+    }
+
+    @Test
+    @DisplayName("태그를 바꾸지 않고 작품 설명만 고치면 태그는 그대로다")
+    void keepPostTags() throws Exception {
+        String url = createPost("", List.of(3, 1), List.of(2)).andReturn().getResponse().getRedirectedUrl();
+        entityManager.createQuery("update ImageColor c set c.colorRatio = case when c.colorId = 3 then 0.700 else 0.200 end"
+            + " where c.postImageId = (select max(i.id) - 1 from post_image i)").executeUpdate();
+        entityManager.clear();
+
+        updatePost(url, List.of(3, 1), List.of(2)).andExpect(redirectedUrl(url));
+        assertThat(savedPostTags()).containsExactly("0 3 MAIN 0.700 false", "0 1 SUB 0.200 false", "0 2 false");
+    }
+
+    private ResultActions updatePost(String url, List<Integer> colorIds, List<Integer> themeIds) throws Exception {
+        ResultActions result = mvc.perform(post(url + "/edit").param("content", "여름 다이어리")
+            .param("colorIds", colorIds.stream().map(String::valueOf).toArray(String[]::new))
+            .param("themeIds", themeIds.stream().map(String::valueOf).toArray(String[]::new))
+            .session(session).with(csrf()));
+        entityManager.flush();
+        entityManager.clear();
+        return result;
+    }
+
+    @Test
+    @DisplayName("문구와 작품 모두 어두운 사진의 연한 색을 같은 계열로 센다")
+    void countPastelColor() throws Exception {
+        byte[] palePink = png(new Color(150, 140, 143));
+
+        request(palePink, "POST", null).andExpect(jsonPath("$.tags[0].label").value("핑크"));
+        request(palePink, "PRODUCT", null).andExpect(jsonPath("$.tags[0].label").value("핑크"));
+        request(png(new Color(150, 150, 150)), "POST", null)
+            .andExpect(jsonPath("$.tags[0].label").value("화이트"));
+        // 오른쪽 절반만 그늘진 사진
+        request(png(Color.WHITE, new Color(150, 140, 143)), "POST", null)
+            .andExpect(jsonPath("$.tags[0].label").value("핑크"));
+    }
+
+    // 사진 2장을 올린다
+    private ResultActions createPost(String analysisId, List<Integer> colorIds, List<Integer> themeIds)
+            throws Exception {
+        ResultActions result = mvc.perform(multipart("/posts")
+            .file(new MockMultipartFile("items[0].file", "a.png", "image/png", png(Color.RED)))
+            .file(new MockMultipartFile("items[1].file", "b.png", "image/png", png(Color.BLUE)))
+            .param("content", "봄 다이어리").param("analysisId", analysisId)
+            .param("colorIds", colorIds.stream().map(String::valueOf).toArray(String[]::new))
+            .param("themeIds", themeIds.stream().map(String::valueOf).toArray(String[]::new))
+            .session(session).with(csrf()));
+        entityManager.flush();
+        return result;
+    }
+
+    // 방금 등록한 작품의 색상, 테마 순서. 맨 앞은 태그가 붙은 사진의 순서(sort_order)
+    private List<String> savedPostTags() {
+        List<String> tags = new ArrayList<>();
+        entityManager.createQuery("""
+                select i.sortOrder, c from ImageColor c join post_image i on i.id = c.postImageId
+                where i.post.id = (select max(p.id) from Post p) order by c.id
+                """, Object[].class).getResultList().forEach(row -> {
+            ImageColor color = (ImageColor) row[1];
+            tags.add(row[0] + " " + color.getColorId() + " " + color.getColorType() + " "
+                + color.getColorRatio() + " " + color.isAi());
+        });
+        entityManager.createQuery("""
+                select i.sortOrder, t from ImageTheme t join post_image i on i.id = t.postImageId
+                where i.post.id = (select max(p.id) from Post p) order by t.id
+                """, Object[].class).getResultList().forEach(row -> {
+            ImageTheme theme = (ImageTheme) row[1];
+            tags.add(row[0] + " " + theme.getThemeId() + " " + theme.isAi());
+        });
+        return tags;
+    }
+
     private void createProduct(String analysisId, int themeId, int... colorIds) throws Exception {
         mvc.perform(multipart("/me/product/custom")
                 .file(new MockMultipartFile("image", "a.png", "image/png", png(Color.RED)))
@@ -254,10 +407,16 @@ class TagAnalysisControllerTest {
     }
 
     private static byte[] png(Color color) throws IOException {
+        return png(color, color);
+    }
+
+    private static byte[] png(Color left, Color right) throws IOException {
         BufferedImage image = new BufferedImage(300, 200, BufferedImage.TYPE_INT_RGB);
         Graphics2D graphics = image.createGraphics();
-        graphics.setColor(color);
-        graphics.fillRect(0, 0, 300, 200);
+        graphics.setColor(left);
+        graphics.fillRect(0, 0, 150, 200);
+        graphics.setColor(right);
+        graphics.fillRect(150, 0, 150, 200);
         graphics.dispose();
         ByteArrayOutputStream output = new ByteArrayOutputStream();
         ImageIO.write(image, "png", output);

@@ -3,9 +3,13 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <!--/* AI 자동 태깅 요청(fetch)에 CSRF 토큰을 실어 보냅니다. */-->
+    <meta name="_csrf" th:if="${_csrf}" th:content="${_csrf.token}">
+    <meta name="_csrf_header" th:if="${_csrf}" th:content="${_csrf.headerName}">
     <title>작품 등록 | 모아다꾸</title>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
     <link rel="stylesheet" th:href="@{/css/auth.css}">
+    <link rel="stylesheet" th:href="@{/css/preference.css}">
     <link rel="stylesheet" th:href="@{/css/post-write.css}">
 </head>
 <body>
@@ -63,26 +67,18 @@
             <textarea id="content" name="content" class="textarea" maxlength="1000"
                       placeholder="작품에 대한 이야기를 적어주세요." th:field="*{content}"></textarea>
 
-            <!--/* 태그 기능은 2차에서 추가합니다. 태그가 없으면 안내 문구를, 있으면 tags(문자열 목록)를 칩으로 보여줍니다.
+            <!--/* 태그는 첫 번째 사진(대표 사진)에 붙습니다. AI 자동 태깅도 첫 번째 사진을 분석합니다. */-->
             <div class="tag-head">
                 <h2 class="card__title">태그</h2>
-                <button type="button" class="btn btn--outline btn--sm" id="btnAiTag">
+                <button type="button" class="btn btn--outline btn--sm" id="btnAiTag" data-target-type="POST"
+                        th:data-url="@{/api/ai/tag-analyses}">
                     <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg>
-                    AI 자동 태깅
+                    <span>AI 자동 태깅</span>
                 </button>
             </div>
-
-            <div class="tags" id="tagList">
-                <span class="tags__empty" th:if="${#lists.isEmpty(tags)}">아직 태그가 없어요.</span>
-                <span class="chip" th:each="tag : ${tags}" th:text="${tag}">초록 60%</span>
-            </div>
-
-            <button type="button" class="btn btn--outline btn--block" id="btnEditTag">
-                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4l11-11-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>
-                태그 편집
-            </button>
-            <p class="msg" id="tagMsg" role="status"></p>
-            */-->
+            <p class="msg" id="tagMsg" role="status">색상과 테마를 각각 1개 이상 골라 주세요. AI는 첫 번째 사진을 분석해요.</p>
+            <input type="hidden" name="analysisId">
+            <div th:replace="~{fragments/preference :: tags(${options}, *{colorIds}, *{themeIds})}"></div>
 
             <div class="write-actions">
                 <a class="btn btn--outline btn--sm" th:href="@{/posts}">취소</a>
@@ -95,6 +91,7 @@
     </form>
 </main>
 
+<script th:src="@{/js/product.js}"></script>
 <script th:src="@{/js/post-write.js}"></script>
 </body>
 </html>

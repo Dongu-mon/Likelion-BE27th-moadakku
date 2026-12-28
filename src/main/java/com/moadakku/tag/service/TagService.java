@@ -9,7 +9,10 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -38,6 +41,37 @@ public class TagService {
     public Map<String, TagResponseDto> getTagsByLabel(TagType type) {
         return findTags(type).collect(Collectors.toMap(
             TagResponseDto::label, Function.identity(), (first, second) -> first, LinkedHashMap::new));
+    }
+
+    // 고른 색상·테마가 모두 목록에 있는지 확인한다
+    public boolean existsAll(List<Integer> colorIds, List<Integer> themeIds) {
+        return colorRepository.findAllById(colorIds).size() == colorIds.size()
+            && themeRepository.findAllById(themeIds).size() == themeIds.size();
+    }
+
+    // AI가 추천한 태그인지 확인한다
+    public boolean isAnalyzed(List<TagResponseDto> analyzedTags, TagType type, Integer id) {
+        return analyzedTags.stream().anyMatch(tag -> tag.type() == type && tag.id().equals(id));
+    }
+
+    // 색상별 비율. AI가 추천한 색상은 사진에서 계산한 비율을 그대로 쓴다
+    // 직접 고른 색상은 남은 비율을 똑같이 나누고, 나누어떨어지지 않은 나머지는 그중 첫 번째 색상에 더한다
+    public Map<Integer, BigDecimal> getColorRatios(List<Integer> colorIds, List<TagResponseDto> analyzedTags) {
+        Map<Integer, BigDecimal> ratios = new HashMap<>();
+        analyzedTags.stream()
+            .filter(tag -> tag.type() == TagType.COLOR && colorIds.contains((Integer) tag.id()))
+            .forEach(tag -> ratios.put((Integer) tag.id(), tag.colorRatio()));
+
+        List<Integer> directColorIds = colorIds.stream().filter(colorId -> !ratios.containsKey(colorId)).toList();
+        if (!directColorIds.isEmpty()) {
+            BigDecimal rest = BigDecimal.ONE
+                .subtract(ratios.values().stream().reduce(BigDecimal.ZERO, BigDecimal::add)).max(BigDecimal.ZERO);
+            BigDecimal count = BigDecimal.valueOf(directColorIds.size());
+            BigDecimal ratio = rest.divide(count, 3, RoundingMode.DOWN);
+            directColorIds.forEach(colorId -> ratios.put(colorId, ratio));
+            ratios.merge(directColorIds.getFirst(), rest.subtract(ratio.multiply(count)), BigDecimal::add);
+        }
+        return ratios;
     }
 
     private Stream<TagResponseDto> findTags(TagType type) {

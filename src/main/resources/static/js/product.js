@@ -145,7 +145,9 @@
         chip.className = 'product-tag__item';
         const remove = document.createElement('span');
         remove.textContent = '×';
-        chip.append(...option.nextElementSibling.cloneNode(true).childNodes, remove);
+        // AI가 추천한 색상은 사진에서 계산한 비율을 함께 보여준다
+        const ratio = option.dataset.ratio ? [` ${option.dataset.ratio}%`] : [];
+        chip.append(...option.nextElementSibling.cloneNode(true).childNodes, ...ratio, remove);
         chip.setAttribute('aria-label', `${option.nextElementSibling.textContent.trim()} 빼기`);
         chip.addEventListener('click', () => {
           option.checked = false;
@@ -172,9 +174,12 @@
     list.addEventListener('change', render);
     // AI가 추천한 태그로 바꾼다. 받은 순서대로 골라서 첫 번째 색상이 대표색이 된다
     picker.addEventListener('pick', (event) => {
-      options.forEach((option) => { option.checked = false; });
-      picked = event.detail.map((id) => options.find((option) => option.value === String(id))).filter(Boolean);
-      picked.forEach((option) => { option.checked = true; });
+      options.forEach((option) => {
+        const tag = event.detail.find(({ id }) => option.value === String(id));
+        option.checked = Boolean(tag);
+        option.dataset.ratio = tag?.colorRatio == null ? '' : Math.round(tag.colorRatio * 100);
+      });
+      picked = event.detail.map(({ id }) => options.find((option) => option.value === String(id))).filter(Boolean);
       render();
     });
     render();
@@ -216,7 +221,7 @@
   const analysisField = writeForm.elements.analysisId;
   let analysisId;
   const pickTags = (type, tags) => document.getElementById(`${type.toLowerCase()}-list`).closest('[data-tag-picker]')
-    .dispatchEvent(new CustomEvent('pick', { detail: tags.filter((tag) => tag.type === type).map((tag) => tag.id) }));
+    .dispatchEvent(new CustomEvent('pick', { detail: tags.filter((tag) => tag.type === type) }));
 
   aiButton.addEventListener('click', async () => {
     const file = input.files[0];

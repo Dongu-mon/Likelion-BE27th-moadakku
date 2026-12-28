@@ -6,9 +6,13 @@ import com.moadakku.post.dto.PostRequestDto;
 import com.moadakku.post.dto.PostResponseDetailDto;
 import com.moadakku.post.entity.Post;
 import com.moadakku.post.exception.InvalidPostImageException;
+import com.moadakku.post.exception.InvalidPostTagException;
 import com.moadakku.post.service.PostService;
 import com.moadakku.sns.exception.BlockedUserException;
+import com.moadakku.tag.service.TagAnalysisService;
+import com.moadakku.user.service.PreferenceService;
 import jakarta.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpSession;
 import org.springframework.core.io.Resource;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
@@ -31,9 +35,14 @@ public class PostController {
     private static final String CONTENT_TOO_LONG_MESSAGE = "작품 설명은 1,000자 이하로 입력해 주세요.";
 
     private final PostService postService;
+    private final TagAnalysisService tagAnalysisService;
+    private final PreferenceService preferenceService;
 
-    public PostController(PostService postService) {
+    public PostController(PostService postService, TagAnalysisService tagAnalysisService,
+                          PreferenceService preferenceService) {
         this.postService = postService;
+        this.tagAnalysisService = tagAnalysisService;
+        this.preferenceService = preferenceService;
     }
 
     @GetMapping("/posts")
@@ -59,23 +68,24 @@ public class PostController {
         if (!model.containsAttribute("postRequestDto")) {
             model.addAttribute("postRequestDto", new PostRequestDto());
         }
-        return "post/write";
+        return writeView(model);
     }
 
     @PostMapping("/posts")
     public String createPost(@ModelAttribute PostRequestDto dto, Authentication authentication,
-                             Model model, HttpServletResponse response) {
+                             Model model, HttpSession session, HttpServletResponse response) {
         if (isContentTooLong(dto)) {
             model.addAttribute("errorMessage", CONTENT_TOO_LONG_MESSAGE);
-            return "post/write";
+            return writeView(model);
         }
         try {
-            Post post = postService.createPost(requireUserId(authentication), dto);
+            Post post = postService.createPost(requireUserId(authentication), dto,
+                tagAnalysisService.getAnalyzedTags(dto.getAnalysisId(), session));
             return "redirect:/posts/" + post.getId();
-        } catch (InvalidPostImageException exception) {
+        } catch (InvalidPostImageException | InvalidPostTagException exception) {
             response.setStatus(HttpStatus.BAD_REQUEST.value());
             model.addAttribute("errorMessage", exception.getMessage());
-            return "post/write";
+            return writeView(model);
         }
     }
 
@@ -86,6 +96,7 @@ public class PostController {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN);
         }
         model.addAttribute("post", post);
+        model.addAttribute("options", preferenceService.getOptions());
         return "post/edit";
     }
 
@@ -102,7 +113,12 @@ public class PostController {
             redirectAttributes.addFlashAttribute("error", CONTENT_TOO_LONG_MESSAGE);
             return "redirect:/posts/" + postId + "/edit";
         }
-        postService.updatePost(postId, requireUserId(authentication), dto);
+        try {
+            postService.updatePost(postId, requireUserId(authentication), dto);
+        } catch (InvalidPostTagException exception) {
+            redirectAttributes.addFlashAttribute("error", exception.getMessage());
+            return "redirect:/posts/" + postId + "/edit";
+        }
         return "redirect:/posts/" + postId;
     }
 
@@ -140,6 +156,12 @@ public class PostController {
             .contentType(MediaType.parseMediaType(downloaded.contentType()))
             .header(HttpHeaders.CONTENT_DISPOSITION, disposition.toString())
             .body(downloaded.resource());
+    }
+
+    // 작품 등록 화면에는 고를 수 있는 색상·테마 목록이 필요하다
+    private String writeView(Model model) {
+        model.addAttribute("options", preferenceService.getOptions());
+        return "post/write";
     }
 
     private boolean isContentTooLong(PostRequestDto dto) {

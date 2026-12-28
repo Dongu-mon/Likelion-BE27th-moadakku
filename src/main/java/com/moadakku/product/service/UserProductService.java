@@ -1,6 +1,5 @@
 package com.moadakku.product.service;
 
-import com.moadakku.color.repository.ColorRepository;
 import com.moadakku.product.dto.ProductRequestDto;
 import com.moadakku.product.dto.UserProductResponseDto;
 import com.moadakku.product.entity.Product;
@@ -16,7 +15,7 @@ import com.moadakku.product.repository.ProductThemeRepository;
 import com.moadakku.product.repository.UserProductRepository;
 import com.moadakku.tag.dto.TagResponseDto;
 import com.moadakku.tag.enums.TagType;
-import com.moadakku.theme.repository.ThemeRepository;
+import com.moadakku.tag.service.TagService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
@@ -27,11 +26,8 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
-import java.math.RoundingMode;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
 // 내 문구함에 담기, 상태 변경, 문구 직접 등록
 @Service
@@ -43,9 +39,8 @@ public class UserProductService {
     private final UserProductRepository userProductRepository;
     private final ProductColorRepository productColorRepository;
     private final ProductThemeRepository productThemeRepository;
-    private final ColorRepository colorRepository;
-    private final ThemeRepository themeRepository;
     private final ProductImageStorage productImageStorage;
+    private final TagService tagService;
 
     // 검색한 문구를 내 문구함에 담기
     public UserProductResponseDto addUserProduct(Integer userId, Integer productId, UserProductStatus status) {
@@ -86,8 +81,7 @@ public class UserProductService {
     public void createProduct(Integer userId, ProductRequestDto request, List<TagResponseDto> analyzedTags) {
         validateStatus(request.getStatus());
         List<Integer> colorIds = request.getColorIds().stream().distinct().toList();
-        if (colorRepository.findAllById(colorIds).size() != colorIds.size()
-                || !themeRepository.existsById(request.getThemeId())) {
+        if (!tagService.existsAll(colorIds, List.of(request.getThemeId()))) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "목록에 없는 색상이나 테마입니다.");
         }
 
@@ -98,38 +92,21 @@ public class UserProductService {
             request.getCategory(), request.getName(), imageUrl, request.getArtistName(),
             ProductSource.USER, null, userId));
         productColorRepository.saveAll(toProductColors(product.getId(), colorIds, analyzedTags));
-        boolean aiTheme = analyzedTags.stream()
-            .anyMatch(tag -> tag.type() == TagType.THEME && tag.id().equals(request.getThemeId()));
-        productThemeRepository.save(new ProductTheme(product.getId(), request.getThemeId(), aiTheme));
+        productThemeRepository.save(new ProductTheme(product.getId(), request.getThemeId(),
+            tagService.isAnalyzed(analyzedTags, TagType.THEME, request.getThemeId())));
 
         UserProduct userProduct = new UserProduct(userId, product.getId());
         userProduct.changeStatus(request.getStatus());
         userProductRepository.save(userProduct);
     }
 
-    // 처음 고른 색상이 대표 색상이다. AI가 추천한 색상은 사진에서 계산한 비율을 그대로 쓴다
-    // 직접 고른 색상은 남은 비율을 똑같이 나누고, 나누어떨어지지 않은 나머지는 그중 첫 번째 색상에 더한다
+    // 처음 고른 색상이 대표 색상이다
     private List<ProductColor> toProductColors(Integer productId, List<Integer> colorIds,
                                                List<TagResponseDto> analyzedTags) {
-        Map<Integer, BigDecimal> ratios = new HashMap<>();
-        analyzedTags.stream()
-            .filter(tag -> tag.type() == TagType.COLOR && colorIds.contains((Integer) tag.id()))
-            .forEach(tag -> ratios.put((Integer) tag.id(), tag.colorRatio()));
-
-        List<Integer> directColorIds = colorIds.stream().filter(colorId -> !ratios.containsKey(colorId)).toList();
-        Set<Integer> aiColorIds = Set.copyOf(ratios.keySet());
-        if (!directColorIds.isEmpty()) {
-            BigDecimal rest = BigDecimal.ONE
-                .subtract(ratios.values().stream().reduce(BigDecimal.ZERO, BigDecimal::add)).max(BigDecimal.ZERO);
-            BigDecimal count = BigDecimal.valueOf(directColorIds.size());
-            BigDecimal ratio = rest.divide(count, 3, RoundingMode.DOWN);
-            directColorIds.forEach(colorId -> ratios.put(colorId, ratio));
-            ratios.merge(directColorIds.getFirst(), rest.subtract(ratio.multiply(count)), BigDecimal::add);
-        }
-
+        Map<Integer, BigDecimal> ratios = tagService.getColorRatios(colorIds, analyzedTags);
         return colorIds.stream().map(colorId -> new ProductColor(productId, colorId,
             colorId.equals(colorIds.getFirst()) ? ProductColorType.MAIN : ProductColorType.SUB,
-            ratios.get(colorId), aiColorIds.contains(colorId))).toList();
+            ratios.get(colorId), tagService.isAnalyzed(analyzedTags, TagType.COLOR, colorId))).toList();
     }
 
     // 파일은 DB처럼 되돌아가지 않으므로, 저장에 실패하면 올린 사진을 지운다
