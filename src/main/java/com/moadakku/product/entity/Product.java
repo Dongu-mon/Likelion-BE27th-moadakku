@@ -7,10 +7,12 @@ import com.moadakku.product.enums.ProductStatus;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import org.hibernate.annotations.DynamicUpdate;
 
 @Getter
 @NoArgsConstructor
 @Entity
+@DynamicUpdate
 @Table(name = "product")
 public class Product extends BaseEntity {
     @Id

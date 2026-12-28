@@ -6,12 +6,14 @@ import com.moadakku.user.entity.User;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import org.hibernate.annotations.DynamicUpdate;
 
 import java.util.ArrayList;
 import java.util.List;
 
 @Getter
 @NoArgsConstructor
+@DynamicUpdate
 @Entity(name = "Post")
 public class Post extends BaseEntity {
 
