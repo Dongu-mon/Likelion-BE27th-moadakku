@@ -1,0 +1,43 @@
+/* SCR-REPORT-001 신고 접수 */
+.report { max-width: 640px; margin: 48px auto 80px; padding: 0 20px; }
+.report__title { margin: 0 0 20px; font-size: 28px; font-weight: 800; color: var(--ink); }
+
+.report-card { padding: 28px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+.report-card[hidden] { display: none; }
+
+/* 신고 대상 미리보기 */
+.report-card__target { display: flex; align-items: baseline; gap: 10px; padding-bottom: 16px; border-bottom: 1px solid var(--line-soft); }
+.report-card__type { flex: none; padding: 2px 8px; border-radius: 4px; background: var(--light); font-size: 12px; font-weight: 700; color: var(--ink-soft); }
+.report-card__preview { margin: 0; font-size: 14px; color: var(--ink-soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.report-card__notice { margin: 16px 0 0; padding: 10px 12px; border-radius: 4px; background: #fdecec; font-size: 13px; color: var(--err); }
+
+/* 사유 라디오 */
+.report-card__reasons { margin: 0; padding: 0; border: 0; min-width: 0; }
+.report-card__reasons:disabled { opacity: .5; }
+.report-card__legend { padding: 22px 0 8px; font-size: 20px; font-weight: 800; color: var(--ink); }
+.report-reason { display: flex; align-items: center; gap: 10px; padding: 16px 4px; border-bottom: 1px solid var(--line-soft); font-size: 15px; font-weight: 600; cursor: pointer; }
+.report-reason input { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); }
+
+/* 기타 상세 내용 */
+.report-card__detail { position: relative; margin-top: 16px; }
+.report-card__detail[hidden] { display: none; }
+.report-card__detail-label { display: block; margin-bottom: 6px; font-size: 13px; font-weight: 700; }
+.report-card__detail-label em { font-style: normal; color: var(--err); font-weight: 600; }
+.report-card__detail textarea { width: 100%; box-sizing: border-box; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius); font: inherit; font-size: 14px; resize: vertical; }
+.report-card__detail textarea:focus { outline: none; border-color: var(--ink-soft); }
+.report-card__count { display: block; margin-top: 4px; text-align: right; font-size: 12px; color: var(--placeholder); }
+
+.report-card__hint { margin: 18px 0 0; font-size: 13px; color: var(--ink-soft); }
+.report-card__error { margin: 8px 0 0; font-size: 13px; color: var(--err); }
+.report-card__error[hidden] { display: none; }
+
+.report-card__actions { display: flex; justify-content: space-between; margin-top: 18px; }
+.report-card__actions .btn { text-decoration: none; }
+.report-card__submit { display: inline-flex; align-items: center; gap: 6px; }
+
+/* 접수 완료 */
+.report-done { text-align: center; }
+.report-done__title { margin: 8px 0 8px; font-size: 20px; font-weight: 800; }
+.report-done__text { margin: 0 0 20px; font-size: 14px; color: var(--ink-soft); }
+.report-done .btn { display: inline-flex; text-decoration: none; }

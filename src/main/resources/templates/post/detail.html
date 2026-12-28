@@ -27,6 +27,7 @@
                       data-comment-base-url=@{/api/comments},
                       data-reply-base-url=@{/api/replies},
                       data-login-url=@{/auth/login},
+                      data-report-url=@{/reports/new},
                       data-user-id=${loginUserId}">
 
         <!--/* ===== 왼쪽: 사진, 작성 시각, 스크랩·수정·삭제, 본문 ===== */-->
@@ -72,7 +73,9 @@
                         </svg>
                         <span aria-hidden="true">스크랩</span>
                     </button>
-                    <!--/* 신고(SCR-REPORT-001)는 2차 확장이라 표시하지 않습니다. */-->
+                    <!--/* 신고(SCR-REPORT-001): 본인(또는 관리자)이 아닐 때만 보입니다 */-->
+                    <a class="btn btn--outline btn--sm detail-report" th:unless="${post.editable}"
+                       th:href="@{/reports/new(targetType='POST', targetId=${post.id})}">신고</a>
                 </div>
             </div>
 

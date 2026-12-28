@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <!--/* 신고 접수 요청(fetch)에 CSRF 토큰을 실어 보냅니다. */-->
+    <meta name="_csrf" th:if="${_csrf}" th:content="${_csrf.token}">
+    <meta name="_csrf_header" th:if="${_csrf}" th:content="${_csrf.headerName}">
+    <title>신고 접수 | 모아다꾸</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+    <link rel="stylesheet" th:href="@{/css/auth.css}">
+    <link rel="stylesheet" th:href="@{/css/report.css}">
+</head>
+<body>
+<div th:replace="~{fragments/header :: header('user')}"></div>
+
+<!--/* SCR-REPORT-001 신고 접수
+     진입: 작품 상세의 작품·댓글 신고, 1:1 채팅의 메시지 신고 → /reports/new?targetType=...&targetId=...
+     API: 대상 종류에 따라 POST /api/posts/{id}/reports, /api/comments/{id}/reports, /api/chat/messages/{id}/reports */-->
+<main class="report"
+      th:with="apiUrl=${target.type.name() == 'POST'} ? @{/api/posts/{id}/reports(id=${target.id})}
+                     : (${target.type.name() == 'COMMENT'} ? @{/api/comments/{id}/reports(id=${target.id})}
+                     : @{/api/chat/messages/{id}/reports(id=${target.id})}),
+               mine=${target.ownerId == #authentication.principal.userId}">
+    <h1 class="report__title">신고 접수</h1>
+
+    <form class="report-card" id="reportForm" novalidate
+          th:attr="data-api-url=${apiUrl}, data-return-url=@{${target.returnUrl}},
+                   data-target-label=${target.type.label}, data-login-url=@{/auth/login}">
+
+        <!--/* 신고 대상: 종류 + 내용 한 줄 미리보기 */-->
+        <div class="report-card__target">
+            <span class="report-card__type" th:text="${target.type.label}">작품</span>
+            <p class="report-card__preview" th:text="${target.preview}">신고 대상 내용</p>
+        </div>
+
+        <!--/* 본인 글은 신고할 수 없습니다. 서버도 400으로 막습니다. */-->
+        <p class="report-card__notice" th:if="${mine}">본인이 작성한 글은 신고할 수 없어요.</p>
+
+        <fieldset class="report-card__reasons" th:disabled="${mine}">
+            <legend class="report-card__legend">신고 사유를 선택해 주세요.</legend>
+            <label class="report-reason" th:each="r, st : ${reasons}">
+                <input type="radio" name="reason" th:value="${r.name()}" th:checked="${st.first}">
+                <span th:text="${r.label}">광고 또는 스팸</span>
+            </label>
+        </fieldset>
+
+        <!--/* "기타"를 고르면 상세 내용 입력칸이 나타납니다. (ETC면 필수, 최대 500자) */-->
+        <div class="report-card__detail" id="reportDetail" hidden>
+            <label class="report-card__detail-label" for="reportContent">상세 내용 <em>(필수)</em></label>
+            <textarea id="reportContent" maxlength="500" rows="4"
+                      placeholder="신고 사유를 자세히 적어 주세요. (최대 500자)"></textarea>
+            <span class="report-card__count"><span id="reportCount">0</span> / 500</span>
+        </div>
+
+        <p class="report-card__hint">같은 대상은 한 번만 신고할 수 있어요.</p>
+        <p class="report-card__error" id="reportError" role="alert" hidden></p>
+
+        <div class="report-card__actions">
+            <a class="btn btn--light" th:href="@{${target.returnUrl}}">취소</a>
+            <button type="submit" class="btn btn--dark report-card__submit" id="reportSubmit" th:disabled="${mine}">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"
+                     stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M5 12l5 5L20 7"/>
+                </svg>
+                신고 접수
+            </button>
+        </div>
+    </form>
+
+    <!--/* 접수 완료 */-->
+    <section class="report-card report-done" id="reportDone" hidden>
+        <h2 class="report-done__title">신고가 접수됐어요.</h2>
+        <p class="report-done__text">관리자가 확인한 뒤 처리할게요.</p>
+        <a class="btn btn--dark" th:href="@{${target.returnUrl}}">돌아가기</a>
+    </section>
+</main>
+
+<script th:src="@{/js/report.js}"></script>
+</body>
+</html>
