@@ -16,6 +16,8 @@ import com.moadakku.subscription.dto.SubscriptionCancelResponseDto;
 import com.moadakku.subscription.dto.SubscriptionResponseDto;
 import java.util.List;
 import java.time.LocalDateTime;
+import com.moadakku.notification.event.NotificationEvent;
+import org.springframework.context.ApplicationEventPublisher;
 
 @Service
 @RequiredArgsConstructor
@@ -25,6 +27,7 @@ public class SubscriptionService {
     private final SubscriptionRepository subscriptionRepository;
     private final SubscriptionHistoryRepository subscriptionHistoryRepository;
     private final UserRepository userRepository;
+    private final ApplicationEventPublisher eventPublisher;
 
     // 결제 전 준비: 구독이 없으면 PENDING으로 만들고, 있으면 기존 구독을 쓴다
     @Transactional
@@ -52,7 +55,9 @@ public class SubscriptionService {
 
         subscription.activate(approvedAt);
         subscriptionHistoryRepository.save(new SubscriptionHistory(subscription));
+        eventPublisher.publishEvent(NotificationEvent.subscribe(subscription));   // 추가
     }
+
     // 정기결제나 유예 중 결제 성공
     @Transactional
     public void renewSubscription(Integer subscriptionId) {
@@ -138,11 +143,13 @@ public class SubscriptionService {
     public boolean expireOverdueSubscription(Integer subscriptionId, LocalDateTime now) {
         Subscription subscription = getSubscriptionForUpdate(subscriptionId);
         if (!subscription.isOverdue(now)) {
+
             return false;
         }
 
         subscription.expire();
         subscriptionHistoryRepository.save(new SubscriptionHistory(subscription));
+        eventPublisher.publishEvent(NotificationEvent.subscriptionExpire(subscription));
         return true;
     }
 

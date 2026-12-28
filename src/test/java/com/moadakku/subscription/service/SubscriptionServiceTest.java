@@ -12,7 +12,10 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
-
+import com.moadakku.notification.enums.NotificationTypeCode;
+import com.moadakku.notification.event.NotificationEvent;
+import org.springframework.test.context.event.ApplicationEvents;
+import org.springframework.test.context.event.RecordApplicationEvents;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.UUID;
@@ -22,6 +25,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @SpringBootTest
 @Transactional
+@RecordApplicationEvents
 class SubscriptionServiceTest {
 
     @Autowired
@@ -32,6 +36,9 @@ class SubscriptionServiceTest {
 
     @Autowired
     private EntityManager entityManager;
+
+    @Autowired
+    private ApplicationEvents applicationEvents;
 
     @Test
     @DisplayName("구독을 두 번 준비해도 PENDING 구독은 하나다")
@@ -69,6 +76,22 @@ class SubscriptionServiceTest {
         assertThatThrownBy(() -> subscriptionService.prepareSubscription(user.getId()))
             .isInstanceOf(ResponseStatusException.class);
     }
+
+    @Test
+    @DisplayName("구독이 시작되고 만료될 때 알림을 한 번씩 보낸다")
+    void sendSubscriptionNotifications() {
+        User user = saveUser();
+        Subscription subscription = saveActiveSubscription(user);
+        subscriptionService.cancelSubscription(user.getId());
+
+        LocalDateTime nextDay = LocalDateTime.of(2027, 3, 1, 0, 0);
+        subscriptionService.expireOverdueSubscription(subscription.getId(), nextDay);
+        subscriptionService.expireOverdueSubscription(subscription.getId(), nextDay);   // 다시 실행해도 한 번만
+
+        assertThat(applicationEvents.stream(NotificationEvent.class).map(NotificationEvent::code))
+            .containsExactly(NotificationTypeCode.SUBSCRIBE, NotificationTypeCode.SUBSCRIPTION_EXPIRE);
+    }
+
     @Test
     @DisplayName("해지해도 종료일까지 플러스를 쓰고, 두 번 해지해도 결과가 같다")
     void cancelSubscription() {
