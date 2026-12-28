@@ -13,7 +13,7 @@
 </head>
 <body>
 <!--/* 화면 설계서 SCR-BOX-004 문구 상세·상태 및 사용 이력
-   product: 문구 정보(colors, themeName 포함)와 내 문구함 정보(userProductStatus, usageCount, lastUsedDate, usages: 최근 사용 이력 5개)
+   product: 문구 정보(colors, themeNames 포함)와 내 문구함 정보(userProductStatus, usageCount, lastUsedDate, usages: 최근 사용 이력 5개)
    담기와 상태 저장은 product.js가 data-url 주소의 API로 보냅니다. */-->
 <div th:replace="~{fragments/header :: header('user')}"></div>
 
@@ -42,7 +42,7 @@
             <th:block th:text="|${color.name} ${#numbers.formatPercent(color.colorRatio, 1, 0)}|">색상 70%</th:block>
           </dd>
         </div>
-        <div><dt>테마</dt><dd th:text="${product.themeName ?: '없음'}">테마</dd></div>
+        <div><dt>테마</dt><dd th:text="${product.themeNames.isEmpty() ? '없음' : #strings.listJoin(product.themeNames, ', ')}">테마</dd></div>
       </dl>
     </section>
 

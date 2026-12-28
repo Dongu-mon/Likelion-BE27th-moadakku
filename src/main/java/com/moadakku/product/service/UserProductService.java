@@ -1,6 +1,5 @@
 package com.moadakku.product.service;
 
-import com.moadakku.color.repository.ColorRepository;
 import com.moadakku.product.dto.ProductRequestDto;
 import com.moadakku.product.dto.UserProductResponseDto;
 import com.moadakku.product.entity.Product;
@@ -14,7 +13,9 @@ import com.moadakku.product.repository.ProductColorRepository;
 import com.moadakku.product.repository.ProductRepository;
 import com.moadakku.product.repository.ProductThemeRepository;
 import com.moadakku.product.repository.UserProductRepository;
-import com.moadakku.theme.repository.ThemeRepository;
+import com.moadakku.tag.dto.TagResponseDto;
+import com.moadakku.tag.enums.TagType;
+import com.moadakku.tag.service.TagService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
@@ -25,9 +26,8 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
-import java.math.RoundingMode;
-import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 // 내 문구함에 담기, 상태 변경, 문구 직접 등록
 @Service
@@ -39,9 +39,8 @@ public class UserProductService {
     private final UserProductRepository userProductRepository;
     private final ProductColorRepository productColorRepository;
     private final ProductThemeRepository productThemeRepository;
-    private final ColorRepository colorRepository;
-    private final ThemeRepository themeRepository;
     private final ProductImageStorage productImageStorage;
+    private final TagService tagService;
 
     // 검색한 문구를 내 문구함에 담기
     public UserProductResponseDto addUserProduct(Integer userId, Integer productId, UserProductStatus status) {
@@ -78,11 +77,12 @@ public class UserProductService {
     }
 
     // 서비스에 없는 문구를 직접 등록하고 내 문구함에 담기. 하나라도 실패하면 모두 저장되지 않는다
-    public void createProduct(Integer userId, ProductRequestDto request) {
+    // analyzedTags는 AI가 추천한 태그다. AI 자동 태깅을 하지 않았으면 비어 있다
+    public void createProduct(Integer userId, ProductRequestDto request, List<TagResponseDto> analyzedTags) {
         validateStatus(request.getStatus());
         List<Integer> colorIds = request.getColorIds().stream().distinct().toList();
-        if (colorRepository.findAllById(colorIds).size() != colorIds.size()
-                || !themeRepository.existsById(request.getThemeId())) {
+        List<Integer> themeIds = request.getThemeIds().stream().distinct().toList();
+        if (!tagService.existsAll(colorIds, themeIds)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "목록에 없는 색상이나 테마입니다.");
         }
 
@@ -92,27 +92,22 @@ public class UserProductService {
         Product product = productRepository.save(new Product(
             request.getCategory(), request.getName(), imageUrl, request.getArtistName(),
             ProductSource.USER, null, userId));
-        productColorRepository.saveAll(toProductColors(product.getId(), colorIds));
-        productThemeRepository.save(new ProductTheme(product.getId(), request.getThemeId(), false));
+        productColorRepository.saveAll(toProductColors(product.getId(), colorIds, analyzedTags));
+        productThemeRepository.saveAll(themeIds.stream().map(themeId -> new ProductTheme(product.getId(), themeId,
+            tagService.isAnalyzed(analyzedTags, TagType.THEME, themeId))).toList());
 
         UserProduct userProduct = new UserProduct(userId, product.getId());
         userProduct.changeStatus(request.getStatus());
         userProductRepository.save(userProduct);
     }
 
-    // 처음 고른 색상이 대표 색상이다. 비율은 똑같이 나누고, 나누어떨어지지 않은 나머지는 대표 색상에 더한다
-    private List<ProductColor> toProductColors(Integer productId, List<Integer> colorIds) {
-        BigDecimal count = BigDecimal.valueOf(colorIds.size());
-        BigDecimal subRatio = BigDecimal.ONE.divide(count, 3, RoundingMode.DOWN);
-        BigDecimal mainRatio = BigDecimal.ONE.subtract(subRatio.multiply(count.subtract(BigDecimal.ONE)));
-
-        List<ProductColor> productColors = new ArrayList<>();
-        for (Integer colorId : colorIds) {
-            boolean main = productColors.isEmpty();
-            productColors.add(new ProductColor(productId, colorId,
-                main ? ProductColorType.MAIN : ProductColorType.SUB, main ? mainRatio : subRatio, false));
-        }
-        return productColors;
+    // 처음 고른 색상이 대표 색상이다
+    private List<ProductColor> toProductColors(Integer productId, List<Integer> colorIds,
+                                               List<TagResponseDto> analyzedTags) {
+        Map<Integer, BigDecimal> ratios = tagService.getColorRatios(colorIds, analyzedTags);
+        return colorIds.stream().map(colorId -> new ProductColor(productId, colorId,
+            colorId.equals(colorIds.getFirst()) ? ProductColorType.MAIN : ProductColorType.SUB,
+            ratios.get(colorId), tagService.isAnalyzed(analyzedTags, TagType.COLOR, colorId))).toList();
     }
 
     // 파일은 DB처럼 되돌아가지 않으므로, 저장에 실패하면 올린 사진을 지운다

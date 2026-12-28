@@ -117,8 +117,8 @@ public class ProductTagService {
         if (ids.size() != themeIds.size()) {
             throw badRequest("같은 테마를 두 번 고를 수 없어요.");
         }
-        if (themeIds.size() > 1) {
-            throw badRequest("테마는 1개까지 고를 수 있어요.");
+        if (themeIds.size() > 3) {
+            throw badRequest("테마는 3개까지 고를 수 있어요.");
         }
         if (themeRepository.findAllById(ids).size() != ids.size()) {
             throw badRequest("목록에 없는 테마가 있어요.");

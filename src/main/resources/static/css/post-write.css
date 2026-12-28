@@ -63,9 +63,7 @@
 .textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 
 .tag-head { display: flex; align-items: center; justify-content: space-between; margin: 26px 0 12px; }
-.tags { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; min-height: 28px; margin-bottom: 14px; }
-.tags__empty { font-size: 12px; color: var(--ink-soft); }
-.chip { padding: 4px 10px; border-radius: 4px; background: #f1f2f4; border: 1px solid var(--line-soft); font-size: 12px; color: #2f3237; }
+#tagMsg { margin: 0 0 12px; }
 
 .write-actions { display: flex; align-items: center; justify-content: space-between; margin-top: auto; padding-top: 16px; }
 

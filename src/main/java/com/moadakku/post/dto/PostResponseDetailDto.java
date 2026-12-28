@@ -1,5 +1,8 @@
 package com.moadakku.post.dto;
 
+import com.moadakku.product.dto.ProductColorTagDto;
+import com.moadakku.product.dto.ProductThemeTagDto;
+
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
@@ -14,6 +17,8 @@ public class PostResponseDetailDto {
     private final String authorNickname;
     private final String timeAgo;
     private final List<PostImageResponseDto> images;
+    private final List<ProductColorTagDto> colors;    // 대표 사진의 색상 태그. 대표 색상이 맨 앞
+    private final List<ProductThemeTagDto> themes;    // 대표 사진의 테마 태그
     private final int likeCount;
     private final boolean liked;
     private final boolean scrapped;     // 내가 스크랩했는지
@@ -26,6 +31,8 @@ public class PostResponseDetailDto {
         String authorNickname,
         LocalDateTime createdAt,
         List<PostImageResponseDto> images,
+        List<ProductColorTagDto> colors,
+        List<ProductThemeTagDto> themes,
         int likeCount,
         boolean liked,
         boolean scrapped,
@@ -37,6 +44,8 @@ public class PostResponseDetailDto {
         this.authorNickname = authorNickname;
         this.timeAgo = toTimeAgo(createdAt);
         this.images = images;
+        this.colors = colors;
+        this.themes = themes;
         this.likeCount = likeCount;
         this.liked = liked;
         this.scrapped = scrapped;
@@ -64,6 +73,8 @@ public class PostResponseDetailDto {
     public String getAuthorNickname() { return authorNickname; }
     public String getTimeAgo() { return timeAgo; }
     public List<PostImageResponseDto> getImages() { return images; }
+    public List<ProductColorTagDto> getColors() { return colors; }
+    public List<ProductThemeTagDto> getThemes() { return themes; }
     public int getLikeCount() { return likeCount; }
     public boolean isLiked() { return liked; }
     public boolean isScrapped() { return scrapped; }

@@ -6,19 +6,30 @@ import com.moadakku.notification.event.NotificationEvent;
 import com.moadakku.post.dto.PostRequestDto;
 import com.moadakku.post.dto.PostResponseDetailDto;
 import com.moadakku.post.dto.PostSummaryDto;
+import com.moadakku.post.entity.ImageColor;
+import com.moadakku.post.entity.ImageTheme;
 import com.moadakku.post.entity.Post;
 import com.moadakku.post.dto.PostLikeResponseDto;
 import com.moadakku.post.entity.PostImage;
 import com.moadakku.post.entity.PostLike;
 import com.moadakku.post.enums.PostStatus;
 import com.moadakku.post.exception.InvalidPostImageException;
+import com.moadakku.post.exception.InvalidPostTagException;
+import com.moadakku.post.repository.ImageColorRepository;
+import com.moadakku.post.repository.ImageThemeRepository;
 import com.moadakku.post.repository.PostImageRepository;
 import com.moadakku.post.repository.PostLikeRepository;
 import com.moadakku.post.repository.PostRepository;
+import com.moadakku.product.dto.ProductColorTagDto;
+import com.moadakku.product.dto.ProductThemeTagDto;
+import com.moadakku.product.enums.ProductColorType;
 import com.moadakku.sns.entity.PostScrap;
 import com.moadakku.sns.exception.BlockedUserException;
 import com.moadakku.sns.repository.BlockRepository;
 import com.moadakku.sns.repository.PostScrapRepository;
+import com.moadakku.tag.dto.TagResponseDto;
+import com.moadakku.tag.enums.TagType;
+import com.moadakku.tag.service.TagService;
 import com.moadakku.user.entity.User;
 import com.moadakku.user.enums.UserStatus;
 import com.moadakku.user.repository.UserRepository;
@@ -38,6 +49,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
+import java.math.BigDecimal;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -56,16 +68,21 @@ public class PostService {
 
     private static final int PAGE_SIZE = 20;
     private static final long MAX_IMAGE_SIZE_BYTES = 10L * 1024 * 1024; // 10MB
+    private static final int MAX_COLOR_COUNT = 5;
+    private static final int MAX_THEME_COUNT = 3;
     private static final Set<String> ALLOWED_EXTENSIONS = Set.of("jpg", "jpeg", "png", "webp");
     private static final Set<String> ALLOWED_CONTENT_TYPES = Set.of("image/jpeg", "image/png", "image/webp");
 
     private final PostRepository postRepository;
     private final PostImageRepository postImageRepository;
+    private final ImageColorRepository imageColorRepository;
+    private final ImageThemeRepository imageThemeRepository;
     private final PostLikeRepository postLikeRepository;
     private final UserRepository userRepository;
     private final CommentRepository commentRepository;
     private final PostScrapRepository scrapRepository;
     private final BlockRepository blockRepository;
+    private final TagService tagService;
     private final ApplicationEventPublisher eventPublisher;
     private final Path uploadDir;
     private final int maxFiles;
@@ -73,29 +90,36 @@ public class PostService {
     public PostService(
         PostRepository postRepository,
         PostImageRepository postImageRepository,
+        ImageColorRepository imageColorRepository,
+        ImageThemeRepository imageThemeRepository,
         PostLikeRepository postLikeRepository,
         UserRepository userRepository,
         CommentRepository commentRepository,
         PostScrapRepository scrapRepository,
         BlockRepository blockRepository,
+        TagService tagService,
         ApplicationEventPublisher eventPublisher,
         @Value("${app.upload.dir:uploads/posts}") String uploadDir,
         @Value("${app.upload.max-files:10}") int maxFiles
     ) {
         this.postRepository = postRepository;
         this.postImageRepository = postImageRepository;
+        this.imageColorRepository = imageColorRepository;
+        this.imageThemeRepository = imageThemeRepository;
         this.postLikeRepository = postLikeRepository;
         this.userRepository = userRepository;
         this.commentRepository = commentRepository;
         this.scrapRepository = scrapRepository;
         this.blockRepository = blockRepository;
+        this.tagService = tagService;
         this.eventPublisher = eventPublisher;
         this.uploadDir = Paths.get(uploadDir).toAbsolutePath().normalize();
         this.maxFiles = maxFiles;
     }
 
+    // analyzedTags는 AI가 추천한 태그다. AI 자동 태깅을 하지 않았으면 비어 있다
     @Transactional
-    public Post createPost(Integer userId, PostRequestDto requestDto) {
+    public Post createPost(Integer userId, PostRequestDto requestDto, List<TagResponseDto> analyzedTags) {
         if (requestDto == null) {
             throw new IllegalStateException("요청 데이터가 비어 있습니다");
         }
@@ -105,6 +129,9 @@ public class PostService {
             throw new InvalidPostImageException("작품 사진은 최소 1장 이상 업로드해야 합니다.");
         }
         validateImageItems(validItems);
+        List<Integer> colorIds = distinctIds(requestDto.getColorIds());
+        List<Integer> themeIds = distinctIds(requestDto.getThemeIds());
+        validateTags(colorIds, themeIds);
 
         List<SavedImageAsset> savedAssets = new ArrayList<>(validItems.size());
 
@@ -123,17 +150,65 @@ public class PostService {
                     savedPost,
                     asset.imageUrl(),
                     asset.sortOrder()
-                    //                    asset.theme(),
-//                    asset.color()
                 ))
                 .toList();
 
             postImageRepository.saveAll(postImages);
+            saveTags(postImages.getFirst().getId(), colorIds, themeIds, analyzedTags);
             return savedPost;
         } catch (RuntimeException e) {
             deleteAssetsQuietly(savedAssets);
             throw e;
         }
+    }
+
+    // 대표 사진(첫 번째 사진)에 태그를 저장한다. 처음 고른 색상이 대표 색상이다
+    private void saveTags(Integer postImageId, List<Integer> colorIds, List<Integer> themeIds,
+                          List<TagResponseDto> analyzedTags) {
+        Map<Integer, BigDecimal> ratios = tagService.getColorRatios(colorIds, analyzedTags);
+        imageColorRepository.saveAll(colorIds.stream().map(colorId -> new ImageColor(postImageId, colorId,
+            colorId.equals(colorIds.getFirst()) ? ProductColorType.MAIN : ProductColorType.SUB,
+            ratios.get(colorId), tagService.isAnalyzed(analyzedTags, TagType.COLOR, colorId))).toList());
+        imageThemeRepository.saveAll(themeIds.stream().map(themeId -> new ImageTheme(postImageId, themeId,
+            tagService.isAnalyzed(analyzedTags, TagType.THEME, themeId))).toList());
+    }
+
+    // 대표 사진의 태그를 새로 고른 태그로 바꾼다. 그대로 둔 AI 태그는 비율과 AI 표시를 지킨다
+    private void updateTags(Integer postImageId, List<Integer> colorIds, List<Integer> themeIds) {
+        List<ProductColorTagDto> colors = imageColorRepository.findColorTags(postImageId);
+        List<ProductThemeTagDto> themes = imageThemeRepository.findThemeTags(postImageId);
+        if (colorIds.equals(colors.stream().map(ProductColorTagDto::colorId).toList())
+            && themeIds.equals(themes.stream().map(ProductThemeTagDto::themeId).toList())) {
+            return;
+        }
+
+        List<TagResponseDto> analyzedTags = new ArrayList<>();
+        colors.stream().filter(ProductColorTagDto::isAi).forEach(color -> analyzedTags.add(
+            new TagResponseDto(color.colorId(), color.name(), TagType.COLOR, color.colorType(), color.colorRatio())));
+        themes.stream().filter(ProductThemeTagDto::isAi).forEach(theme -> analyzedTags.add(
+            new TagResponseDto(theme.themeId(), theme.name(), TagType.THEME, null, null)));
+
+        imageColorRepository.deleteAllByPostImageIdInBulk(postImageId);
+        imageThemeRepository.deleteAllByPostImageIdInBulk(postImageId);
+        saveTags(postImageId, colorIds, themeIds, analyzedTags);
+    }
+
+    private void validateTags(List<Integer> colorIds, List<Integer> themeIds) {
+        if (colorIds.isEmpty() || themeIds.isEmpty()) {
+            throw new InvalidPostTagException("색상과 테마를 각각 1개 이상 골라 주세요.");
+        }
+        if (colorIds.size() > MAX_COLOR_COUNT || themeIds.size() > MAX_THEME_COUNT) {
+            throw new InvalidPostTagException(
+                "색상은 " + MAX_COLOR_COUNT + "개, 테마는 " + MAX_THEME_COUNT + "개까지 고를 수 있습니다.");
+        }
+        if (!tagService.existsAll(colorIds, themeIds)) {
+            throw new InvalidPostTagException("목록에 없는 색상이나 테마입니다.");
+        }
+    }
+
+    // 고르지 않았으면 null이 오므로 빈 목록으로 바꾸고, 빈 값과 같은 태그를 뺀다
+    private List<Integer> distinctIds(List<Integer> ids) {
+        return ids == null ? List.of() : ids.stream().filter(Objects::nonNull).distinct().toList();
     }
 
     @Transactional
@@ -145,6 +220,15 @@ public class PostService {
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "존재하지 않는 작품입니다."));
         assertCanModify(findPost, userId);
         findPost.update(requestDto.getContent());
+
+        // 태그는 대표 사진에 붙으므로 사진이 없는 예전 작품은 내용만 고친다
+        List<PostImage> images = postImageRepository.findAllByPostIdOrderBySortOrderAscIdAsc(postId);
+        if (!images.isEmpty()) {
+            List<Integer> colorIds = distinctIds(requestDto.getColorIds());
+            List<Integer> themeIds = distinctIds(requestDto.getThemeIds());
+            validateTags(colorIds, themeIds);
+            updateTags(images.getFirst().getId(), colorIds, themeIds);
+        }
     }
 
     @Transactional
@@ -221,6 +305,12 @@ public class PostService {
                     img.getId(), img.getImageUrl(), img.getSortOrder()))
                 .toList();
 
+        // 태그는 대표 사진(첫 번째 사진)에만 있다
+        List<ProductColorTagDto> colors = images.isEmpty() ? List.of()
+            : imageColorRepository.findColorTags(images.getFirst().getId());
+        List<ProductThemeTagDto> themes = images.isEmpty() ? List.of()
+            : imageThemeRepository.findThemeTags(images.getFirst().getId());
+
         int likeCount = postLikeRepository.countByPostId(postId);
         boolean liked = userId != null && postLikeRepository.existsByPostIdAndUserId(postId, userId);
         boolean scrapped = userId != null && scrapRepository.existsByPostIdAndUserId(postId, userId);   // ← 추가
@@ -234,7 +324,7 @@ public class PostService {
         String nickname = post.getUser() != null ? post.getUser().getNickname() : "알 수 없음";
         return new PostResponseDetailDto(
             post.getId(), post.getContent(), nickname, post.getCreatedAt(),
-            images, likeCount, liked,scrapped, editable, commentCount
+            images, colors, themes, likeCount, liked, scrapped, editable, commentCount
         );
     }
 

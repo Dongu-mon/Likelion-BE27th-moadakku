@@ -29,5 +29,67 @@
   </th:block>
   <p class="msg" th:unless="${options?.ready == true}">아직 고를 수 있는 색상과 테마가 없어요.</p>
 </th:block>
+
+<!--/* 태그 선택란. 문구 등록, 작품 등록, 작품 수정이 함께 씁니다. 고른 태그 표시는 product.js가 합니다.
+   options: DB의 색상·테마 목록(PreferenceOptions), colorIds·themeIds: 선택된 값(고른 순서대로)
+   보내는 값: colorIds, themeIds. 각각 1개 이상, 색상 5개·테마 3개까지 */-->
+<div th:fragment="tags(options, colorIds, themeIds)" id="tagPickers">
+  <div class="product-tag" data-tag-picker data-max="5" data-label="색상은"
+       th:attr="data-selected=${colorIds == null ? '' : #strings.listJoin(colorIds, ',')}">
+    <div class="product-tag__head">
+      <h3 id="color-title">색상</h3><span class="msg">최대 5개 · 처음 고른 색이 대표색</span>
+      <button type="button" class="btn btn--outline btn--sm" aria-expanded="false" aria-controls="color-list">변경</button>
+    </div>
+    <div class="product-tag__selected"></div>
+    <div class="preference__list" id="color-list" role="group" aria-labelledby="color-title" hidden>
+      <label class="preference__item" th:each="color : ${options.colors}">
+        <input type="checkbox" data-name="colorIds" th:value="${color.id}">
+        <span class="preference__chip"><i class="preference__dot" th:attr="data-color=${color.name}"></i><th:block th:text="${color.name}">색상</th:block></span>
+      </label>
+    </div>
+    <p class="msg is-error" role="alert" data-required="색상을 1개 이상 골라 주세요."></p>
+  </div>
+  <div class="product-tag" data-tag-picker data-max="3" data-label="테마는"
+       th:attr="data-selected=${themeIds == null ? '' : #strings.listJoin(themeIds, ',')}">
+    <div class="product-tag__head">
+      <h3 id="theme-title">테마</h3><span class="msg">최대 3개</span>
+      <button type="button" class="btn btn--outline btn--sm" aria-expanded="false" aria-controls="theme-list">변경</button>
+    </div>
+    <div class="product-tag__selected"></div>
+    <div class="preference__list" id="theme-list" role="group" aria-labelledby="theme-title" hidden>
+      <label class="preference__item" th:each="theme : ${options.themes}">
+        <input type="checkbox" data-name="themeIds" th:value="${theme.id}">
+        <span class="preference__chip" th:text="${theme.name}">테마</span>
+      </label>
+    </div>
+    <p class="msg is-error" role="alert" data-required="테마를 1개 이상 골라 주세요."></p>
+  </div>
+  <p class="msg is-error" id="tagError" role="alert"></p>
+  <script>
+    (() => {
+      const pickers = document.getElementById('tagPickers');
+      const error = document.getElementById('tagError');
+      // 최대 개수를 넘게 고르면 방금 고른 태그를 되돌린다
+      pickers.addEventListener('change', (event) => {
+        const picker = event.target.closest('[data-tag-picker]');
+        const max = Number(picker.dataset.max);
+        const over = picker.querySelectorAll('.preference__list input:checked').length > max;
+        if (over) event.target.checked = false;
+        error.textContent = over ? `${picker.dataset.label} ${max}개까지 고를 수 있어요.` : '';
+      }, true);
+      pickers.closest('form').addEventListener('submit', (event) => {
+        const missing = [...pickers.querySelectorAll('[data-tag-picker]')]
+          .filter((picker) => !picker.querySelector('.preference__list input:checked'));
+        if (!missing.length) return;
+        event.preventDefault();
+        missing.forEach((picker) => {
+          const required = picker.querySelector('[data-required]');
+          required.textContent = required.dataset.required;
+        });
+        missing[0].querySelector('button').focus();
+      });
+    })();
+  </script>
+</div>
 </body>
 </html>
