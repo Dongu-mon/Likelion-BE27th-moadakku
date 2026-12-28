@@ -20,6 +20,7 @@
                data-messages-url=@{/api/chat/rooms/{id}/messages(id=${room.chatId})},
                data-read-url=@{/api/chat/rooms/{id}/read(id=${room.chatId})},
                data-login-url=@{/auth/login},
+               data-report-url=@{/reports/new},
                data-chat-id=${room.chatId},
                data-user-id=${loginUserId}">
   <a class="chat__back" th:href="@{/chats}">← 채팅 목록</a>

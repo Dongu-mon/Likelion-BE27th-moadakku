@@ -66,5 +66,9 @@ public class Comment extends BaseEntity {
 
     }
 
+    public void hide() {
+        this.status = CommentStatus.HIDDEN;
+    }
+
 
 }

@@ -57,6 +57,13 @@
       const time = (message === lastRead ? '읽음 · ' : '') + timeText(date);
       const li = el('li', mine ? 'message message--mine' : 'message');
       li.append(el('p', 'message__text', message.content), el('span', 'message__time', time));
+      // 상대가 보낸 메시지는 신고할 수 있습니다 (SCR-REPORT-001, target_type=CHAT_MSG)
+      if (!mine && root.dataset.reportUrl) {
+        const report = el('a', 'message__report', '신고');
+        report.href = `${root.dataset.reportUrl}?targetType=CHAT_MSG&targetId=${message.messageId}`;
+        report.setAttribute('aria-label', '이 메시지 신고');
+        li.append(report);
+      }
       nodes.push(li);
     });
 

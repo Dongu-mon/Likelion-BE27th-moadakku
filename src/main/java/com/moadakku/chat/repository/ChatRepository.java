@@ -44,5 +44,19 @@ public interface ChatRepository extends JpaRepository<Chat, Integer> {
     void updateLastMessage(@Param("chatId") Integer chatId,
                            @Param("content") String content,
                            @Param("now") LocalDateTime now);
+
+    // 메시지가 숨김·삭제됐을 때 마지막 메시지를 남아 있는 최신 메시지로 다시 계산한다
+    @Modifying(flushAutomatically = true)
+    @Query(value = """
+          update chat c
+          set c.last_msg = coalesce(
+                  (select m.content from chat_msg m
+                   where m.chat_id = c.id and m.status = 'ACTIVE'
+                   order by m.id desc limit 1),
+                  '삭제된 메시지입니다.'),
+              c.updated_at = c.updated_at
+          where c.id = :chatId
+          """, nativeQuery = true)
+    void refreshLastMessage(@Param("chatId") Integer chatId);
 }
 

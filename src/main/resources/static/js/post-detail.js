@@ -150,6 +150,13 @@
       const baseUrl = kind === 'reply' ? card.dataset.replyBaseUrl : card.dataset.commentBaseUrl;
       editBtn.addEventListener('click', () => startEdit(li, text, actions, `${baseUrl}/${id}`));
       delBtn.addEventListener('click', () => removeItem(li, `${baseUrl}/${id}`, kind));
+    } else if (myId !== null && card.dataset.reportUrl) {
+      // 다른 회원의 댓글·답글은 신고할 수 있습니다 (답글도 COMMENT 대상)
+      const report = document.createElement('a');
+      report.className = 'comment__btn comment__report';
+      report.textContent = '신고';
+      report.href = `${card.dataset.reportUrl}?targetType=COMMENT&targetId=${id}`;
+      actions.appendChild(report);
     }
     return li;
   };
@@ -163,6 +170,7 @@
     li.querySelector(':scope > .reply-form')?.remove();
     const actions = li.querySelector(':scope > .comment__actions');
     actions?.querySelector('.comment__own')?.remove();
+    actions?.querySelector('.comment__report')?.remove();
     actions?.querySelector('.js-write-reply')?.remove();
     if (actions) actions.hidden = false;
     li.prepend(el('p', 'comment__deleted', message));

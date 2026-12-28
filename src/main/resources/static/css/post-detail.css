@@ -141,3 +141,8 @@
 
 /* 삭제된 원댓글 자리 (답글은 남음) */
 .comment__deleted { margin: 0; font-size: 13px; color: #9aa0a6; }
+
+/* 신고 링크 (작품·댓글) */
+.detail-report { text-decoration: none; }
+.comment__report { margin-left: auto; text-decoration: none; }
+.comment__report:hover { color: var(--err, #d64545); }

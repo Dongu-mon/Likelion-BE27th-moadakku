@@ -48,4 +48,8 @@ public class Post extends BaseEntity {
     public boolean isOwnedBy(Integer userId) {
         return user != null && user.getId().equals(userId);
     }
+
+    public void hide() {
+        this.status = PostStatus.HIDDEN;
+    }
 }

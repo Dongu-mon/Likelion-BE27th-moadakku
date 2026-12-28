@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>신고 처리 | 모아다꾸 관리자</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+  <link rel="stylesheet" th:href="@{/css/admin.css}">
+</head>
+<body>
+<header th:replace="~{fragments/admin-header :: header('reports')}"></header>
+
+<!--/* SCR-ADMIN-004 관리자 신고 내역 처리: 목록
+     설계서의 "접수 번호 또는 신고 사유" 검색창 대신 명세서(GET /api/admin/reports)의 대상·처리 상태 필터를 둡니다.
+     처리 상태는 기본 "대기"만 (FUNC-ADMIN-005 미처리 신고만 골라 보기) */-->
+<main class="admin-main">
+  <div class="page-head">
+    <div>
+      <h1 class="page-title">신고 처리</h1>
+      <p class="breadcrumb">관리자 / 커뮤니티</p>
+    </div>
+  </div>
+
+  <section class="card">
+    <form class="search-bar" th:action="@{/admin/reports}" method="get">
+      <select class="select" name="targetType" aria-label="신고 대상">
+        <option value="">전체 대상</option>
+        <option th:each="t : ${targetTypes}" th:value="${t.name()}" th:text="${t.label}"
+                th:selected="${t == targetType}">작품</option>
+      </select>
+      <select class="select" name="status" aria-label="처리 상태">
+        <!--/* 빈 값("")은 @RequestParam의 defaultValue(PENDING)로 바뀌기 때문에 "전체"는 ALL로 보냅니다 */-->
+        <option value="ALL" th:selected="${status == 'ALL'}">전체 상태</option>
+        <option th:each="s : ${statuses}" th:value="${s.name()}" th:text="${s.label}"
+                th:selected="${s.name() == status}">대기</option>
+      </select>
+      <button class="btn btn--light" type="submit">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"
+             stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>
+        </svg>
+        조회
+      </button>
+    </form>
+
+    <table class="table">
+      <thead>
+      <tr>
+        <th>접수 번호</th><th>대상</th><th>사유</th><th>접수일</th><th>처리 상태</th><th>관리</th>
+      </tr>
+      </thead>
+      <tbody>
+      <tr th:each="r : ${reports.content}">
+        <td th:text="|R${#numbers.formatInteger(r.reportId, 4)}|">R0051</td>
+        <td th:text="${r.targetType.label}">작품</td>
+        <td th:text="${r.reasonType.label}">광고 또는 스팸</td>
+        <td th:text="${#temporals.format(r.createdAt, 'yyyy. M. d.')}">2026. 12. 17.</td>
+        <td>
+          <span class="status-chip" th:classappend="|status-chip--report-${#strings.toLowerCase(r.status.name())}|"
+                th:text="${r.status.label}">대기</span>
+        </td>
+        <td>
+          <a class="btn btn--outline btn--sm" th:href="@{/admin/reports/{id}(id=${r.reportId})}"
+             th:text="${r.status.name() == 'PENDING'} ? '검토' : '보기'">검토</a>
+        </td>
+      </tr>
+      <tr th:if="${reports.empty}">
+        <td class="table__empty" colspan="6">조건에 맞는 신고가 없습니다.</td>
+      </tr>
+      </tbody>
+    </table>
+
+    <!--/* 페이지를 넘겨도 대상·상태 필터를 유지합니다 (status=ALL이면 "전체 상태") */-->
+    <nav class="pagination" th:if="${reports.totalPages > 1}" aria-label="페이지 이동">
+      <a th:if="${reports.hasPrevious()}"
+         th:href="@{/admin/reports(page=${reports.number - 1}, targetType=${targetType}, status=${status})}">이전</a>
+      <span><span th:text="${reports.number + 1}">1</span> / <span th:text="${reports.totalPages}">1</span></span>
+      <a th:if="${reports.hasNext()}"
+         th:href="@{/admin/reports(page=${reports.number + 1}, targetType=${targetType}, status=${status})}">다음</a>
+    </nav>
+  </section>
+</main>
+</body>
+</html>
