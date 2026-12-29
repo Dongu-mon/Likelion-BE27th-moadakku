@@ -194,11 +194,15 @@ public class PaymentRecordService {
     }
 
 
-    public Optional<PaymentCharge> findUnfinishedRenewal(Integer subscriptionId) {
-        Subscription subscription = subscriptionRepository.findById(subscriptionId).orElseThrow(this::notFound);
+    // 유예 기간이 끝난 구독이면 만료한다. 기간이 남았거나 이미 다른 상태면 아무것도 하지 않는다
+    public void expireIfOverdue(Integer subscriptionId, LocalDateTime now) {
+        subscriptionService.expireOverdueSubscription(subscriptionId, now);
+    }
+
+    // 결과를 모르는 결제. 정기결제뿐 아니라 첫 결제도 찾는다
+    public Optional<PaymentCharge> findUnfinishedPayment(Integer subscriptionId) {
         return paymentRepository
-            .findBySubscription_IdAndBillingDate(subscriptionId, subscription.getNextPaymentDate())
-            .filter(payment -> payment.getStatus() == PaymentStatus.READY)
+            .findFirstBySubscription_IdAndStatusOrderByIdDesc(subscriptionId, PaymentStatus.READY)
             .map(PaymentCharge::from);
     }
 
