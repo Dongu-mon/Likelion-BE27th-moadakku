@@ -48,6 +48,17 @@ public class RecoPolicy {
         return (int) Math.max(0, properties.freeDailyLimit() - used);
     }
 
+    // 플러스 회원이 무료 횟수를 넘겨 받는 조합 추천인지 (FUNC-SUB-026: 하루 2번째 이후 조합 추천은 유료 사용)
+    // 새 세션을 저장하기 전에 부른다: 오늘 이미 받은 횟수가 무료 횟수 이상이면 이번 추천은 플러스 혜택으로 받는 것
+    public boolean isPaidCombination(Integer userId) {
+        if (!isPlusMember(userId)) {
+            return false;
+        }
+        long used = sessionRepository.countByUserIdAndRecoTypeAndCreatedAtGreaterThanEqual(
+            userId, RecoType.COMBINATION, LocalDate.now(KST).atStartOfDay());
+        return used >= properties.freeDailyLimit();
+    }
+
     // 횟수가 없으면 429
     public void assertWithinLimit(Integer userId) {
         Integer remaining = remainingCount(userId);

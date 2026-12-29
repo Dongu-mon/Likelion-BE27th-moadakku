@@ -172,11 +172,15 @@
     }
   }));
 
-  // 참고 작품: 플러스 회원에게만 보여 준다 (참고 작품 추천 API가 아직 없으면 안내만 한다)
+  // 참고 작품: 플러스 회원이 버튼을 눌렀을 때만 불러온다 (누르면 플러스 기능 사용으로 기록돼 환불 불가)
   const refsList = document.getElementById('recoRefsList');
   const refsMessage = document.getElementById('recoRefsMessage');
-  if (isPlus && refsList) {
-    (async () => {
+  const refsStart = document.getElementById('recoRefsStart');
+  const refsButton = document.getElementById('recoRefsButton');
+  if (isPlus && refsList && refsButton) {
+    refsButton.addEventListener('click', async () => {
+      refsButton.disabled = true;
+      refsMessage.hidden = true;
       try {
         const res = await post(`/api/me/recommendations/combinations/${combinationId}/reference-posts`);
         const data = await read(res);
@@ -184,6 +188,7 @@
         const posts = data.referencePosts || [];
         if (!res.ok) throw new Error(String(res.status));
         if (posts.length === 0) {
+          refsStart.hidden = true;
           refsMessage.textContent = '비슷한 작품이 아직 없어요.';
           refsMessage.hidden = false;
           return;
@@ -200,10 +205,12 @@
           li.append(link);
           return li;
         }));
+        refsStart.hidden = true;   // 불러왔으면 버튼과 안내를 숨긴다
       } catch (e) {
         refsMessage.textContent = '비슷한 작품을 아직 불러오지 못했어요.';
         refsMessage.hidden = false;
+        refsButton.disabled = false;   // 실패하면 다시 누를 수 있게
       }
-    })();
+    });
   }
 })();

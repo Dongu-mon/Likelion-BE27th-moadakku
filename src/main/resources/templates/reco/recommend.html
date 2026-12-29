@@ -160,6 +160,11 @@
       <a class="product-badge" th:href="@{/plus}">모꾸 플러스</a>
     </div>
     <p class="reco-note" id="recoRefsMessage" th:unless="${plus}">참고 작품 추천은 모꾸 플러스 전용 기능입니다.</p>
+    <!--/* 회원이 직접 눌렀을 때만 불러온다. 누르면 플러스 기능 사용으로 기록돼 환불할 수 없다 (FUNC-SUB-025·026) */-->
+    <div class="reco-refs__start" th:if="${plus}" id="recoRefsStart">
+      <button type="button" class="btn btn--outline" id="recoRefsButton">참고 작품 보기</button>
+      <p class="reco-refs__notice">누르면 모꾸 플러스 기능을 쓴 것으로 기록되어, 이번 결제는 환불할 수 없어요.</p>
+    </div>
     <p class="reco-note" id="recoRefsMessage" th:if="${plus}" hidden></p>
     <ul class="reco-refs__list" id="recoRefsList"></ul>
   </section>

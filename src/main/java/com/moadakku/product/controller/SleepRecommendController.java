@@ -5,6 +5,7 @@ import com.moadakku.reco.dto.WeeklySleepDto;
 import com.moadakku.product.service.SleepProductService;
 import com.moadakku.reco.service.RecoPolicy;
 import com.moadakku.reco.service.SleepWeeklyService;
+import com.moadakku.subscription.service.SubscriptionService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
@@ -23,6 +24,7 @@ public class SleepRecommendController {
     private final SleepWeeklyService sleepWeeklyService;
     private final SleepProductService sleepProductService;
     private final RecoPolicy recoPolicy;
+    private final SubscriptionService subscriptionService;
 
     @GetMapping("/recommend/sleep")
     public String weekly(@AuthenticationPrincipal UserPrincipal user, Model model) {
@@ -33,6 +35,9 @@ public class SleepRecommendController {
             ? new WeeklySleepDto(sleepProductService.getSetting(userId), java.util.List.of(), 0)
             : sleepWeeklyService.getWeekly(userId, LocalDate.now());
         model.addAttribute("locked", locked);
+        if (!locked) {
+            subscriptionService.recordPlusUse(userId);   // 주간 추천 조회는 플러스 기능 사용 (FUNC-SUB-026)
+        }
 
         model.addAttribute("cards", weekly.cards());
         model.addAttribute("moreCount", weekly.moreCount());

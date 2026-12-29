@@ -107,8 +107,7 @@ public class RecoApiController {
         }
         RecoAlternativesResponseDto response = recoService.getAlternatives(
             user.getUserId(), combinationId, request.replaceItemId(), request.currentItemIds());
-        // 문구 교체는 회원이 직접 누른 플러스 기능이라 사용으로 기록한다 (환불 판단용 first_used_at).
-        // 참고 작품은 화면을 열면 자동으로 불러오고, 주간 추천은 스케줄러가 만들어서 사용으로 치지 않는다
+        // 플러스 기능 사용 기록 (환불 판단용 first_used_at, FUNC-SUB-026)
         // RecoService는 읽기 전용 트랜잭션이라 기록은 여기서 따로 남긴다
         subscriptionService.recordPlusUse(user.getUserId());
         return ResponseEntity.ok(response);
@@ -118,7 +117,9 @@ public class RecoApiController {
     @PostMapping("/combinations/{combinationId}/reference-posts")
     public ResponseEntity<RecoReferencePostsResponseDto> referencePosts(@AuthenticationPrincipal UserPrincipal user,
                                                                         @PathVariable Integer combinationId) {
-        return ResponseEntity.ok(referencePostService.getReferencePosts(user.getUserId(), combinationId));
+        RecoReferencePostsResponseDto response = referencePostService.getReferencePosts(user.getUserId(), combinationId);
+        subscriptionService.recordPlusUse(user.getUserId());   // 참고 작품 추천도 플러스 기능 사용 (FUNC-SUB-026)
+        return ResponseEntity.ok(response);
     }
 
     // week를 안 보내면 이번 주(추천 요일 기준), 보내면 그 주에 저장된 결과만 읽는다 (예: 2026-W51)
@@ -141,6 +142,9 @@ public class RecoApiController {
             cards = sleepWeeklyService.getStoredWeek(userId, weekStart, today);
             weekLabel = weekLabel(weekStart);
         }
+
+        // 주간 추천 조회는 플러스 기능 사용 (FUNC-SUB-026). 플러스 회원이 아니면 recordPlusUse가 아무것도 하지 않는다
+        subscriptionService.recordPlusUse(userId);
 
         List<IdleCombinationDto> combinations = cards.stream()
             .filter(WeeklySleepCardDto::hasCombination)
