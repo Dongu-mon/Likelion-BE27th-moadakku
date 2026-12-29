@@ -39,7 +39,7 @@ class NotificationRepositoryTest {
 
     @BeforeEach
     void setUp() {
-        // 로컬 DB에 data.sql의 알림 유형이 아직 없으면 테스트 안에서만 넣는다.
+        // 로컬 DB에 demoData.sql의 알림 유형이 아직 없으면 테스트 안에서만 넣는다.
         jdbc.update("INSERT IGNORE INTO notification_type (code, display_name, source_type) "
                 + "VALUES ('LIKE', '좋아요', 'POST')");
         receiver = insertUser();

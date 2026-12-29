@@ -54,7 +54,10 @@ cp .env.example .env
 ### 2. 로컬 DB 초기화
 
 1. 초기화해도 되는 로컬 MySQL에 [schema.sql](src/main/resources/db/schema.sql)을 적용합니다. **기존 테이블과 데이터가 삭제되므로 보존할 데이터가 있는 DB에는 적용하지 않습니다.**
-2. [data.sql](src/main/resources/db/data.sql)을 파일 전체로 한 번 적용해 색상·테마와 시연용 데이터를 넣습니다. 다시 넣으려면 `schema.sql`부터 적용합니다.
+2. [productData.sql](src/main/resources/db/productData.sql)을 파일 전체로 한 번 적용해 색상·테마와 문구 54,176개를 넣습니다.
+3. [demoData.sql](src/main/resources/db/demoData.sql)을 파일 전체로 한 번 적용해 회원·작품·문구함 같은 시연용 데이터를 넣습니다.
+
+반드시 `schema.sql` → `productData.sql` → `demoData.sql` 순서로 적용하고, 다시 넣으려면 `schema.sql`부터 적용합니다. `productData.sql`은 약 16MB라서 IntelliJ에서는 편집기에 열지 말고 파일을 우클릭해 **Run**으로 실행하는 편이 빠릅니다.
 
 기본 프로필은 `local`입니다. Hibernate는 `ddl-auto: validate`로 스키마를 검사하며, SQL 초기화 스크립트는 수동으로 적용합니다.
 
@@ -66,7 +69,7 @@ cp .env.example .env
 
 IntelliJ에서는 `MoadakkuApplication`을 실행합니다. 서버가 뜨면 [로그인 화면](http://localhost:8080/auth/login)을 엽니다.
 
-시연용 일반 계정은 `seedauthor`, 관리자 계정은 `seedadmin`입니다. 로컬 테스트 비밀번호는 [data.sql](src/main/resources/db/data.sql) 상단에서 확인할 수 있습니다.
+시연용 일반 계정은 `seedauthor`, 관리자 계정은 `seedadmin`입니다. 로컬 테스트 비밀번호는 [demoData.sql](src/main/resources/db/demoData.sql) 상단에서 확인할 수 있습니다.
 
 ## AI 자동 태깅
 
@@ -167,7 +170,7 @@ src/main/
 └── resources/
     ├── templates/       # Thymeleaf 화면
     ├── static/          # CSS, JavaScript, 이미지
-    ├── db/              # schema.sql, data.sql
+    ├── db/              # schema.sql, productData.sql, demoData.sql
     ├── application.yaml
     └── application-local.yaml
 ```
