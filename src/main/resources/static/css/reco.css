@@ -55,6 +55,8 @@
 .reco-refs__caption { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; font-size: 13px; }
 .reco-refs__caption span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .reco-refs__likes { flex: none; color: var(--ink-soft); }
+.reco-refs__start { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 14px; }
+.reco-refs__notice { margin: 0; color: var(--ink-soft); font-size: 13px; }
 
 @media (max-width: 860px) {
   .reco-pick__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }

@@ -81,7 +81,8 @@ public class SubscriptionPaymentService {
 
 
     public Optional<SubscriptionPaymentConfirmResponseDto> payRenewal(Integer subscriptionId, LocalDateTime now) {
-        Optional<PaymentCharge> unfinished = paymentRecordService.findUnfinishedRenewal(subscriptionId);
+        // 결과를 모르는 결제가 있으면 토스에 조회해서 먼저 끝낸다 (결제됐으면 구독에 반영, 아니면 실패 처리)
+        Optional<PaymentCharge> unfinished = paymentRecordService.findUnfinishedPayment(subscriptionId);
         if (unfinished.isPresent()) {
             if (isInProgress(unfinished.get())) {
                 return Optional.empty();
@@ -94,6 +95,10 @@ public class SubscriptionPaymentService {
 
         Optional<PaymentCharge> started = paymentRecordService.startRenewal(subscriptionId, now);
         if (started.isEmpty()) {
+            if (unfinished.isPresent()) {
+                // 유예 마지막 결제가 실패로 확인됐고 유예 기간도 끝났으면 다음 자정을 기다리지 않고 바로 만료한다
+                paymentRecordService.expireIfOverdue(subscriptionId, now);
+            }
             return Optional.empty();
         }
         PaymentCharge charge = started.get();

@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>요청을 처리할 수 없음 | 모아다꾸</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+  <link rel="stylesheet" th:href="@{/css/admin.css}">
+</head>
+<body>
+<!--/* 403·404 말고 나머지 4xx 오류 공통 페이지 (FUNC-COMMON-020). 400 잘못된 주소 값, 405 직접 연 등록 주소, 413 용량 초과 등 */-->
+<main class="error-page" th:with="code=${status}">
+  <p class="error-page__code" th:text="${code}">400</p>
+  <th:block th:switch="${code}">
+    <th:block th:case="400">
+      <h1 class="error-page__title">주소나 입력 값이 올바르지 않습니다</h1>
+      <p class="error-page__desc">주소를 다시 확인하거나 이전 페이지에서 다시 시도해 주세요.</p>
+    </th:block>
+    <th:block th:case="405">
+      <h1 class="error-page__title">이 방법으로는 열 수 없는 페이지입니다</h1>
+      <p class="error-page__desc">화면의 버튼을 눌러 이용해 주세요.</p>
+    </th:block>
+    <th:block th:case="413">
+      <h1 class="error-page__title">파일 용량이 너무 큽니다</h1>
+      <p class="error-page__desc">사진은 한 장에 10MB까지 올릴 수 있어요.</p>
+    </th:block>
+    <th:block th:case="*">
+      <h1 class="error-page__title">요청을 처리할 수 없습니다</h1>
+      <p class="error-page__desc">잠시 뒤 다시 시도해 주세요.</p>
+    </th:block>
+  </th:block>
+  <div class="error-page__actions">
+    <a class="btn btn--outline" href="javascript:history.back()">이전 페이지</a>
+    <a class="btn btn--dark" th:href="@{/}">서비스 홈</a>
+  </div>
+</main>
+</body>
+</html>

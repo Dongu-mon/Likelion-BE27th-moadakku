@@ -17,9 +17,12 @@ public class LoginController {
         if (error != null) {
             model.addAttribute(
                 "errorMessage",
-                "kakao_email_exists".equals(error)
-                    ? "이미 가입된 이메일입니다. 기존 계정으로 로그인한 뒤 마이페이지에서 카카오 계정을 연결해 주세요."
-                    : "아이디 또는 비밀번호를 확인해주세요."
+                switch (error) {
+                    case "kakao_email_exists" ->
+                        "이미 가입된 이메일입니다. 기존 계정으로 로그인한 뒤 마이페이지에서 카카오 계정을 연결해 주세요.";
+                    case "kakao" -> "카카오 로그인에 실패했어요. 잠시 뒤 다시 시도해 주세요.";
+                    default -> "아이디 또는 비밀번호를 확인해주세요.";
+                }
             );
         }
 

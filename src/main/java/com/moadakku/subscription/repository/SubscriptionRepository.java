@@ -31,12 +31,16 @@ public interface SubscriptionRepository extends JpaRepository<Subscription, Inte
     Optional<Subscription> findByUserIdForUpdate(@Param("userId") Integer userId);
 
     // 이용 기간이 끝난 해지 예약과 유예 기간이 끝난 구독
+    // 유예 마지막 결제의 결과를 아직 모르면 만료하지 않는다. 결제 재시도가 결과를 확인한 뒤 다음 만료 때 처리된다
     @Query("""
         select s.id from Subscription s
         where (s.status = com.moadakku.subscription.enums.SubscriptionStatus.CANCEL_SCHEDULED
                and s.endAt <= :now)
            or (s.status = com.moadakku.subscription.enums.SubscriptionStatus.GRACE
-               and s.graceEndAt <= :now)
+               and s.graceEndAt <= :now
+               and not exists (select p.id from com.moadakku.payment.entity.Payment p
+                               where p.subscription = s
+                                 and p.status = com.moadakku.payment.enums.PaymentStatus.READY))
         """)
     List<Integer> findOverdueIds(@Param("now") LocalDateTime now);
     long countByStatusIn(Collection<SubscriptionStatus> statuses);

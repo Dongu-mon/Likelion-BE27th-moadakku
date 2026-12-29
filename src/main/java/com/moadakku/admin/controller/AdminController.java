@@ -150,10 +150,11 @@ public class AdminController {
                              @RequestParam(defaultValue = "0") int page,
                              @RequestParam(defaultValue = "20") int size,
                              Model model) {
-        ReportStatus statusFilter = "ALL".equals(status) ? null : ReportStatus.valueOf(status);
+        // 없는 상태 값(status=ABC)이면 500 대신 기본값(대기)으로 보여 준다
+        ReportStatus statusFilter = parseReportStatus(status);
         model.addAttribute("reports", adminReportService.getReports(targetType, statusFilter, page, size));
         model.addAttribute("targetType", targetType);
-        model.addAttribute("status", status);
+        model.addAttribute("status", statusFilter == null ? "ALL" : statusFilter.name());
         model.addAttribute("targetTypes", ReportTargetType.values());
         model.addAttribute("statuses", ReportStatus.values());
         return "admin/reports";
@@ -164,6 +165,18 @@ public class AdminController {
     public String reportDetail(@PathVariable Integer reportId, Model model) {
         model.addAttribute("detail", adminReportService.getReport(reportId));
         return "admin/report-detail";
+    }
+
+    // "ALL"이면 전체(null), 없는 값이면 기본값 PENDING
+    private ReportStatus parseReportStatus(String status) {
+        if ("ALL".equals(status)) {
+            return null;
+        }
+        try {
+            return ReportStatus.valueOf(status);
+        } catch (IllegalArgumentException e) {
+            return ReportStatus.PENDING;
+        }
     }
 
 

@@ -214,7 +214,8 @@ public class PostService {
         if (requestDto == null) {
             throw new IllegalStateException("요청 데이터가 비어 있습니다");
         }
-        Post findPost = postRepository.findById(postId)
+        // 작품 행을 잠근다. 수정이 동시에 두 번 들어오면 대표 사진 태그를 둘 다 지우고 둘 다 넣어 500이 났다
+        Post findPost = postRepository.findByIdForUpdate(postId)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "존재하지 않는 작품입니다."));
         assertCanModify(findPost, userId);
         findPost.update(requestDto.getContent());
@@ -467,8 +468,9 @@ public class PostService {
             throw new IllegalArgumentException("접근할 수 없는 파일 경로입니다.");
         }
 
+        // DB에는 있는데 서버에 사진 파일이 없으면 500이 아니라 404로 응답한다
         if (!Files.exists(filePath) || !Files.isReadable(filePath)) {
-            throw new IllegalArgumentException("파일을 찾을 수 없습니다.");
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "사진 파일을 찾을 수 없습니다.");
         }
 
         try {

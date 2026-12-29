@@ -47,15 +47,14 @@ public class SocialService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "본인은 팔로우할 수 없습니다.");
         }
 
+        // 두 회원 사이를 먼저 잠근 뒤에 차단 여부를 본다. 동시에 들어온 차단이 끝날 때까지 기다리게 된다
+        UserPair pair = lockPair(meId, targetId);
+        User me = pair.me();
+        User target = pair.target();
+
         if (blockRepository.existsBetween(meId, targetId)) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "팔로우할 수 없는 회원입니다.");
         }
-
-        User me = userRepository.findById(meId)
-            .orElseThrow(() -> new IllegalStateException("회원 정보를 찾을 수 없습니다"));
-
-        User target = userRepository.findById(targetId)
-            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "존재하지 않는 회원입니다."));
 
         if (target.getStatus() != UserStatus.ACTIVE) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "존재하지 않는 회원입니다.");
@@ -70,6 +69,7 @@ public class SocialService {
 
     @Transactional
     public void unFollow(Integer meId, Integer targetId) {
+        lockPair(meId, targetId);   // 같은 언팔로우가 동시에 들어와도 한 줄로 세운다
         followRepository.findByFollowerIdAndFollowingId(meId, targetId)
             .ifPresent(follow -> followRepository.delete(follow));
     }
@@ -77,6 +77,7 @@ public class SocialService {
     //팔로잉 목록 조회
     @Transactional(readOnly = true)
     public List<FollowUserDto> getFollowings(Integer userId, Integer viewerId) { // 목록 주인의 id, 보는 사람의 id
+        validateActiveUser(userId);
         validateNotBlocked(userId, viewerId);
         Set<Integer> viewerFollowing = findViewerFollowingIds(viewerId);
         return followRepository.findAllByFollowerId(userId)
@@ -90,6 +91,7 @@ public class SocialService {
     //팔로워 목록 조회
     @Transactional(readOnly = true)
     public List<FollowUserDto> getFollowers(Integer userId, Integer viewerId) { // 목록 주인의 id, 보는 사람의 id
+        validateActiveUser(userId);
         validateNotBlocked(userId, viewerId);
         Set<Integer> viewerFollowing = findViewerFollowingIds(viewerId);
         return followRepository.findAllByFollowingId(userId)
@@ -107,11 +109,10 @@ public class SocialService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "본인은 차단할 수 없습니다.");
         }
 
-        User me = userRepository.findById(meId)
-            .orElseThrow(() -> new IllegalStateException("회원 정보를 찾을 수 없습니다"));
-
-        User target = userRepository.findById(targetId)
-            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "존재하지 않는 회원입니다."));
+        // 팔로우와 같은 행을 잠근다. 팔로우가 먼저 끝나면 아래에서 그 팔로우를 지운다
+        UserPair pair = lockPair(meId, targetId);
+        User me = pair.me();
+        User target = pair.target();
 
         if (target.getStatus() != UserStatus.ACTIVE) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "존재하지 않는 회원입니다.");
@@ -131,6 +132,7 @@ public class SocialService {
 
     @Transactional
     public void unblock(Integer meId, Integer targetId) {
+        lockPair(meId, targetId);
         blockRepository.deleteByBlockerIdAndBlockedId(meId, targetId);
     }
 
@@ -146,7 +148,8 @@ public class SocialService {
 
     @Transactional
     public void addScrap(Integer postId, Integer userId) {
-        User user = userRepository.findById(userId)
+        // 회원을 먼저 잠가 같은 회원의 스크랩 요청을 한 줄로 세운다 (버튼 연타 시 중복 저장 500 방지)
+        User user = userRepository.findByIdForUpdate(userId)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,"회원 정보를 찾을 수 없습니다"));
 
         Post post = postRepository.findByIdAndStatusAndUser_Status(postId, PostStatus.ACTIVE, UserStatus.ACTIVE)
@@ -164,10 +167,37 @@ public class SocialService {
 
     @Transactional
     public void removeScrap(Integer postId, Integer userId) {
+        userRepository.findByIdForUpdate(userId)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "회원 정보를 찾을 수 없습니다"));
         scrapRepository.deleteByPostIdAndUserId(postId, userId);
     }
 
 
+
+    private record UserPair(User me, User target) {}
+
+    // 두 회원 중 id가 작은 회원 한 명만 잠근다. 같은 두 회원 사이의 팔로우·차단은 항상 같은 행을 잠그므로 한 줄로 선다.
+    // 두 명을 다 잠그면 비동기 알림 저장(알림 INSERT가 두 회원 행에 공유 잠금을 건다)과 잠그는 순서가 엇갈려 데드락이 났다
+    private UserPair lockPair(Integer meId, Integer targetId) {
+        Integer lockId = Math.min(meId, targetId);
+        userRepository.findByIdForUpdate(lockId).orElseThrow(() -> notFound(lockId.equals(meId)));
+        User me = userRepository.findById(meId).orElseThrow(() -> notFound(true));
+        User target = userRepository.findById(targetId).orElseThrow(() -> notFound(false));
+        return new UserPair(me, target);
+    }
+
+    private RuntimeException notFound(boolean isMe) {
+        return isMe
+            ? new IllegalStateException("회원 정보를 찾을 수 없습니다")
+            : new ResponseStatusException(HttpStatus.NOT_FOUND, "존재하지 않는 회원입니다.");
+    }
+
+    // 없는 회원이나 탈퇴한 회원의 목록은 빈 화면(200) 대신 404
+    private void validateActiveUser(Integer userId) {
+        userRepository.findById(userId)
+            .filter(user -> user.getStatus() == UserStatus.ACTIVE)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "존재하지 않는 회원입니다."));
+    }
 
     private void validateNotBlocked(Integer userId, Integer viewerId) {
         if (blockRepository.existsBetween(userId, viewerId)) {

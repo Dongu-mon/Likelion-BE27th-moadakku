@@ -114,6 +114,8 @@ public class EmailVerificationSecurityConfig {
             )
 
             .exceptionHandling(exceptions -> exceptions
+                // 세션이 끝나 CSRF 토큰이 안 맞으면 이유를 알려 준다 (그 밖의 권한 부족은 403 화면 그대로)
+                .accessDeniedHandler(new ExpiredRequestAccessDeniedHandler())
                 .defaultAuthenticationEntryPointFor(
                     new org.springframework.security.web.authentication.HttpStatusEntryPoint(
                         org.springframework.http.HttpStatus.UNAUTHORIZED

@@ -8,6 +8,7 @@ import com.moadakku.post.enums.PostStatus;
 import com.moadakku.post.repository.ImageColorRepository;
 import com.moadakku.post.repository.ImageThemeRepository;
 import com.moadakku.post.repository.PostImageRepository;
+import com.moadakku.post.repository.PostRepository;
 import com.moadakku.product.dto.ProductColorTagDto;
 import com.moadakku.product.dto.ProductColorTagRequest;
 import com.moadakku.product.dto.ProductThemeTagDto;
@@ -34,6 +35,7 @@ public class PostImageTagService {
     private final ImageColorRepository imageColorRepository;
     private final ImageThemeRepository imageThemeRepository;
     private final ProductTagService productTagService;
+    private final PostRepository postRepository;
 
     // 검수 목록: 삭제하지 않은 작품의 대표 사진
     public Page<PostImage> getRepresentativeImages(boolean aiOnly, Pageable pageable) {
@@ -69,7 +71,11 @@ public class PostImageTagService {
     // 요청 목록으로 전체 교체. 그대로 둔 AI 태그만 AI로 남고, 바꾸거나 추가한 태그는 직접 입력(false)
     @Transactional
     public void replaceTags(Integer postImageId, List<ProductColorTagRequest> colors, List<Integer> themeIds) {
-        getImage(postImageId);
+        // 작품 행을 잠근다. 작성자의 작품 수정도 같은 행을 잠가서, 대표 사진 태그를 지우고 넣는 작업이 겹치지 않는다
+        PostImage image = getImage(postImageId);
+        postRepository.findByIdForUpdate(image.getPost().getId())
+            .filter(post -> post.getStatus() != PostStatus.DELETED)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "작품 사진을 찾을 수 없어요."));
         productTagService.validateColors(colors);
         productTagService.validateThemes(themeIds);
 

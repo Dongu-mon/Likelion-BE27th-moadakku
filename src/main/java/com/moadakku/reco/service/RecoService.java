@@ -1,5 +1,6 @@
 package com.moadakku.reco.service;
 
+import com.moadakku.subscription.service.SubscriptionService;
 import com.moadakku.color.entity.Color;
 import com.moadakku.color.repository.ColorRepository;
 import com.moadakku.product.dto.UserProductItemResponseDto;
@@ -76,6 +77,7 @@ public class RecoService {
     private final RecoCombinationProductRepository combinationProductRepository;
     private final RecoProperties properties;
     private final RecoPolicy recoPolicy;
+    private final SubscriptionService subscriptionService;
 
     // ───────────── 이용 조건 ─────────────
 
@@ -316,8 +318,10 @@ public class RecoService {
             return Optional.empty();
         }
         // 일반 조합 추천만 하루 횟수를 센다. 조건 확인을 먼저 하므로 9개 보유 회원은 횟수가 줄지 않는다 (주간 활용 조합은 제외)
+        boolean paid = false;
         if (type == RecoType.COMBINATION) {
             recoPolicy.assertWithinLimit(userId);
+            paid = recoPolicy.isPaidCombination(userId);
         }
 
         Map<Integer, Tags> tags = loadTags(owned);
@@ -367,8 +371,11 @@ public class RecoService {
         }
 
         RecoSession session = sessionRepository.save(new RecoSession(userId, base.userProductId(), type));
-        if (type == RecoType.SLEEP) {
-            session.markPaidFeatureUsed();   // 주간 잠자는 문구 추천은 유료 기능
+        if (type == RecoType.SLEEP || paid) {
+            session.markPaidFeatureUsed();   // 주간 잠자는 문구 추천, 무료 횟수를 넘긴 플러스 조합 추천은 유료 기능
+        }
+        if (paid) {
+            subscriptionService.recordPlusUse(userId);   // 환불 판단용 첫 사용 시각 (FUNC-SUB-026)
         }
         RecoCombination combination = combinationRepository.save(new RecoCombination(
             session.getId(), BigDecimal.valueOf(Math.max(0.0, Math.min(1.0, bestScore))).setScale(4, RoundingMode.HALF_UP)));

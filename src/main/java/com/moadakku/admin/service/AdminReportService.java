@@ -43,7 +43,10 @@ public class AdminReportService {
     private final ProductRepository productRepository;
 
     public Page<AdminReportResponse> getReports(ReportTargetType targetType, ReportStatus status, int page, int size) {
-        return reportRepository.findForAdmin(targetType, status, PageRequest.of(page, size))
+        // page=-1, size=0처럼 잘못된 값이면 PageRequest가 예외를 던져 500이 나므로 쓸 수 있는 범위로 맞춘다
+        // (다른 관리자 목록과 같은 규칙: 페이지 0 이상, 크기 1~100)
+        PageRequest pageable = PageRequest.of(Math.max(page, 0), Math.min(Math.max(size, 1), 100));
+        return reportRepository.findForAdmin(targetType, status, pageable)
             .map(AdminReportResponse::from);
     }
 

@@ -45,7 +45,8 @@ public interface PaymentRepository extends JpaRepository<Payment, Integer> {
         """)
     List<Integer> findDueSubscriptionIds(@Param("today") LocalDate today);
 
-    // 재시도 대상: 유예 중인 구독과, 토스 응답을 못 받아 결과를 모르는 정기결제가 남은 구독
+    // 재시도 대상: 유예 중인 구독과, 토스 응답을 못 받아 결과를 모르는 결제(READY)가 남은 구독
+    // READY는 결제일과 상관없이 찾는다. 첫 결제(다음 결제일이 아직 없음)와 유예 마지막 날 결제도 다시 확인하기 위해서다
     @Query("""
         select s.id from Subscription s
         where (s.status = com.moadakku.subscription.enums.SubscriptionStatus.GRACE
@@ -53,7 +54,6 @@ public interface PaymentRepository extends JpaRepository<Payment, Integer> {
                and s.user.status <> com.moadakku.user.enums.UserStatus.WITHDRAWN)
            or exists (select p.id from Payment p
                       where p.subscription = s
-                        and p.billingDate = s.nextPaymentDate
                         and p.status = com.moadakku.payment.enums.PaymentStatus.READY)
         order by s.id
         """)

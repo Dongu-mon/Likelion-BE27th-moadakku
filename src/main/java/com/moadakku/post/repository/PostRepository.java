@@ -6,13 +6,20 @@ import com.moadakku.user.enums.UserStatus;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.util.Optional;
 
 public interface PostRepository extends JpaRepository<Post, Integer> {
+
+    // 대표 사진 태그를 지우고 다시 넣는 작업(작품 수정, 관리자 사진 검수)을 한 줄로 세울 때 쓴다
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select p from Post p where p.id = :id")
+    Optional<Post> findByIdForUpdate(@Param("id") Integer id);
 
     @EntityGraph(attributePaths = "user")
     Optional<Post> findByIdAndUserId(Integer id, Integer userId);
