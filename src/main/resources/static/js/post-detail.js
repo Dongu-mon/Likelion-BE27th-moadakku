@@ -130,7 +130,14 @@
     const meta = el('div', 'comment__meta');
     const avatar = el('span', 'avatar avatar--xs');
     avatar.setAttribute('aria-hidden', 'true');
-    avatar.innerHTML = iconUser;   // 고정된 아이콘만 innerHTML 로 넣습니다
+    if (author?.profileImageUrl) {
+      const img = el('img');
+      img.src = author.profileImageUrl;
+      img.alt = '';
+      avatar.appendChild(img);
+    } else {
+      avatar.innerHTML = iconUser;   // 고정된 아이콘만 innerHTML 로 넣습니다
+    }
     meta.append(avatar, el('strong', 'comment__author', author?.nickname ?? '알 수 없음'), el('span', 'comment__time', createdAt ? timeAgo(createdAt) : ''));
     li.appendChild(meta);
 

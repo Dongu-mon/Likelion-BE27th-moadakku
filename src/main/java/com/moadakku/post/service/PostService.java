@@ -321,8 +321,9 @@ public class PostService {
         long commentCount = commentRepository.countByPost_IdAndStatus(postId, CommentStatus.ACTIVE);
 
         String nickname = post.getUser() != null ? post.getUser().getNickname() : "알 수 없음";
+        String profileImageUrl = post.getUser() != null ? post.getUser().getProfileImageUrl() : null;
         return new PostResponseDetailDto(
-            post.getId(), post.getContent(), nickname, post.getCreatedAt(),
+            post.getId(), post.getContent(), nickname, profileImageUrl, post.getCreatedAt(),
             images, colors, themes, likeCount, liked, scrapped, editable, commentCount
         );
     }

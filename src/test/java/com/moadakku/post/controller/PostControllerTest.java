@@ -1,5 +1,8 @@
 package com.moadakku.post.controller;
 
+import com.moadakku.comment.entity.Comment;
+import com.moadakku.post.entity.Post;
+import com.moadakku.post.enums.PostStatus;
 import com.moadakku.user.entity.User;
 import com.moadakku.user.enums.SignupType;
 import jakarta.persistence.EntityManager;
@@ -26,6 +29,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrlPattern;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -85,6 +89,30 @@ class PostControllerTest {
         mvc.perform(multipart("/posts").file(gif).param("content", "봄 다이어리").session(session).with(csrf()))
             .andExpect(status().isBadRequest())
             .andExpect(content().string(containsString("10MB 이하의 jpg, png, webp만 올릴 수 있습니다.")));
+    }
+
+    @Test
+    @DisplayName("작성자의 프로필 사진이 홈, 작품 상세, 댓글에 보인다")
+    void authorProfileImage() throws Exception {
+        String imageUrl = "/uploads/profiles/" + UUID.randomUUID() + ".png";
+        String id = "pa" + UUID.randomUUID().toString().substring(0, 8);
+        User author = new User(id, "hash", id + "@example.com", id, SignupType.NORMAL);
+        author.changeProfileImage(imageUrl);
+        entityManager.persist(author);
+        Post post = new Post(author, "봄 다이어리", PostStatus.ACTIVE);
+        entityManager.persist(post);
+        entityManager.persist(new Comment(post, "예뻐요", author));
+        entityManager.flush();
+
+        mvc.perform(get("/").param("keyword", "봄 다이어리").session(session))
+            .andExpect(status().isOk())
+            .andExpect(content().string(containsString("src=\"" + imageUrl + "\"")));
+        mvc.perform(get("/posts/" + post.getId()).session(session))
+            .andExpect(status().isOk())
+            .andExpect(content().string(containsString("src=\"" + imageUrl + "\"")));
+        mvc.perform(get("/api/posts/" + post.getId() + "/comments").session(session))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.items[0].author.profileImageUrl").value(imageUrl));
     }
 
     @Test
