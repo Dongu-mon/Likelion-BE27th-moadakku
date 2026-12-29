@@ -35,3 +35,40 @@
 .plus__payment-date { flex: 1; }
 .plus__payment-status { min-width: 56px; color: var(--ink-soft); text-align: right; }
 .plus__payment--refunded .plus__payment-amount { color: var(--ink-soft); text-decoration: line-through; }
+
+/* 구독 관리 */
+.plus__card--head .plus__badge--active { background: #dff3e4; color: var(--ok); }
+.plus__meta { margin: 6px 0 0; color: var(--ink-soft); }
+.plus__method { display: flex; align-items: center; gap: 16px; margin-top: 14px; }
+.plus__method-number { margin: 2px 0 0; }
+.btn--line { background: #fff; color: var(--ink); border-color: #8b9097; }
+.btn--line:hover:not(:disabled) { background: var(--light); }
+
+/* 카드 아이콘 */
+.card-icon {
+  flex: none; width: 24px; height: 16px; border-radius: 3px;
+  background: linear-gradient(#fff, #fff) 4px 5px / 7px 2px no-repeat, var(--accent);
+}
+.card-icon--lg {
+  width: 60px; height: 40px; border-radius: 5px;
+  background: linear-gradient(#f2cf73, #f2cf73) 8px 10px / 14px 11px no-repeat, var(--accent);
+}
+
+/* 결제 정보 확인, 결제 완료 */
+.pay-info { padding-top: 8px; padding-bottom: 8px; }
+.pay-info > div { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 0; }
+.pay-info dt { flex: none; color: var(--ink-soft); }
+.pay-info dd { display: flex; align-items: center; gap: 8px; margin: 0; text-align: right; }
+.pay-info--lined > div + div, .pay-info > .pay-info__total { border-top: 1px solid var(--line); }
+.pay-info > .pay-info__total { margin-top: 8px; padding: 18px 0; }
+.pay-info__total dt { color: var(--ink); font-weight: 600; }
+.pay-info__total dd { font-size: 20px; font-weight: 700; }
+.pay-agree { margin: 20px 0 24px; font-size: 14px; }
+.pay-buttons { display: flex; gap: 8px; }
+.pay-buttons .btn--line { flex: 3; }
+.pay-buttons .btn--dark { flex: 7; }
+
+.pay-done { margin: 16px 0 24px; color: var(--ok); text-align: center; }
+.pay-done__title { margin: 12px 0 4px; color: var(--ink); font-size: 26px; font-weight: 700; }
+.pay-done__text { margin: 0; color: var(--ink-soft); }
+.pay-done__home { display: block; width: fit-content; margin: 16px auto 0; color: var(--ink-soft); text-decoration: underline; }

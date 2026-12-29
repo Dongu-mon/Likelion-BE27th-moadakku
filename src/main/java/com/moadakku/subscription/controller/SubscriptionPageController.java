@@ -1,6 +1,8 @@
 package com.moadakku.subscription.controller;
 
 import com.moadakku.common.security.UserPrincipal;
+import com.moadakku.payment.dto.PaymentCardDto;
+import com.moadakku.payment.dto.PaymentReceiptDto;
 import com.moadakku.payment.service.PaymentRecordService;
 import com.moadakku.subscription.dto.SubscriptionResponseDto;
 import com.moadakku.subscription.entity.Subscription;
@@ -14,9 +16,12 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
+import java.util.Optional;
 import java.util.UUID;
 
 // 구독 화면
@@ -46,6 +51,34 @@ public class SubscriptionPageController {
         return "subscription/guide";
     }
 
+    // 최종 결제 확인. 등록한 카드가 없으면 안내 화면으로 이동
+    @GetMapping("/checkout")
+    public String checkout(@AuthenticationPrincipal UserPrincipal principal, Model model) {
+        if (subscriptionService.canUsePlus(principal.getUserId())) {
+            return "redirect:/plus/manage";
+        }
+        Optional<PaymentCardDto> card = paymentRecordService.findCard(principal.getUserId());
+        if (card.isEmpty()) {
+            return "redirect:/plus";
+        }
+        model.addAttribute("card", card.get());
+        model.addAttribute("price", PaymentRecordService.PLUS_PRICE);
+        model.addAttribute("nextPaymentDate", LocalDate.now(SEOUL).plusMonths(1));
+        return "subscription/checkout";
+    }
+
+    // 결제 완료. 보여줄 결제가 없으면 관리 화면으로 이동
+    @GetMapping("/complete")
+    public String complete(@RequestParam("paymentId") Integer paymentId,
+                           @AuthenticationPrincipal UserPrincipal principal, Model model) {
+        Optional<PaymentReceiptDto> receipt = paymentRecordService.findReceipt(principal.getUserId(), paymentId);
+        if (receipt.isEmpty()) {
+            return "redirect:/plus/manage";
+        }
+        model.addAttribute("receipt", receipt.get());
+        return "subscription/complete";
+    }
+
     // 구독 관리. 구독한 적이 없으면 안내 화면으로 보낸다
     @GetMapping("/manage")
     public String manage(@AuthenticationPrincipal UserPrincipal principal, Model model) {
@@ -54,6 +87,8 @@ public class SubscriptionPageController {
             return "redirect:/plus";
         }
         model.addAttribute("subscription", subscription);
+        model.addAttribute("card", paymentRecordService.findCard(principal.getUserId()).orElse(null));
+        model.addAttribute("price", PaymentRecordService.PLUS_PRICE);
         model.addAttribute("refundGuide", subscriptionRepository.findByUser_Id(principal.getUserId())
             .filter(Subscription::canUsePlus)
             .flatMap(found -> paymentRecordService.findRefundGuide(found.getId(), LocalDateTime.now(SEOUL)))

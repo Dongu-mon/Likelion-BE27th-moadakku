@@ -399,7 +399,7 @@ CREATE TABLE notification (
 
 CREATE TABLE report (
     id            INT          NOT NULL AUTO_INCREMENT COMMENT '신고 ID',
-    target_type   VARCHAR(20)  NOT NULL COMMENT '대상 유형: POST / COMMENT / CHAT_MSG',
+    target_type   VARCHAR(20)  NOT NULL COMMENT '대상 유형: POST / COMMENT / CHAT_MSG / PRODUCT',
     target_id     INT          NOT NULL COMMENT '대상 ID',
     reason_type   VARCHAR(20)  NOT NULL COMMENT '신고 사유: SPAM / ABUSE / OBSCENE / COPYRIGHT / PRIVACY / ETC',
     content       VARCHAR(500) NULL     COMMENT '상세 내용(ETC일 때 필수)',
@@ -412,7 +412,7 @@ CREATE TABLE report (
     updated_at    DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '수정 일시',
     PRIMARY KEY (id),
     CONSTRAINT uk_report_reporter_target UNIQUE (reporter_id, target_type, target_id),
-    CONSTRAINT ck_report_target_type   CHECK (target_type IN ('POST', 'COMMENT', 'CHAT_MSG')),
+    CONSTRAINT ck_report_target_type   CHECK (target_type IN ('POST', 'COMMENT', 'CHAT_MSG', 'PRODUCT')),
     CONSTRAINT ck_report_reason_type   CHECK (reason_type IN ('SPAM', 'ABUSE', 'OBSCENE', 'COPYRIGHT', 'PRIVACY', 'ETC')),
     CONSTRAINT ck_report_etc_content   CHECK (reason_type <> 'ETC' OR (content IS NOT NULL AND CHAR_LENGTH(TRIM(content)) >= 1)),
     CONSTRAINT ck_report_handle_status CHECK (handle_status IN ('PENDING', 'HIDDEN', 'DELETED', 'REJECTED')),

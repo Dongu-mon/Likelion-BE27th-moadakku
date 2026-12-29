@@ -46,6 +46,15 @@ public class ReportController {
         return created(ReportTargetType.CHAT_MSG, messageId, dto, user);
     }
 
+    //문구 신고 (회원이 등록한 문구만)
+    @PostMapping("/products/{productId}/reports")
+    public ResponseEntity<ReportCreateResponseDto> reportProduct(
+        @PathVariable Integer productId,
+        @Valid @RequestBody ReportCreateRequestDto dto,
+        @AuthenticationPrincipal UserPrincipal user) {
+        return created(ReportTargetType.PRODUCT, productId, dto, user);
+    }
+
     private ResponseEntity<ReportCreateResponseDto> created(ReportTargetType type, Integer targetId,
                                                             ReportCreateRequestDto dto, UserPrincipal user) {
         return ResponseEntity.status(HttpStatus.CREATED)

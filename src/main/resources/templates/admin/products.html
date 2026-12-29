@@ -27,15 +27,17 @@
   </div>
 
   <section class="card">
-    <!--/* 대상 유형 탭. 등록 문구·작품 사진 검수는 아직 비활성 */-->
+    <!--/* 대상 유형 탭. 상품 DB는 출처와 상관없이 전체, 등록 문구 검수는 회원이 등록한 문구만 */-->
     <div class="tabs" role="tablist" aria-label="대상 유형">
-      <a class="tab is-active" role="tab" aria-selected="true" th:href="@{/admin/products}">상품 DB</a>
-      <span class="tab is-disabled" role="tab" aria-selected="false" aria-disabled="true" title="준비 중">등록 문구 검수</span>
-      <span class="tab is-disabled" role="tab" aria-selected="false" aria-disabled="true" title="준비 중">작품 사진 검수</span>
+      <a class="tab" role="tab" th:classappend="${!userTab} ? 'is-active'" th:aria-selected="${!userTab}"
+         th:href="@{/admin/products}">상품 DB</a>
+      <a class="tab" role="tab" th:classappend="${userTab} ? 'is-active'" th:aria-selected="${userTab}"
+         th:href="@{/admin/products(source='USER')}">등록 문구 검수</a>
+      <a class="tab" role="tab" aria-selected="false" th:href="@{/admin/post-images}">작품 사진 검수</a>
     </div>
 
-    <!--/* 공용 상품(크롤링·관리자 등록)만 조회. 회원이 직접 등록한 문구는 제외 */-->
     <form class="search-bar" th:action="@{/admin/products}" method="get">
+      <input type="hidden" name="source" value="USER" th:if="${userTab}">
       <input class="input" type="text" name="keyword" th:value="${keyword}" maxlength="50"
              placeholder="상품명 또는 작가명" aria-label="검색어">
       <select class="select" name="category" aria-label="문구 종류">
@@ -55,7 +57,7 @@
     <table class="table">
       <thead>
       <tr>
-        <th>상품 번호</th><th>상품명</th><th>작가명</th><th>종류</th><th>색상</th><th>테마</th><th>관리</th>
+        <th>상품 번호</th><th>상품명</th><th>작가명</th><th>종류</th><th>출처</th><th>색상</th><th>테마</th><th>관리</th>
       </tr>
       </thead>
       <tbody>
@@ -64,25 +66,25 @@
         <td th:text="${p.name}">숲속 친구들</td>
         <td th:text="${p.artistName != null ? p.artistName : '-'}">소소문방구</td>
         <td th:text="${p.category.displayName}">씰스티커</td>
+        <td th:text="${p.source.displayName}">회원</td>
         <td th:text="${p.colors.isEmpty() ? '-' : #strings.listJoin(p.colors, ' · ')}">초록 · 노랑</td>
         <td th:text="${p.themes.isEmpty() ? '-' : #strings.listJoin(p.themes, ' · ')}">자연</td>
         <td>
-          <!--/* 상세·수정 화면(SCR-ADMIN-003)은 다음 작업 */-->
           <a class="btn btn--outline btn--sm" th:href="@{/admin/products/{id}(id=${p.productId})}">상세 · 수정</a>
         </td>
       </tr>
       <tr th:if="${products.empty}">
-        <td class="table__empty" colspan="7">검색 결과가 없습니다.</td>
+        <td class="table__empty" colspan="8">검색 결과가 없습니다.</td>
       </tr>
       </tbody>
     </table>
 
     <nav class="pagination" th:if="${products.totalPages > 1}" aria-label="페이지 이동">
       <a th:if="${products.hasPrevious()}"
-         th:href="@{/admin/products(page=${products.number - 1}, keyword=${keyword}, category=${category})}">이전</a>
+         th:href="@{/admin/products(page=${products.number - 1}, keyword=${keyword}, category=${category}, source=${userTab ? 'USER' : null})}">이전</a>
       <span><span th:text="${products.number + 1}">1</span> / <span th:text="${products.totalPages}">1</span></span>
       <a th:if="${products.hasNext()}"
-         th:href="@{/admin/products(page=${products.number + 1}, keyword=${keyword}, category=${category})}">다음</a>
+         th:href="@{/admin/products(page=${products.number + 1}, keyword=${keyword}, category=${category}, source=${userTab ? 'USER' : null})}">다음</a>
     </nav>
   </section>
 </main>

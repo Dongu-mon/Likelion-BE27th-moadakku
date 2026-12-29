@@ -9,7 +9,6 @@ import com.moadakku.product.entity.Product;
 import com.moadakku.product.entity.ProductColor;
 import com.moadakku.product.entity.ProductTheme;
 import com.moadakku.product.enums.ProductColorType;
-import com.moadakku.product.enums.ProductSource;
 import com.moadakku.product.enums.ProductStatus;
 import com.moadakku.product.repository.ProductColorRepository;
 import com.moadakku.product.repository.ProductRepository;
@@ -91,7 +90,8 @@ public class ProductTagService {
             && old.getColorRatio().compareTo(request.colorRatio()) == 0;
     }
 
-    private void validateColors(List<ProductColorTagRequest> colors) {
+    // 작품 사진 검수(PostImageTagService)도 같은 기준으로 검사한다
+    public void validateColors(List<ProductColorTagRequest> colors) {
         Set<Integer> ids = colors.stream().map(ProductColorTagRequest::colorId).collect(Collectors.toSet());
         if (ids.size() != colors.size()) {
             throw badRequest("같은 색상을 두 번 고를 수 없어요.");
@@ -112,7 +112,7 @@ public class ProductTagService {
         }
     }
 
-    private void validateThemes(List<Integer> themeIds) {
+    public void validateThemes(List<Integer> themeIds) {
         Set<Integer> ids = new HashSet<>(themeIds);
         if (ids.size() != themeIds.size()) {
             throw badRequest("같은 테마를 두 번 고를 수 없어요.");
@@ -127,7 +127,7 @@ public class ProductTagService {
 
     private Product findActiveProduct(Integer productId) {
         return productRepository.findById(productId)
-            .filter(p -> p.getStatus() == ProductStatus.ACTIVE && p.getSource() != ProductSource.USER)
+            .filter(p -> p.getStatus() == ProductStatus.ACTIVE)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "문구를 찾을 수 없어요."));
     }
 
