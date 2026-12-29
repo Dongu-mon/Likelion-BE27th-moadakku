@@ -15,6 +15,7 @@ public class PostResponseDetailDto {
     private final Integer id;
     private final String content;
     private final String authorNickname;
+    private final String authorProfileImageUrl; // 작성자 프로필 사진, 없으면 null
     private final String timeAgo;
     private final List<PostImageResponseDto> images;
     private final List<ProductColorTagDto> colors;    // 대표 사진의 색상 태그. 대표 색상이 맨 앞
@@ -29,6 +30,7 @@ public class PostResponseDetailDto {
         Integer id,
         String content,
         String authorNickname,
+        String authorProfileImageUrl,
         LocalDateTime createdAt,
         List<PostImageResponseDto> images,
         List<ProductColorTagDto> colors,
@@ -42,6 +44,7 @@ public class PostResponseDetailDto {
         this.id = id;
         this.content = content;
         this.authorNickname = authorNickname;
+        this.authorProfileImageUrl = authorProfileImageUrl;
         this.timeAgo = toTimeAgo(createdAt);
         this.images = images;
         this.colors = colors;
@@ -71,6 +74,7 @@ public class PostResponseDetailDto {
     public Integer getId() { return id; }
     public String getContent() { return content; }
     public String getAuthorNickname() { return authorNickname; }
+    public String getAuthorProfileImageUrl() { return authorProfileImageUrl; }
     public String getTimeAgo() { return timeAgo; }
     public List<PostImageResponseDto> getImages() { return images; }
     public List<ProductColorTagDto> getColors() { return colors; }

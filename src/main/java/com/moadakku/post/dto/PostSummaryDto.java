@@ -17,6 +17,7 @@ public class PostSummaryDto {
     private final Integer authorId;         // 작성자 회원 id (프로필 화면 이동용)
     private final String thumbnailUrl;     // 대표 이미지(sortOrder 가 가장 작은 사진), 없으면 null
     private final String authorNickname;
+    private final String authorProfileImageUrl; // 작성자 프로필 사진, 없으면 null
     private final LocalDateTime createdAt;
     private final String timeAgo;
     private final long likeCount;
@@ -27,13 +28,14 @@ public class PostSummaryDto {
     private final List<String> themeNames; // 대표 사진의 테마 태그 이름
 
     public PostSummaryDto(Integer id, String content, Integer authorId, String thumbnailUrl, String authorNickname,
-                          LocalDateTime createdAt, long likeCount, long commentCount, boolean liked, boolean scrapped,
+                          String authorProfileImageUrl, LocalDateTime createdAt, long likeCount, long commentCount, boolean liked, boolean scrapped,
                           List<String> colorNames, List<String> themeNames) {
         this.id = id;
         this.content = content;
         this.authorId = authorId;
         this.thumbnailUrl = thumbnailUrl;
         this.authorNickname = authorNickname;
+        this.authorProfileImageUrl = authorProfileImageUrl;
         this.createdAt = createdAt;
         this.timeAgo = toTimeAgo(createdAt);
         this.likeCount = likeCount;
@@ -48,12 +50,14 @@ public class PostSummaryDto {
                                       List<String> colorNames, List<String> themeNames) {
         String nickname = post.getUser() != null ? post.getUser().getNickname() : "알 수 없음";
         Integer authorId = post.getUser() != null ? post.getUser().getId() : null;
+        String profileImageUrl = post.getUser() != null ? post.getUser().getProfileImageUrl() : null;
         return new PostSummaryDto(
             post.getId(),
             post.getContent(),
             authorId,
             thumbnailUrl,
             nickname,
+            profileImageUrl,
             post.getCreatedAt(),
             likeCount,
             commentCount,
@@ -84,6 +88,7 @@ public class PostSummaryDto {
     public Integer getAuthorId() {return authorId;}
     public String getThumbnailUrl() { return thumbnailUrl; }
     public String getAuthorNickname() { return authorNickname; }
+    public String getAuthorProfileImageUrl() { return authorProfileImageUrl; }
     public LocalDateTime getCreatedAt() { return createdAt; }
     public String getTimeAgo() { return timeAgo; }
     public long getLikeCount() { return likeCount; }

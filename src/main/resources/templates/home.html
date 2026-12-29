@@ -56,8 +56,10 @@
           <!--/* 회원 아이콘/닉네임을 누르면 그 회원의 프로필로 이동합니다. */-->
           <a class="post-card__profile" th:href="@{/profile/{id}(id=${post.authorId})}"
              th:if="${post.authorId != null}" th:aria-label="|${post.authorNickname}님의 프로필 보기|">
-                        <span class="avatar" aria-hidden="true">
-                            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor"
+                        <span class="avatar" aria-hidden="true"
+                              th:with="imageUrl=${post.authorProfileImageUrl}">
+                            <img th:if="${!#strings.isEmpty(imageUrl)}" th:src="@{${imageUrl}}" alt="">
+                            <svg th:if="${#strings.isEmpty(imageUrl)}" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor"
                                  stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
                                 <circle cx="12" cy="8" r="4"/><path d="M5 20c0-3.9 3.1-6 7-6s7 2.1 7 6"/>
                             </svg>

@@ -90,6 +90,24 @@ class ChatServiceTest {
     }
 
     @Test
+    @DisplayName("상대의 프로필 사진이 목록과 채팅방에 보이고 탈퇴하면 숨긴다")
+    void otherUserProfileImage() {
+        User me = saveUser();
+        User other = saveUser();
+        other.changeProfileImage("/uploads/profiles/other.png");
+        Integer chatId = chatService.openRoom(other.getId(), me.getId()).chatId();
+        chatService.sendMessage(chatId, me.getId(), "안녕");
+
+        assertThat(chatService.getRooms(me.getId(), 0, 20).getContent().getFirst().otherUser().profileImageUrl())
+            .isEqualTo("/uploads/profiles/other.png");
+        assertThat(chatService.getRoom(chatId, me.getId()).otherUser().profileImageUrl())
+            .isEqualTo("/uploads/profiles/other.png");
+
+        other.withdraw();
+        assertThat(chatService.getRoom(chatId, me.getId()).otherUser().profileImageUrl()).isNull();
+    }
+
+    @Test
     @DisplayName("참여자가 아니면 메시지를 보낼 수 없다")
     void sendMessageByStranger() {
         User me = saveUser();
