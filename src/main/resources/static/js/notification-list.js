@@ -44,9 +44,17 @@
     return date.getFullYear() === now.getFullYear() ? monthDay : `${date.getFullYear()}년 ${monthDay}`;
   };
 
-  const personIcon = () => {
+  // 보낸 회원의 프로필 사진. 사진이 없거나 시스템 알림이면 기본 아이콘
+  const personIcon = (imageUrl) => {
     const icon = el('span', 'avatar');
     icon.setAttribute('aria-hidden', 'true');
+    if (imageUrl) {
+      const img = el('img');
+      img.src = imageUrl;
+      img.alt = '';
+      icon.appendChild(img);
+      return icon;
+    }
     // 고정된 그림이라 innerHTML 을 써도 안전하다
     icon.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor"'
       + ' stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">'
@@ -70,7 +78,7 @@
       text.appendChild(dot);
     }
 
-    link.append(personIcon(), text, el('time', 'noti__time', timeText(n.createdAt)));
+    link.append(personIcon(n.senderProfileImageUrl), text, el('time', 'noti__time', timeText(n.createdAt)));
     li.appendChild(link);
     return li;
   };

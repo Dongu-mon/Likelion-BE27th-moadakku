@@ -19,7 +19,7 @@ class SsePublisherTest {
 
     private final SsePublisher publisher = new SsePublisher();
     private final NotificationResponseDto notification = new NotificationResponseDto(
-        4, NotificationTypeCode.LIKE, NotificationSourceType.POST, 21, "좋아요", OffsetDateTime.now(), false);
+        4, NotificationTypeCode.LIKE, NotificationSourceType.POST, 21, "좋아요", null, OffsetDateTime.now(), false);
 
     @Test
     void 접속_중이_아니면_아무_일도_없다() {

@@ -94,6 +94,21 @@ class NotificationControllerTest {
     }
 
     @Test
+    void 보낸_회원의_프로필_사진이_함께_온다() throws Exception {
+        other.changeProfileImage("/uploads/profiles/sender.png");
+        notificationRepository.save(new Notification(me, other, likeType, 21, "좋아요"));
+        entityManager.flush();
+        entityManager.clear();
+        MockHttpSession session = login();
+
+        for (String category : new String[]{"", "ACTIVITY"}) {
+            mvc.perform(get("/api/me/notifications").param("category", category).session(session))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[0].senderProfileImageUrl").value("/uploads/profiles/sender.png"));
+        }
+    }
+
+    @Test
     void unreadOnly면_안읽은_알림만_보인다() throws Exception {
         save(me, 21, "읽은 알림").markAsRead();
         Notification unread = save(me, 22, "안 읽은 알림");

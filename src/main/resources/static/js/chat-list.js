@@ -41,11 +41,19 @@
       const link = el('a', 'room-item');
       link.href = `${root.dataset.roomPageUrl}/${room.chatId}`;   // 누르면 열릴 방 번호
 
-      const avatar = el('span', 'avatar', room.otherUser.nickname.charAt(0));
+      const { nickname, profileImageUrl } = room.otherUser;
+      // 프로필 사진이 없으면 닉네임 첫 글자를 보여 준다
+      const avatar = el('span', 'avatar', profileImageUrl ? '' : nickname.charAt(0));
       avatar.setAttribute('aria-hidden', 'true');
+      if (profileImageUrl) {
+        const img = el('img');
+        img.src = profileImageUrl;
+        img.alt = '';
+        avatar.append(img);
+      }
       const text = el('span', 'room-item__text');
       text.append(
-        el('strong', 'room-item__name', room.otherUser.nickname),
+        el('strong', 'room-item__name', nickname),
         el('span', 'room-item__last', room.lastMessage));
       link.append(avatar, text, el('span', 'room-item__time', timeText(room.updatedAt)));
 

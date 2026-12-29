@@ -14,6 +14,7 @@ public record NotificationResponseDto(
     NotificationSourceType sourceType,
     Integer sourceId,
     String content,
+    String senderProfileImageUrl,   // 시스템 알림이거나 사진이 없으면 null
     OffsetDateTime createdAt,
     boolean isRead
 ) {
@@ -27,6 +28,7 @@ public record NotificationResponseDto(
             notification.getNotificationType().getSourceType(),
             notification.getSourceId(),
             notification.getContent(),
+            notification.getSender() == null ? null : notification.getSender().getProfileImageUrl(),
             notification.getCreatedAt().atZone(SEOUL).toOffsetDateTime(),
             notification.isRead()
         );

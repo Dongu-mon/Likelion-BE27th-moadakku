@@ -27,6 +27,10 @@
 
   <section class="room" aria-label="대화">
     <header class="room__head">
+      <span class="avatar" aria-hidden="true" th:with="imageUrl=${room.otherUser.profileImageUrl}">
+        <img th:if="${!#strings.isEmpty(imageUrl)}" th:src="@{${imageUrl}}" alt="">
+        <th:block th:if="${#strings.isEmpty(imageUrl)}" th:text="${#strings.substring(room.otherUser.nickname, 0, 1)}">닉</th:block>
+      </span>
       <h1 class="room__name" th:text="${room.otherUser.nickname}">상대 닉네임</h1>
       <span class="room__state" id="chatState" role="status">연결 중…</span>
     </header>
