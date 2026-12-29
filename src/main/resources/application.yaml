@@ -32,11 +32,11 @@ spring:
     init:
       mode: never
 
-  # 이미지 업로드 크기 제한. 파일 1개 최대 10MB, 요청 1번 최대 50MB.
+  # 이미지 업로드 크기 제한. 파일 1개 최대 10MB, 요청 1번 최대 110MB (10MB 사진 10장 + 글 내용)
   servlet:
     multipart:
       max-file-size: 10MB
-      max-request-size: 50MB
+      max-request-size: 110MB
 
   # 회원가입 인증·비밀번호 재설정 메일을 보내는 SMTP 서버.
   mail:
@@ -118,3 +118,9 @@ app:
   upload:
     # 업로드한 이미지를 저장할 폴더.
     dir: ${UPLOAD_DIR:./uploads}
+
+# 업로드 용량을 넘긴 요청도 끝까지 받아서 413 안내를 돌려준다.
+# 기본값(2MB)이면 Tomcat이 연결을 끊어 브라우저가 응답을 못 받는다.
+server:
+  tomcat:
+    max-swallow-size: 120MB

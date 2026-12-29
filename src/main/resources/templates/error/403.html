@@ -11,8 +11,15 @@
 <!--/* 403 Forbidden 공통 페이지. Spring Boot가 403 응답 시 templates/error/403.html을 자동으로 사용 (FUNC-ADMIN-019) */-->
 <main class="error-page">
   <p class="error-page__code">403</p>
-  <h1 class="error-page__title">접근 권한이 없습니다</h1>
-  <p class="error-page__desc">이 페이지는 관리자만 이용할 수 있어요.</p>
+  <!--/* 세션이 끝나 CSRF 토큰이 맞지 않을 때 (ExpiredRequestAccessDeniedHandler) */-->
+  <th:block th:if="${expiredRequest}">
+    <h1 class="error-page__title">요청이 만료됐습니다</h1>
+    <p class="error-page__desc">화면을 오래 열어 두었거나 로그인이 만료됐어요. 새로고침한 뒤 다시 시도해 주세요.</p>
+  </th:block>
+  <th:block th:unless="${expiredRequest}">
+    <h1 class="error-page__title">접근 권한이 없습니다</h1>
+    <p class="error-page__desc">이 페이지는 관리자만 이용할 수 있어요.</p>
+  </th:block>
   <div class="error-page__actions">
     <a class="btn btn--outline" href="javascript:history.back()">이전 페이지</a>
     <a class="btn btn--dark" th:href="@{/}">서비스 홈</a>
