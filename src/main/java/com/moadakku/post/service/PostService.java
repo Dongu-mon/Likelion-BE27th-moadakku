@@ -467,8 +467,9 @@ public class PostService {
             throw new IllegalArgumentException("접근할 수 없는 파일 경로입니다.");
         }
 
+        // DB에는 있는데 서버에 사진 파일이 없으면 500이 아니라 404로 응답한다
         if (!Files.exists(filePath) || !Files.isReadable(filePath)) {
-            throw new IllegalArgumentException("파일을 찾을 수 없습니다.");
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "사진 파일을 찾을 수 없습니다.");
         }
 
         try {
