@@ -61,7 +61,10 @@ public class ProductTagService {
     // 요청 목록으로 전체 교체. 그대로 둔 태그만 기존 isAi를 유지하고, 바꾸거나 추가한 태그는 직접 입력(false)
     @Transactional
     public void replaceTags(Integer productId, List<ProductColorTagRequest> colors, List<Integer> themeIds) {
-        findActiveProduct(productId);
+        // 문구 행을 잠근다. 저장이 동시에 두 번 들어오면 둘 다 지우고 둘 다 넣어서 UNIQUE 위반(500)이 났다
+        productRepository.findByIdForUpdate(productId)
+            .filter(p -> p.getStatus() == ProductStatus.ACTIVE)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "문구를 찾을 수 없어요."));
         validateColors(colors);
         validateThemes(themeIds);
 

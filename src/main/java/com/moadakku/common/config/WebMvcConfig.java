@@ -35,6 +35,9 @@ public class WebMvcConfig implements WebMvcConfigurer {
         registry.addInterceptor(new PreferenceRequiredInterceptor(preferenceService))
                 .excludePathPatterns("/users/me/preferences", "/auth/**", "/api/**", "/error",
                     "/css/**", "/js/**", "/images/**", "/uploads/**");
+        // 목록의 page 값이 음수이거나 너무 크면 500 대신 400
+        registry.addInterceptor(new PageParamInterceptor())
+                .excludePathPatterns("/css/**", "/js/**", "/images/**", "/uploads/**");
     }
 
     @Override

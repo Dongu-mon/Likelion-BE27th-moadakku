@@ -214,7 +214,8 @@ public class PostService {
         if (requestDto == null) {
             throw new IllegalStateException("요청 데이터가 비어 있습니다");
         }
-        Post findPost = postRepository.findById(postId)
+        // 작품 행을 잠근다. 수정이 동시에 두 번 들어오면 대표 사진 태그를 둘 다 지우고 둘 다 넣어 500이 났다
+        Post findPost = postRepository.findByIdForUpdate(postId)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "존재하지 않는 작품입니다."));
         assertCanModify(findPost, userId);
         findPost.update(requestDto.getContent());

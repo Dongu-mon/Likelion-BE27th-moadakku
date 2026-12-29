@@ -8,11 +8,18 @@ import com.moadakku.product.enums.ProductStatus;
 import com.moadakku.product.enums.UserProductStatus;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 public interface ProductRepository extends JpaRepository<Product, Integer> {
+
+    // 태그 검수 저장처럼 지우고 다시 넣는 작업을 한 줄로 세울 때 쓴다
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select p from Product p where p.id = :id")
+    java.util.Optional<Product> findByIdForUpdate(@Param("id") Integer id);
 
     // 전체 문구 검색. userId는 내 문구함 상태를 함께 가져올 때 쓴다
     // userProductStatus, category, colorId, themeId는 null이면 조건에서 빠진다

@@ -14,6 +14,8 @@ import com.moadakku.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
+import org.springframework.http.HttpStatus;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -38,6 +40,10 @@ public class SleepProductService {
     // 설정 저장
     @Transactional
     public SleepSettingDto updateSetting(Integer userId, SleepSettingDto request) {
+        // 회원 행을 먼저 잠근다. 첫 저장이 동시에 두 번 들어오면 둘 다 "설정 없음"을 보고 INSERT해서
+        // UNIQUE(user_id) 위반으로 500이 났다. 잠그면 두 번째 요청은 첫 번째가 저장한 행을 보고 수정한다
+        userRepository.findByIdForUpdate(userId)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "회원 정보를 찾을 수 없습니다."));
         SleepSetting sleepSetting = findSetting(userId);
         sleepSetting.update(request.inactiveDays(), request.weekday());
         sleepSettingRepository.save(sleepSetting);
