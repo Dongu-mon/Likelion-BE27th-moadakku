@@ -283,17 +283,6 @@ public class PostService {
         return post;
     }
 
-    public Page<Post> getPostsByMonth(int page) {
-        int pageNumber = Math.max(page, 0);
-        Sort sort = Sort.by(
-            Sort.Order.desc("createdAt"),
-            Sort.Order.desc("id")
-        );
-
-        Pageable pageable = PageRequest.of(pageNumber, PAGE_SIZE, sort);
-        return postRepository.findAllByStatusAndUser_Status(PostStatus.ACTIVE, UserStatus.ACTIVE, pageable);
-    }
-
     public PostResponseDetailDto getPostDetail(Integer postId, Integer userId) {
         Post post = findViewablePost(postId, userId);
 
