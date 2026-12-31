@@ -355,13 +355,7 @@ public class PostService {
 
     @Transactional(readOnly = true)
     public Page<PostSummaryDto> getMyPostSummaries(Integer userId, int page) {
-        Pageable pageable = PageRequest.of(
-            Math.max(page, 0),
-            PAGE_SIZE,
-            Sort.by(Sort.Order.desc("createdAt"), Sort.Order.desc("id"))
-        );
-        Page<Post> postPage = postRepository.findAllByUserIdAndStatus(userId, PostStatus.ACTIVE, pageable);
-        return toSummaryPage(postPage, pageable, userId);
+        return getUserProfileSummaries(userId, userId, page);
     }
 
     @Transactional(readOnly = true)
