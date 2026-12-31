@@ -27,7 +27,6 @@
   };
 
   const state = { loginIdOk: false, nicknameOk: false, emailVerified: false, verificationId: null };
-  let timerId = null;
 
   /* ---------- 공통 유틸 ---------- */
   const csrfToken = document.querySelector('meta[name="_csrf"]')?.content;
@@ -136,29 +135,10 @@
   };
 
   // 남은 시간은 안내 문구(msg-code)와 다른 칸에 표시 (같은 칸이면 오류 안내가 1초 안에 덮임)
-  function stopTimer() {
-    if (timerId) { clearInterval(timerId); timerId = null; }
-    el.codeTimer.textContent = '';
-  }
-
-  function startTimer(seconds) {
-    stopTimer();
-    let left = seconds;
-    const tick = () => {
-      if (left <= 0) {
-        stopTimer();
-        el.btnVerifyCode.disabled = true;
-        setMsg('code', '인증 시간이 만료됐어요. 코드를 다시 발송해 주세요.', 'error');
-        return;
-      }
-      const mm = String(Math.floor(left / 60)).padStart(1, '0');
-      const ss = String(left % 60).padStart(2, '0');
-      el.codeTimer.textContent = `남은 시간 ${mm}:${ss}`;
-      left -= 1;
-    };
-    tick();
-    timerId = setInterval(tick, 1000);
-  }
+  const { startTimer, stopTimer } = createVerificationTimer(el.codeTimer, () => {
+    el.btnVerifyCode.disabled = true;
+    setMsg('code', '인증 시간이 만료됐어요. 코드를 다시 발송해 주세요.', 'error');
+  });
 
   function resetEmailVerification() {
     stopTimer();
