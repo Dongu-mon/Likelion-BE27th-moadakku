@@ -3,14 +3,10 @@ package com.moadakku.post.dto;
 import com.moadakku.product.dto.ProductColorTagDto;
 import com.moadakku.product.dto.ProductThemeTagDto;
 
-import java.time.Duration;
 import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
 import java.util.List;
 
 public class PostResponseDetailDto {
-
-    private static final DateTimeFormatter DATE_FORMAT = DateTimeFormatter.ofPattern("yyyy. M. d.");
 
     private final Integer id;
     private final String content;
@@ -45,7 +41,7 @@ public class PostResponseDetailDto {
         this.content = content;
         this.authorNickname = authorNickname;
         this.authorProfileImageUrl = authorProfileImageUrl;
-        this.timeAgo = toTimeAgo(createdAt);
+        this.timeAgo = PostTimeDisplay.toTimeAgo(createdAt);
         this.images = images;
         this.colors = colors;
         this.themes = themes;
@@ -54,21 +50,6 @@ public class PostResponseDetailDto {
         this.scrapped = scrapped;
         this.editable = editable;
         this.commentCount = commentCount;
-    }
-
-    private static String toTimeAgo(LocalDateTime createdAt) {
-        if (createdAt == null) {
-            return "";
-        }
-        Duration d = Duration.between(createdAt, LocalDateTime.now());
-        long minutes = d.toMinutes();
-        if (minutes < 1) return "방금 전";
-        if (minutes < 60) return minutes + "분 전";
-        long hours = d.toHours();
-        if (hours < 24) return hours + "시간 전";
-        long days = d.toDays();
-        if (days < 7) return days + "일 전";
-        return createdAt.format(DATE_FORMAT);
     }
 
     public Integer getId() { return id; }
