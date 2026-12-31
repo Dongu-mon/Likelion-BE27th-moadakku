@@ -1,18 +1,16 @@
 package com.moadakku.product.service;
 
+import com.moadakku.common.support.UploadImageValidation;
 import com.moadakku.product.exception.InvalidProductImageException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
-import org.springframework.util.StringUtils;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.Locale;
-import java.util.Map;
 import java.util.UUID;
 
 // 직접 등록한 문구 사진 저장·삭제. 저장 위치는 {app.upload.dir}/products
@@ -21,14 +19,6 @@ import java.util.UUID;
 public class ProductImageStorage {
 
     private static final String URL_PREFIX = "/uploads/products/";
-    private static final long MAX_SIZE = 10L * 1024 * 1024;
-    private static final Map<String, String> ALLOWED_TYPES = Map.of(
-        "jpg", "image/jpeg",
-        "jpeg", "image/jpeg",
-        "png", "image/png",
-        "webp", "image/webp"
-    );
-
     private final Path directory;
 
     public ProductImageStorage(@Value("${app.upload.dir}") String uploadDir) {
@@ -66,14 +56,8 @@ public class ProductImageStorage {
 
     // 확장자와 파일 형식을 함께 검사한다
     private String extractExtension(MultipartFile image) {
-        if (image == null || image.isEmpty() || image.getSize() > MAX_SIZE) {
-            throw new InvalidProductImageException();
-        }
-
-        String extension = StringUtils.getFilenameExtension(image.getOriginalFilename());
-        extension = extension == null ? "" : extension.toLowerCase(Locale.ROOT);
-        String expectedType = ALLOWED_TYPES.get(extension);
-        if (expectedType == null || !expectedType.equalsIgnoreCase(image.getContentType())) {
+        String extension = UploadImageValidation.validatedExtension(image);
+        if (extension == null) {
             throw new InvalidProductImageException();
         }
         return extension;
