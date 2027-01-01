@@ -40,7 +40,7 @@ public class ViewController {
             : postService.getPostSummaries(page, userId, keyword, colorId, themeId);
         model.addAttribute("posts", posts);
         model.addAttribute("tab", following ? "following" : "all");
-        // 검색창과 필터에 지금 조건을 그대로 보여 주고, 더 보기 링크에도 이어 붙인다
+        // 검색창과 필터에 지금 조건을 그대로 보여 주고, 페이지 이동 링크에도 이어 붙인다
         model.addAttribute("keyword", keyword == null ? "" : keyword.strip());
         model.addAttribute("colorId", colorId);
         model.addAttribute("themeId", themeId);

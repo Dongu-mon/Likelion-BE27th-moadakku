@@ -14,12 +14,7 @@
             <span class="logo__text">모아다꾸</span>
         </a>
 
-        <nav class="gnb" aria-label="주요 메뉴">
-            <a th:href="@{/}">홈</a>
-            <a th:href="@{/me/product}">내 문구함</a>
-            <a th:href="@{/recommend}">조합 추천</a>
-            <a th:href="@{/plus}">모꾸 플러스</a>
-        </nav>
+        <nav th:replace="~{fragments/header :: primaryNav('gnb')}"></nav>
 
         <div class="site-header__right">
             <a th:if="${mode == 'login'}" class="header-link" th:href="@{/auth/signup}">회원가입</a>
@@ -71,7 +66,28 @@
                 </details>
             </th:block>
         </div>
+        <details class="mobile-nav">
+            <summary>메뉴<span class="mobile-nav__current" th:switch="${headerMenuPath}">
+                <span th:case="'/'"> · 홈</span>
+                <span th:case="'/me/product'"> · 내 문구함</span>
+                <span th:case="'/recommend'"> · 조합 추천</span>
+                <span th:case="'/plus'"> · 모꾸 플러스</span>
+            </span></summary>
+            <nav th:replace="~{fragments/header :: primaryNav('mobile-nav__links')}"></nav>
+        </details>
     </div>
 </header>
+
+<nav th:fragment="primaryNav(navClass)" th:class="${navClass}" aria-label="주요 메뉴"
+     th:with="current=${headerPath == headerMenuPath ? 'page' : 'location'}">
+    <a th:href="@{/}"
+       th:attr="aria-current=${headerMenuPath == '/' ? current : null}">홈</a>
+    <a th:href="@{/me/product}"
+       th:attr="aria-current=${headerMenuPath == '/me/product' ? current : null}">내 문구함</a>
+    <a th:href="@{/recommend}"
+       th:attr="aria-current=${headerMenuPath == '/recommend' ? current : null}">조합 추천</a>
+    <a th:href="@{/plus}"
+       th:attr="aria-current=${headerMenuPath == '/plus' ? current : null}">모꾸 플러스</a>
+</nav>
 </body>
 </html>

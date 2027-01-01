@@ -9,7 +9,7 @@
 .post-card__photo a { display: block; width: 100%; height: 100%; }
 .post-card__photo img {
   display: block; width: 100%; height: 100%;
-  object-fit: cover;                /* 비율이 달라도 잘라서 꽉 채움 */
+  object-fit: contain;
 }
 .post-card__nophoto {
   position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
@@ -28,7 +28,7 @@
   overflow: hidden; white-space: pre-line; word-break: break-word;
 }
 
-.feed__more { display: flex; justify-content: center; padding: 20px 0; }
+.feed__pages { display: flex; justify-content: center; gap: 8px; padding: 20px 0; }
 .visually-hidden {
   position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
   overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;

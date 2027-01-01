@@ -2,6 +2,7 @@ package com.moadakku.reco.controller;
 
 import com.moadakku.common.security.UserPrincipal;
 import com.moadakku.product.enums.ProductCategory;
+import com.moadakku.reco.config.RecoProperties;
 import com.moadakku.reco.dto.RecoEligibilityDto;
 import com.moadakku.reco.dto.RecoItemDto;
 import com.moadakku.reco.dto.RecoResultDto;
@@ -25,6 +26,7 @@ public class RecoController {
 
     private final RecoService recoService;
     private final PreferenceService preferenceService;
+    private final RecoProperties recoProperties;
 
     @GetMapping("/recommend")
     public String recommend(@AuthenticationPrincipal UserPrincipal user,
@@ -50,6 +52,7 @@ public class RecoController {
             ? recoService.getBaseCandidates(userId, keyword, category, colorId, themeId) : List.of();
         RecoResultDto today = recoService.getTodayResult(userId);
         model.addAttribute("bases", bases);
+        model.addAttribute("needsMoreProducts", eligibility.ownedEligibleCount() < recoProperties.minOwned());
         model.addAttribute("todaySessionId", today == null ? null : today.sessionId());
         model.addAttribute("categories", ProductCategory.values());
         model.addAttribute("options", preferenceService.getOptions());
