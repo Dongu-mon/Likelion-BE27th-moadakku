@@ -45,7 +45,6 @@
   const RESEND_REQUIRED = ['VERIFICATION_EXPIRED', 'INVALID_VERIFICATION', 'ALREADY_USED'];
 
   const state = { verificationId: null, verified: false };
-  let timerId = null;
 
   /* ---------- 공통 유틸 ---------- */
   const csrfToken = document.querySelector('meta[name="_csrf"]')?.content;
@@ -79,28 +78,10 @@
 
   /* ---------- 타이머 (5분, 비밀번호 변경까지 이 시간 안에 끝내야 함) ---------- */
   // 남은 시간은 안내 문구(msg-code)와 다른 칸에 표시 (같은 칸이면 오류 안내가 1초 안에 덮임)
-  function stopTimer() {
-    if (timerId) { clearInterval(timerId); timerId = null; }
-    el.codeTimer.textContent = '';
-  }
-
-  function startTimer(seconds) {
-    stopTimer();
-    let left = seconds;
-    const tick = () => {
-      if (left <= 0) {
-        restartVerification();
-        setMsg('code', '인증 시간이 만료됐어요. 코드를 다시 발송해 주세요.', 'error');
-        return;
-      }
-      const remain = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
-      el.codeTimer.textContent = state.verified
-        ? `남은 시간 ${remain} 안에 비밀번호를 변경해 주세요.` : `남은 시간 ${remain}`;
-      left -= 1;
-    };
-    tick();
-    timerId = setInterval(tick, 1000);
-  }
+  const { startTimer, stopTimer } = createVerificationTimer(el.codeTimer, () => {
+    restartVerification();
+    setMsg('code', '인증 시간이 만료됐어요. 코드를 다시 발송해 주세요.', 'error');
+  }, () => state.verified ? ' 안에 비밀번호를 변경해 주세요.' : '');
 
   function setPasswordEnabled(enabled) {
     el.newPassword.disabled = !enabled;

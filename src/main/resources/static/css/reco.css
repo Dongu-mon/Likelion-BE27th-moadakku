@@ -2,13 +2,17 @@
 
 /* ───── 기준 문구 선택 ───── */
 .reco-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
-.reco-bar__actions { display: flex; align-items: center; gap: 16px; }
 .reco-bar__link { font-size: 14px; color: var(--ink-soft); text-decoration: underline; text-underline-offset: 3px; }
 .reco-bar__link:hover { color: var(--ink); }
-.reco-bar .btn:disabled { opacity: .45; cursor: not-allowed; }
+.reco-pick__actions .btn:disabled { opacity: .45; cursor: not-allowed; }
 
 .reco-message { margin: 0 0 16px; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--light); font-size: 14px; }
 
+.reco-pick__actions {
+  position: sticky; bottom: 0; padding: 12px 0; border-top: 1px solid var(--line-soft);
+  background: #fff; text-align: right;
+}
+.reco-pick__actions .reco-message { text-align: left; }
 .reco-pick__grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .reco-pick__item { position: relative; cursor: pointer; }
 .reco-pick__item input { position: absolute; opacity: 0; }

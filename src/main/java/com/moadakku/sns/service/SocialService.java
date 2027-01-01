@@ -6,7 +6,6 @@ import com.moadakku.post.enums.PostStatus;
 import com.moadakku.post.repository.PostRepository;
 import com.moadakku.sns.dto.BlockUserDto;
 import com.moadakku.sns.dto.FollowUserDto;
-import com.moadakku.sns.dto.PostScrapDto;
 import com.moadakku.sns.entity.Block;
 import com.moadakku.sns.entity.Follow;
 import com.moadakku.sns.entity.PostScrap;
@@ -27,7 +26,8 @@ import org.springframework.web.server.ResponseStatusException;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
-import java.util.function.Function;
+import java.util.function.Supplier;
+import java.util.stream.Stream;
 
 @Service
 @RequiredArgsConstructor
@@ -70,33 +70,26 @@ public class SocialService {
     @Transactional
     public void unFollow(Integer meId, Integer targetId) {
         lockPair(meId, targetId);   // 같은 언팔로우가 동시에 들어와도 한 줄로 세운다
-        followRepository.findByFollowerIdAndFollowingId(meId, targetId)
-            .ifPresent(follow -> followRepository.delete(follow));
+        deleteFollow(meId, targetId);
     }
 
-    //팔로잉 목록 조회
     @Transactional(readOnly = true)
-    public List<FollowUserDto> getFollowings(Integer userId, Integer viewerId) { // 목록 주인의 id, 보는 사람의 id
+    public List<FollowUserDto> getFollowings(Integer userId, Integer viewerId) {
+        return getFollowUsers(userId, viewerId, () -> followRepository.findAllByFollowerId(userId)
+            .stream().map(Follow::getFollowing));
+    }
+
+    @Transactional(readOnly = true)
+    public List<FollowUserDto> getFollowers(Integer userId, Integer viewerId) {
+        return getFollowUsers(userId, viewerId, () -> followRepository.findAllByFollowingId(userId)
+            .stream().map(Follow::getFollower));
+    }
+
+    private List<FollowUserDto> getFollowUsers(Integer userId, Integer viewerId, Supplier<Stream<User>> users) {
         validateActiveUser(userId);
         validateNotBlocked(userId, viewerId);
         Set<Integer> viewerFollowing = findViewerFollowingIds(viewerId);
-        return followRepository.findAllByFollowerId(userId)
-            .stream()
-            .map(follow -> follow.getFollowing())
-            .filter(user -> user.getStatus() == UserStatus.ACTIVE)
-            .map(user -> toDto(user, viewerId, viewerFollowing ))
-            .toList();
-    }
-
-    //팔로워 목록 조회
-    @Transactional(readOnly = true)
-    public List<FollowUserDto> getFollowers(Integer userId, Integer viewerId) { // 목록 주인의 id, 보는 사람의 id
-        validateActiveUser(userId);
-        validateNotBlocked(userId, viewerId);
-        Set<Integer> viewerFollowing = findViewerFollowingIds(viewerId);
-        return followRepository.findAllByFollowingId(userId)
-            .stream()
-            .map(follow -> follow.getFollower())
+        return users.get()
             .filter(user -> user.getStatus() == UserStatus.ACTIVE)
             .map(user -> toDto(user, viewerId, viewerFollowing))
             .toList();
@@ -123,10 +116,8 @@ public class SocialService {
         }
 
         //회원을 차단하면 양쪽의 팔로우가 끊긴다.
-        followRepository.findByFollowerIdAndFollowingId(meId, targetId)
-                .ifPresent(followRepository::delete);
-        followRepository.findByFollowerIdAndFollowingId(targetId, meId)
-                .ifPresent(followRepository::delete);
+        deleteFollow(meId, targetId);
+        deleteFollow(targetId, meId);
 
     }
 
@@ -140,9 +131,9 @@ public class SocialService {
     public List<BlockUserDto> getBlocked(Integer userId) {
         return blockRepository.findAllByBlockerIdOrderByCreatedAtDesc(userId)
             .stream()
-            .map(block -> block.getBlocked())
+            .map(Block::getBlocked)
             .filter(user -> user.getStatus() == UserStatus.ACTIVE)
-            .map(user -> new BlockUserDto(user.getId(), user.getNickname(), user.getProfileImageUrl()))
+            .map(BlockUserDto::from)
             .toList();
     }
 
@@ -173,6 +164,11 @@ public class SocialService {
     }
 
 
+
+    private void deleteFollow(Integer followerId, Integer followingId) {
+        followRepository.findByFollowerIdAndFollowingId(followerId, followingId)
+            .ifPresent(followRepository::delete);
+    }
 
     private record UserPair(User me, User target) {}
 

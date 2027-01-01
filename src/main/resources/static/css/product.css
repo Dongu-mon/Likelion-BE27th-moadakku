@@ -10,10 +10,6 @@
 .product .btn--outline { border-color: var(--line); background: #fff; color: #2f3237; }
 .product .btn--outline:hover:not(:disabled) { background: var(--light); }
 .product-icon { flex: none; }
-/* 헤더에서 지금 메뉴에 밑줄. 문구 화면은 "내 문구함", 추천 설정(body.recommend)은 "조합 추천" */
-body:not(.recommend) .gnb a[href^="/me/product"], .recommend .gnb a[href^="/recommend"] { position: relative; }
-body:not(.recommend) .gnb a[href^="/me/product"]::after, .recommend .gnb a[href^="/recommend"]::after { content: ""; position: absolute; right: 0; bottom: -18px; left: 0; height: 2px; background: var(--ink); }
-
 /* ---------- 상태 탭 ---------- */
 .product-tabs { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; border-bottom: 1px solid var(--line); }
 .product-tabs nav { display: flex; gap: 8px; }
